@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" fill="#0D0B14"/>
+  <defs>
+    <radialGradient id="g1" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#D7263D" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#C59B45" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0D0B14" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" stroke="#C59B45" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="url(#grid)"/>
+  <rect width="1200" height="750" fill="url(#g1)"/>
+  <line x1="80" y1="90" x2="1120" y2="90" stroke="#C59B45" stroke-opacity="0.4" stroke-width="1"/>
+  <line x1="80" y1="660" x2="1120" y2="660" stroke="#C59B45" stroke-opacity="0.4" stroke-width="1"/>
+  <path d="M320 660V210L355 140L390 210V660" stroke="#E9DFC8" stroke-width="4" fill="#130F1D"/>
+  <path d="M810 660V210L845 140L880 210V660" stroke="#E9DFC8" stroke-width="4" fill="#130F1D"/>
+  <rect x="390" y="250" width="420" height="410" fill="#14101F" stroke="#E9DFC8" stroke-width="3"/>
+  <path d="M450 660V420C450 325 530 285 600 242C670 285 750 325 750 420V660" fill="#0D0B14" stroke="#D7263D" stroke-width="5"/>
+  <polygon points="600,365 650,450 600,535 550,450" fill="#C59B45" fill-opacity="0.9"/>
+  <polygon points="600,398 628,450 600,502 572,450" fill="#0D0B14"/>
+  <circle cx="355" cy="118" r="10" fill="#C59B45"/>
+  <circle cx="845" cy="118" r="10" fill="#12A594"/>
+  <text x="600" y="615" text-anchor="middle" fill="#E9DFC8" font-family="sans-serif" font-size="22" letter-spacing="10" font-weight="700">HYDERABAD NIGHT CROWN</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" fill="#0D0B14"/>
+  <circle cx="600" cy="340" r="210" stroke="#C59B45" stroke-width="2" fill="#14111E"/>
+  <circle cx="600" cy="340" r="145" stroke="#E9DFC8" stroke-width="2" stroke-dasharray="14 10"/>
+  <path d="M180 560L600 120L1020 560" stroke="#E9DFC8" stroke-width="4" fill="none"/>
+  <path d="M360 560L600 260L840 560" stroke="#C59B45" stroke-width="3" fill="#C59B45" fill-opacity="0.16"/>
+  <polygon points="600,200 638,340 600,480 562,340" fill="#E9DFC8"/>
+  <line x1="120" y1="560" x2="1080" y2="560" stroke="#12A594" stroke-width="3"/>
+  <text x="600" y="660" text-anchor="middle" fill="#E9DFC8" font-family="sans-serif" font-size="22" letter-spacing="12" font-weight="700">SKYFALL SOLO BLITZ</text>
+</svg>

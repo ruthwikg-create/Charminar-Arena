@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" fill="#0D0B14"/>
+  <path d="M0 540L1200 180V750H0V540Z" fill="#12A594" fill-opacity="0.14"/>
+  <path d="M160 600H1040" stroke="#C59B45" stroke-width="2"/>
+  <path d="M360 600V360C360 220 470 150 600 110C730 150 840 220 840 360V600" stroke="#12A594" stroke-width="5" fill="#0F181D"/>
+  <path d="M440 600V410L600 220L760 410V600" stroke="#E9DFC8" stroke-width="2.5" stroke-opacity="0.8"/>
+  <polygon points="600,310 690,460 510,460" fill="#12A594"/>
+  <polygon points="600,360 645,440 555,440" fill="#0D0B14"/>
+  <text x="600" y="680" text-anchor="middle" fill="#E9DFC8" font-family="sans-serif" font-size="22" letter-spacing="12" font-weight="700">EMERALD DROP CIRCUIT</text>
+</svg>

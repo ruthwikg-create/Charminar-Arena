@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Charminar Arena logo">
+  <rect width="128" height="128" rx="8" fill="#0D0B14"/>
+  <!-- Thin brass outer frame with diagonal cut corners -->
+  <path d="M16 8H112L120 16V112L112 120H16L8 112V16L16 8Z" stroke="#C59B45" stroke-width="1.5" stroke-opacity="0.7"/>
+  <!-- Four minarets -->
+  <path d="M26 102V40L32 28L38 40V102" stroke="#E9DFC8" stroke-width="2.5" stroke-linejoin="miter"/>
+  <path d="M90 102V40L96 28L102 40V102" stroke="#E9DFC8" stroke-width="2.5" stroke-linejoin="miter"/>
+  <!-- Minaret tips -->
+  <circle cx="32" cy="22" r="2.5" fill="#C59B45"/>
+  <circle cx="96" cy="22" r="2.5" fill="#12A594"/>
+  <!-- Upper cornice & central arch frame -->
+  <path d="M20 48H108" stroke="#C59B45" stroke-width="1.5"/>
+  <path d="M38 102V54H90V102" stroke="#E9DFC8" stroke-width="2.5"/>
+  <!-- Pointed Deccan arch -->
+  <path d="M47 102V78C47 64 56 58 64 52C72 58 81 64 81 78V102" stroke="#D7263D" stroke-width="3" fill="#D7263D" fill-opacity="0.14"/>
+  <!-- Core arena diamond emblem -->
+  <path d="M64 68L72 80L64 92L56 80L64 68Z" fill="#C59B45"/>
+  <path d="M64 74L68 80L64 86L60 80L64 74Z" fill="#0D0B14"/>
+  <!-- Ground baseline -->
+  <path d="M18 102H110" stroke="#C59B45" stroke-width="2"/>
+  <path d="M48 109H80" stroke="#12A594" stroke-width="2"/>
+</svg>
