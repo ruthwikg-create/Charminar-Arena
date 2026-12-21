@@ -1,0 +1,486 @@
+import { isSupabaseConfigured } from "@/lib/env";
+import { getServiceSupabase } from "@/lib/supabase";
+import {
+  SAMPLE_GALLERY,
+  SAMPLE_GAMES,
+  SAMPLE_MATCHES,
+  SAMPLE_NEWS,
+  SAMPLE_PAGE_CONTENT,
+  SAMPLE_PLAYERS,
+  SAMPLE_POINTS_RULES,
+  SAMPLE_SCORES,
+  SAMPLE_TEAMS,
+  SAMPLE_TOURNAMENTS,
+} from "@/lib/sample-data";
+import { aggregateLeaderboard, DEFAULT_TIE_BREAK_ORDER, type TieBreakKey } from "@/lib/scoring";
+import type {
+  GalleryItem,
+  Game,
+  Match,
+  NewsArticle,
+  PageContent,
+  PointsRule,
+  PublicPlayer,
+  ScoreRecord,
+  Team,
+  TeamMember,
+  Tournament,
+} from "@/lib/types";
+
+export interface CatalogMeta {
+  isSampleMode: boolean;
+}
+
+export async function getGames(): Promise<{ data: Game[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    return { data: SAMPLE_GAMES, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  const { data, error } = await sb
+    .from("games")
+    .select("*")
+    .eq("active", true)
+    .order("sort_order", { ascending: true });
+  if (error) throw new Error("Failed to load games.");
+  return { data: (data ?? []) as Game[], meta: { isSampleMode: false } };
+}
+
+export async function getTournaments(filters?: {
+  game?: string;
+  mode?: string;
+  status?: string;
+  q?: string;
+  includeDrafts?: boolean;
+}): Promise<{ data: Tournament[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    let list = [...SAMPLE_TOURNAMENTS];
+    if (filters?.game) list = list.filter((t) => t.game?.slug === filters.game);
+    if (filters?.mode) list = list.filter((t) => t.mode === filters.mode);
+    if (filters?.status) list = list.filter((t) => t.status === filters.status);
+    if (filters?.q) {
+      const q = filters.q.toLowerCase();
+      list = list.filter(
+        (t) =>
+          t.title.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          t.venue_area.toLowerCase().includes(q),
+      );
+    }
+    return { data: list, meta: { isSampleMode: true } };
+  }
+
+  const sb = getServiceSupabase();
+  let query = sb
+    .from("tournaments")
+    .select("*, game:games(*), points_rule:points_rules(*)")
+    .order("starts_at", { ascending: true });
+
+  if (!filters?.includeDrafts) {
+    query = query.neq("status", "draft");
+  }
+  if (filters?.mode && ["solo", "duo", "squad"].includes(filters.mode)) {
+    query = query.eq("mode", filters.mode);
+  }
+  if (
+    filters?.status &&
+    ["draft", "registration_open", "closed", "live", "completed", "cancelled"].includes(
+      filters.status,
+    )
+  ) {
+    query = query.eq("status", filters.status);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error("Failed to load tournaments.");
+
+  const { data: counts } = await sb.from("tournament_slot_counts").select("*");
+  const countMap = new Map<string, { used_slots: number; slots_left: number }>();
+  for (const c of counts ?? []) {
+    countMap.set(c.tournament_id as string, {
+      used_slots: Number(c.used_slots),
+      slots_left: Number(c.slots_left),
+    });
+  }
+
+  let list = (data ?? []).map((row) => {
+    const t = row as Tournament;
+    const stats = countMap.get(t.id);
+    return {
+      ...t,
+      used_slots: stats?.used_slots ?? 0,
+      slots_left: stats?.slots_left ?? t.max_slots,
+    };
+  });
+
+  if (filters?.game) {
+    list = list.filter((t) => t.game?.slug === filters.game);
+  }
+  if (filters?.q) {
+    const q = filters.q.toLowerCase();
+    list = list.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.venue_area.toLowerCase().includes(q),
+    );
+  }
+  return { data: list, meta: { isSampleMode: false } };
+}
+
+export async function getTournamentBySlug(slug: string): Promise<{
+  tournament: Tournament | null;
+  matches: Match[];
+  participants: Array<{ id: string; team_name: string; status: string }>;
+  meta: CatalogMeta;
+}> {
+  if (!isSupabaseConfigured()) {
+    const tournament = SAMPLE_TOURNAMENTS.find((t) => t.slug === slug) ?? null;
+    if (!tournament) {
+      return { tournament: null, matches: [], participants: [], meta: { isSampleMode: true } };
+    }
+    const matches = SAMPLE_MATCHES.filter((m) => m.tournament_id === tournament.id);
+    const participants = SAMPLE_TEAMS.slice(0, 4).map((t) => ({
+      id: t.id,
+      team_name: t.name,
+      status: "approved",
+    }));
+    return { tournament, matches, participants, meta: { isSampleMode: true } };
+  }
+
+  const sb = getServiceSupabase();
+  const { data: tRow } = await sb
+    .from("tournaments")
+    .select("*, game:games(*), points_rule:points_rules(*)")
+    .eq("slug", slug)
+    .neq("status", "draft")
+    .maybeSingle();
+
+  if (!tRow) {
+    return { tournament: null, matches: [], participants: [], meta: { isSampleMode: false } };
+  }
+
+  const tournament = tRow as Tournament;
+  const [{ data: counts }, { data: matchRows }, { data: regRows }] = await Promise.all([
+    sb
+      .from("tournament_slot_counts")
+      .select("used_slots, slots_left")
+      .eq("tournament_id", tournament.id)
+      .maybeSingle(),
+    sb
+      .from("matches")
+      .select("*, team_a:teams!matches_team_a_id_fkey(*), team_b:teams!matches_team_b_id_fkey(*)")
+      .eq("tournament_id", tournament.id)
+      .order("round_number", { ascending: true })
+      .order("match_number", { ascending: true }),
+    // Explicitly select ONLY public team_name and status — NEVER phone, email, or guardian_name
+    sb
+      .from("registrations")
+      .select("id, team_name, status")
+      .eq("tournament_id", tournament.id)
+      .in("status", ["approved", "pending"])
+      .order("created_at", { ascending: true }),
+  ]);
+
+  tournament.used_slots = Number(counts?.used_slots ?? 0);
+  tournament.slots_left = Number(counts?.slots_left ?? tournament.max_slots);
+
+  return {
+    tournament,
+    matches: (matchRows ?? []) as Match[],
+    participants: (regRows ?? []) as Array<{ id: string; team_name: string; status: string }>,
+    meta: { isSampleMode: false },
+  };
+}
+
+export async function getMatches(tournamentId?: string): Promise<{ data: Match[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    const list = tournamentId
+      ? SAMPLE_MATCHES.filter((m) => m.tournament_id === tournamentId)
+      : SAMPLE_MATCHES;
+    return { data: list, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  let query = sb
+    .from("matches")
+    .select(
+      "*, tournament:tournaments(id, slug, title, game_id, status, mode, format, game:games(slug, short_name, accent_color)), team_a:teams!matches_team_a_id_fkey(id, name, tag, slug), team_b:teams!matches_team_b_id_fkey(id, name, tag, slug)",
+    )
+    .order("starts_at", { ascending: true });
+  if (tournamentId) {
+    query = query.eq("tournament_id", tournamentId);
+  }
+  const { data, error } = await query;
+  if (error) throw new Error("Failed to load matches.");
+  return { data: (data ?? []) as Match[], meta: { isSampleMode: false } };
+}
+
+export async function getLeaderboardData(params?: {
+  tournamentId?: string;
+  gameSlug?: string;
+}) {
+  if (!isSupabaseConfigured()) {
+    let scores = [...SAMPLE_SCORES];
+    let tieBreak: TieBreakKey[] = DEFAULT_TIE_BREAK_ORDER;
+    if (params?.tournamentId) {
+      scores = scores.filter((s) => s.tournament_id === params.tournamentId);
+      const t = SAMPLE_TOURNAMENTS.find((x) => x.id === params.tournamentId);
+      if (t?.custom_tie_break_order?.length) {
+        tieBreak = t.custom_tie_break_order as TieBreakKey[];
+      } else if (t?.points_rule?.tie_break_order?.length) {
+        tieBreak = t.points_rule.tie_break_order as TieBreakKey[];
+      }
+    } else if (params?.gameSlug) {
+      const gameIds = new Set(
+        SAMPLE_TOURNAMENTS.filter((t) => t.game?.slug === params.gameSlug).map((t) => t.id),
+      );
+      scores = scores.filter((s) => gameIds.has(s.tournament_id));
+    }
+    const raw = scores.map((s) => ({
+      team_id: s.team_id,
+      team_name: s.team?.name ?? "Unknown",
+      team_tag: s.team?.tag ?? "---",
+      placement: s.placement,
+      kills: s.kills,
+      placement_points: s.placement_points,
+      kill_points: s.kill_points,
+      total_points: s.total_points,
+    }));
+    return {
+      rows: aggregateLeaderboard(raw, tieBreak),
+      tieBreakOrder: tieBreak,
+      meta: { isSampleMode: true },
+    };
+  }
+
+  const sb = getServiceSupabase();
+  let query = sb
+    .from("scores")
+    .select(
+      "*, team:teams(id, name, tag), tournament:tournaments(id, game_id, custom_tie_break_order, points_rule:points_rules(tie_break_order), game:games(slug))",
+    );
+  if (params?.tournamentId) {
+    query = query.eq("tournament_id", params.tournamentId);
+  }
+  const { data, error } = await query;
+  if (error) throw new Error("Failed to load scores.");
+
+  type ScoreWithJoin = ScoreRecord & {
+    tournament?: {
+      custom_tie_break_order?: string[] | null;
+      points_rule?: { tie_break_order?: string[] } | null;
+      game?: { slug?: string } | null;
+    } | null;
+  };
+
+  let filtered = (data ?? []) as ScoreWithJoin[];
+  if (params?.gameSlug) {
+    filtered = filtered.filter((s) => s.tournament?.game?.slug === params.gameSlug);
+  }
+
+  let tieBreak: TieBreakKey[] = DEFAULT_TIE_BREAK_ORDER;
+  if (params?.tournamentId && filtered[0]?.tournament) {
+    const t = filtered[0].tournament;
+    if (t.custom_tie_break_order?.length) {
+      tieBreak = t.custom_tie_break_order as TieBreakKey[];
+    } else if (t.points_rule?.tie_break_order?.length) {
+      tieBreak = t.points_rule.tie_break_order as TieBreakKey[];
+    }
+  }
+
+  const raw = filtered.map((s) => ({
+    team_id: s.team_id,
+    team_name: s.team?.name ?? "Unknown",
+    team_tag: s.team?.tag ?? "---",
+    placement: s.placement,
+    kills: s.kills,
+    placement_points: Number(s.placement_points),
+    kill_points: Number(s.kill_points),
+    total_points: Number(s.total_points),
+  }));
+
+  return {
+    rows: aggregateLeaderboard(raw, tieBreak),
+    tieBreakOrder: tieBreak,
+    meta: { isSampleMode: false },
+  };
+}
+
+export async function getTeams(): Promise<{ data: Team[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    return { data: SAMPLE_TEAMS, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  const { data, error } = await sb.from("teams").select("*").order("name", { ascending: true });
+  if (error) throw new Error("Failed to load teams.");
+  return { data: (data ?? []) as Team[], meta: { isSampleMode: false } };
+}
+
+export async function getTeamBySlug(slug: string): Promise<{
+  team: Team | null;
+  members: TeamMember[];
+  scores: ScoreRecord[];
+  meta: CatalogMeta;
+}> {
+  if (!isSupabaseConfigured()) {
+    const team = SAMPLE_TEAMS.find((t) => t.slug === slug) ?? null;
+    if (!team) return { team: null, members: [], scores: [], meta: { isSampleMode: true } };
+    const scores = SAMPLE_SCORES.filter((s) => s.team_id === team.id);
+    const members: TeamMember[] = SAMPLE_PLAYERS.filter(
+      (p) => p.id === team.captain_player_id,
+    ).map((p) => ({
+      id: `tm-${p.id}`,
+      team_id: team.id,
+      player_id: p.id,
+      in_game_name: p.display_name,
+      in_game_id: "SAMPLE-ID",
+      role: "captain",
+      player: p,
+    }));
+    return { team, members, scores, meta: { isSampleMode: true } };
+  }
+
+  const sb = getServiceSupabase();
+  const { data: team } = await sb.from("teams").select("*").eq("slug", slug).maybeSingle();
+  if (!team) return { team: null, members: [], scores: [], meta: { isSampleMode: false } };
+
+  const [{ data: memberRows }, { data: scoreRows }] = await Promise.all([
+    sb
+      .from("team_members")
+      .select("*, player:public_players(*)")
+      .eq("team_id", team.id),
+    sb
+      .from("scores")
+      .select("*, match:matches(title, map_name, starts_at)")
+      .eq("team_id", team.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  return {
+    team: team as Team,
+    members: (memberRows ?? []) as TeamMember[],
+    scores: (scoreRows ?? []) as ScoreRecord[],
+    meta: { isSampleMode: false },
+  };
+}
+
+export async function getPublicPlayers(): Promise<{ data: PublicPlayer[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    return { data: SAMPLE_PLAYERS, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  // Uses safe public_players view (NO phone, email, guardian_name)
+  const { data, error } = await sb
+    .from("public_players")
+    .select("*")
+    .order("display_name", { ascending: true });
+  if (error) throw new Error("Failed to load players.");
+  return { data: (data ?? []) as PublicPlayer[], meta: { isSampleMode: false } };
+}
+
+export async function getPublicPlayerByHandle(handle: string): Promise<{
+  player: PublicPlayer | null;
+  teams: Team[];
+  meta: CatalogMeta;
+}> {
+  if (!isSupabaseConfigured()) {
+    const player = SAMPLE_PLAYERS.find((p) => p.handle === handle) ?? null;
+    if (!player) return { player: null, teams: [], meta: { isSampleMode: true } };
+    const teams = SAMPLE_TEAMS.filter((t) => t.captain_player_id === player.id);
+    return { player, teams, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  const { data: player } = await sb
+    .from("public_players")
+    .select("*")
+    .eq("handle", handle)
+    .maybeSingle();
+  if (!player) return { player: null, teams: [], meta: { isSampleMode: false } };
+
+  const { data: memberships } = await sb
+    .from("team_members")
+    .select("team:teams(*)")
+    .eq("player_id", player.id);
+  const teams = (memberships ?? [])
+    .map((m) => (m as unknown as { team: Team | null }).team)
+    .filter((t): t is Team => Boolean(t));
+
+  return { player: player as PublicPlayer, teams, meta: { isSampleMode: false } };
+}
+
+export async function getNews(includeDrafts = false): Promise<{
+  data: NewsArticle[];
+  meta: CatalogMeta;
+}> {
+  if (!isSupabaseConfigured()) {
+    return { data: SAMPLE_NEWS, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  let query = sb.from("news").select("*").order("published_at", { ascending: false });
+  if (!includeDrafts) query = query.eq("published", true);
+  const { data, error } = await query;
+  if (error) throw new Error("Failed to load news.");
+  return { data: (data ?? []) as NewsArticle[], meta: { isSampleMode: false } };
+}
+
+export async function getNewsBySlug(slug: string): Promise<{
+  article: NewsArticle | null;
+  meta: CatalogMeta;
+}> {
+  if (!isSupabaseConfigured()) {
+    return {
+      article: SAMPLE_NEWS.find((n) => n.slug === slug) ?? null,
+      meta: { isSampleMode: true },
+    };
+  }
+  const sb = getServiceSupabase();
+  const { data } = await sb
+    .from("news")
+    .select("*")
+    .eq("slug", slug)
+    .eq("published", true)
+    .maybeSingle();
+  return { article: (data as NewsArticle | null) ?? null, meta: { isSampleMode: false } };
+}
+
+export async function getGallery(): Promise<{ data: GalleryItem[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    return { data: SAMPLE_GALLERY, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  const { data, error } = await sb
+    .from("gallery")
+    .select("*")
+    .order("sort_order", { ascending: true });
+  if (error) throw new Error("Failed to load gallery.");
+  return { data: (data ?? []) as GalleryItem[], meta: { isSampleMode: false } };
+}
+
+export async function getPageContent(pageKey: string): Promise<{
+  content: PageContent | null;
+  meta: CatalogMeta;
+}> {
+  if (!isSupabaseConfigured()) {
+    return { content: SAMPLE_PAGE_CONTENT[pageKey] ?? null, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  const { data } = await sb
+    .from("page_content")
+    .select("*")
+    .eq("page_key", pageKey)
+    .maybeSingle();
+  return {
+    content: (data as PageContent | null) ?? SAMPLE_PAGE_CONTENT[pageKey] ?? null,
+    meta: { isSampleMode: false },
+  };
+}
+
+export async function getPointsRules(): Promise<{ data: PointsRule[]; meta: CatalogMeta }> {
+  if (!isSupabaseConfigured()) {
+    return { data: SAMPLE_POINTS_RULES, meta: { isSampleMode: true } };
+  }
+  const sb = getServiceSupabase();
+  const { data, error } = await sb.from("points_rules").select("*").order("name");
+  if (error) throw new Error("Failed to load points rules.");
+  return { data: (data ?? []) as PointsRule[], meta: { isSampleMode: false } };
+}
