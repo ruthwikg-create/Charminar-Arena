@@ -473,6 +473,38 @@ function ArenaPhysicsShards() {
   );
 }
 
+let cachedIntroCam: { value: { z: number; y: number } } | null = null;
+
+function getIntroCameraObject(): { value: { z: number; y: number } } {
+  if (cachedIntroCam) return cachedIntroCam;
+  const project = getProject("CharminarArenaCamera", {
+    state: {
+      sheetsById: {
+        IntroSweep: {
+          staticOverrides: {
+            byObject: {
+              Camera: { z: 22, y: 6.2 },
+            },
+          },
+        },
+      },
+      definitionVersion: "0.4.0",
+      revisionHistory: ["charminar-init"],
+    },
+  });
+  const sheet = project.sheet("IntroSweep");
+  const obj = sheet.object(
+    "Camera",
+    {
+      z: types.number(22, { range: [8, 30] }),
+      y: types.number(6.2, { range: [2, 18] }),
+    },
+    { reconfigure: true },
+  );
+  cachedIntroCam = obj;
+  return obj;
+}
+
 /** Camera controller blending route stop, scroll offset, mouse parallax, and Theatre.js intro. */
 function ArenaCameraRig() {
   const { camera, gl, pointer } = useThree();
@@ -482,29 +514,7 @@ function ArenaCameraRig() {
   const controlsRef = useRef<CameraControlsImpl | null>(null);
   const introDone = useRef(false);
 
-  // Theatre.js intro sequence definition with explicit state so @theatre/studio isn't required
-  const theatreObj = useMemo(() => {
-    const project = getProject("CharminarArenaCamera", {
-      state: {
-        sheetsById: {
-          IntroSweep: {
-            staticOverrides: {
-              byObject: {
-                Camera: { z: 22, y: 6.2 },
-              },
-            },
-          },
-        },
-        definitionVersion: "0.4.0",
-        revisionHistory: ["charminar-init"],
-      },
-    });
-    const sheet = project.sheet("IntroSweep");
-    return sheet.object("Camera", {
-      z: types.number(22, { range: [8, 30] }),
-      y: types.number(6.2, { range: [2, 18] }),
-    });
-  }, []);
+  const theatreObj = useMemo(() => getIntroCameraObject(), []);
 
   useEffect(() => {
     const controls = new CameraControlsImpl(camera, gl.domElement);

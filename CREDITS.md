@@ -50,6 +50,10 @@ Every installed package's licence was checked from its `node_modules/<pkg>/packa
 
 ## Visual & 3D Assets
 - `public/logo.svg` — Original SVG artwork authored in this repository.
+- `public/logos/bgmi.png` — Official Battlegrounds Mobile India wordmark from Wikimedia Commons (`File:Battlegrounds Mobile India, BGMI LOGO white - 1082x360.png`). Trademark of KRAFTON, Inc.; used strictly for nominative identification.
+- `public/logos/cod-mobile.svg` — Call of Duty: Mobile logo from Wikimedia Commons (`File:Call of Duty Mobile 2023 logo.svg`), recolored to ivory for dark backgrounds. Trademark of Activision Publishing, Inc.; used strictly for nominative identification.
+- `public/logos/free-fire-max.svg` — Free Fire logo from English Wikipedia (`File:Free Fire New Logo.svg`), ivory fill added for dark backgrounds. Trademark of Garena; used strictly for nominative identification.
+- `public/logos/farlight-84.svg` — Clean placeholder wordmark SVG (no open-repo official vector located; replace with official Farlight Games press-kit logo if desired). Trademark of Farlight Games / Lilith Games.
 - `public/art/hero-squad.jpg`, `public/art/arena-bg.jpg`, `public/art/card-bgmi.jpg`, `public/art/card-codm.jpg`, `public/art/card-ffmax.jpg`, `public/art/card-fl84.jpg` — Original AI-generated cel-shaded esports key art created specifically for Charminar Arena (zero publisher characters, skins, trademarks, or logos).
 - `public/gallery/*.svg` — Original procedural SVG posters authored in this repository.
 - 3D Charminar monument, minarets, championship trophy, anime fighters, and plasma blades — 100% original procedural Three.js geometry authored in `src/components/three/charminar-scene.tsx`. Zero ripped models, publisher characters, skins, or logos.

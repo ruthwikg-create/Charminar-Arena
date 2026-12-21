@@ -14,9 +14,9 @@ const NAV_LINKS = [
   { href: "/tournaments", label: "Tournaments" },
   { href: "/leaderboards", label: "Leaderboards" },
   { href: "/brackets", label: "Brackets" },
+  { href: "/teams", label: "Teams" },
   { href: "/players", label: "Players" },
   { href: "/schedule", label: "Schedule" },
-  { href: "/news", label: "News" },
 ];
 
 export function SiteHeader({

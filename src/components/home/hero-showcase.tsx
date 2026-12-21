@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Play, Plus, X } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { motion } from "motion/react";
 import type { Tournament } from "@/lib/types";
 import { formatIST } from "@/lib/utils";
@@ -16,38 +16,16 @@ const CARD_ART_BY_GAME: Record<string, string> = {
   "farlight-84": "/art/card-fl84.jpg",
 };
 
-const HOTSPOT_ROLES = [
-  {
-    code: "01 // BGMI",
-    name: "THE ANCHOR",
-    detail: "Erangel & Miramar squad rotation caller — Banjara Hills circuit.",
-    accent: "#C59B45",
-    href: "/tournaments?game=bgmi",
-  },
-  {
-    code: "02 // COD:M",
-    name: "THE VANGUARD",
-    detail: "Search & Destroy entry duelist — Crimson Arch bracket.",
-    accent: "#D7263D",
-    href: "/tournaments?game=cod-mobile",
-  },
-  {
-    code: "03 // FF MAX & FL84",
-    name: "THE TACTICIAN",
-    detail: "High-tempo duo & solo aerial finisher — Old City & HITEC hubs.",
-    accent: "#12A594",
-    href: "/tournaments?game=free-fire-max",
-  },
-];
+const GAME_LOGO_BY_SLUG: Record<string, string> = {
+  bgmi: "/logos/bgmi.svg",
+  "cod-mobile": "/logos/cod-mobile.svg",
+  "free-fire-max": "/logos/free-fire-max.svg",
+  "farlight-84": "/logos/farlight-84.svg",
+};
 
 function ArenaDiamondGlyph({ className = "h-12 w-12" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <rect x="4" y="4" width="22" height="22" fill="#D7263D" />
       <rect x="38" y="4" width="22" height="22" fill="#D7263D" />
       <rect x="4" y="38" width="22" height="22" fill="#D7263D" />
@@ -69,11 +47,9 @@ export function HeroShowcase({
 }) {
   const setShow3DArena = useArenaStore((s) => s.setShow3DArena);
   const setLiteMode = useArenaStore((s) => s.setLiteMode);
-  const [hotspotIdx, setHotspotIdx] = useState<number | null>(null);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
 
   const stripCards = tournaments.slice(0, 3);
-  const activeRole = hotspotIdx !== null ? HOTSPOT_ROLES[hotspotIdx] : null;
 
   const open3D = () => {
     void playSfx("click");
@@ -107,7 +83,7 @@ export function HeroShowcase({
 
       {/* Main Split Hero Canvas */}
       <div className="relative z-10 grid min-h-[540px] lg:min-h-[580px] w-full grid-cols-1 lg:grid-cols-12 items-end">
-        {/* Left: Massive Vatic-style stacked display headline */}
+        {/* Left: Massive stacked display headline */}
         <div className="lg:col-span-6 flex flex-col justify-center px-6 pt-12 pb-10 sm:px-10 lg:px-14 lg:py-16">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -129,7 +105,7 @@ export function HeroShowcase({
               {tagline}
             </p>
 
-            {/* Dual sharp CTA buttons matching the reference proportion */}
+            {/* Dual sharp CTA buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-4">
               <Link
                 href={registerHref}
@@ -151,7 +127,7 @@ export function HeroShowcase({
           </motion.div>
         </div>
 
-        {/* Right: Heroic anime squad artwork + interactive '+' hotspot */}
+        {/* Right: Clean, unobstructed anime squad artwork */}
         <div className="relative lg:col-span-6 flex items-end justify-center lg:justify-end min-h-[340px] sm:min-h-[420px] lg:min-h-[580px] overflow-hidden">
           <img
             src="/art/hero-squad.jpg"
@@ -161,46 +137,10 @@ export function HeroShowcase({
             }}
             className="hero-art-mask relative z-10 w-full max-w-[760px] object-contain object-bottom transition-transform duration-300 ease-out select-none pointer-events-none"
           />
-
-          {/* Interactive glowing '+' hotspot matching the reference */}
-          <button
-            type="button"
-            onClick={() => {
-              void playSfx("click");
-              setHotspotIdx((prev) =>
-                prev === null ? 0 : (prev + 1) % HOTSPOT_ROLES.length,
-              );
-            }}
-            aria-label="Inspect featured squad classes"
-            className="absolute left-[74%] top-[61%] z-20 flex h-12 w-12 sm:h-14 sm:w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-lac text-ivory shadow-[0_0_38px_rgba(215,38,61,0.75)] transition-transform duration-200 hover:scale-110 cursor-pointer ring-4 ring-lac/25"
-          >
-            {activeRole ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
-          </button>
-
-          {activeRole ? (
-            <div className="absolute right-5 bottom-6 z-30 w-64 chamfer-sm border brass-rule bg-night/95 p-4 space-y-1.5 backdrop-blur-md">
-              <div
-                className="text-[10px] font-bold uppercase tracking-[0.2em]"
-                style={{ color: activeRole.accent }}
-              >
-                {activeRole.code}
-              </div>
-              <div className="font-display text-xl font-extrabold text-ivory">
-                {activeRole.name}
-              </div>
-              <p className="text-xs text-ivory-muted leading-relaxed">{activeRole.detail}</p>
-              <Link
-                href={activeRole.href}
-                className="inline-flex items-center gap-1 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brass hover:underline"
-              >
-                View Circuit <ArrowUpRight className="h-3 w-3" />
-              </Link>
-            </div>
-          ) : null}
         </div>
       </div>
 
-      {/* Flush bottom edge-to-edge Tournament Strip (exact Vatic fold composition) */}
+      {/* Flush bottom edge-to-edge Tournament Strip */}
       <div className="relative z-20 border-t brass-hairline bg-night/92 backdrop-blur-sm">
         <div className="flex items-center justify-between border-b brass-hairline px-6 py-2.5 sm:px-10 lg:px-14">
           <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-ivory-muted">
@@ -219,6 +159,7 @@ export function HeroShowcase({
           {stripCards.map((t) => {
             const slug = t.game?.slug ?? "bgmi";
             const bgImg = CARD_ART_BY_GAME[slug] ?? "/art/card-bgmi.jpg";
+            const logoSrc = GAME_LOGO_BY_SLUG[slug];
             const accent = t.game?.accent_color ?? "#C59B45";
             return (
               <Link
@@ -235,7 +176,6 @@ export function HeroShowcase({
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-night/95 via-night/80 to-night/55" />
 
-                {/* Top row: bold title + emblem */}
                 <div className="relative z-10 flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h2 className="font-display font-black text-2xl sm:text-3xl leading-[0.95] text-ivory group-hover:text-brass transition-colors line-clamp-2">
@@ -246,15 +186,24 @@ export function HeroShowcase({
                     </div>
                   </div>
                   <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center border font-display text-xs font-extrabold bg-night/80"
-                    style={{ borderColor: accent, color: accent }}
+                    className="flex h-11 w-16 shrink-0 items-center justify-center border bg-night/85 px-1.5"
+                    style={{ borderColor: accent }}
                   >
-                    {t.game?.short_name ?? "CA"}
+                    {logoSrc ? (
+                      <img
+                        src={logoSrc}
+                        alt={t.game?.short_name ?? "Game logo"}
+                        className="max-h-7 max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="font-display text-xs font-extrabold" style={{ color: accent }}>
+                        {t.game?.short_name ?? "CA"}
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* Bottom row: date // prize pool */}
-                <div className="relative z-10 mt-6 flex items-end justify-between gap-3">
+                <div className="relative z-10 mt-5 flex items-end justify-between gap-3">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ivory-muted">
                     DATE:{" "}
                     {formatIST(t.starts_at, {

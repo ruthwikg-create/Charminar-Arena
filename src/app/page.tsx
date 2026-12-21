@@ -6,6 +6,7 @@ import {
   getLeaderboardData,
   getNews,
   getPageContent,
+  getTeams,
   getTournaments,
 } from "@/lib/data";
 import { formatIST } from "@/lib/utils";
@@ -23,12 +24,20 @@ const CARD_ART_BY_GAME: Record<string, string> = {
   "farlight-84": "/art/card-fl84.jpg",
 };
 
+const GAME_LOGO_BY_SLUG: Record<string, string> = {
+  bgmi: "/logos/bgmi.png",
+  "cod-mobile": "/logos/cod-mobile.svg",
+  "free-fire-max": "/logos/free-fire-max.svg",
+  "farlight-84": "/logos/farlight-84.svg",
+};
+
 export default async function HomePage() {
-  const [gamesRes, tournamentsRes, leaderboardRes, newsRes, galleryRes, contentRes] =
+  const [gamesRes, tournamentsRes, leaderboardRes, teamsRes, newsRes, galleryRes, contentRes] =
     await Promise.all([
       getGames(),
       getTournaments(),
       getLeaderboardData(),
+      getTeams(),
       getNews(),
       getGallery(),
       getPageContent("home"),
@@ -147,10 +156,20 @@ export default async function HomePage() {
                     style={{ backgroundColor: g.accent_color }}
                   />
                 </div>
-                <div className="relative z-10 space-y-2">
-                  <h3 className="font-display font-black text-3xl leading-none text-ivory group-hover:text-brass transition-colors">
-                    {g.short_name}
-                  </h3>
+                <div className="relative z-10 space-y-3">
+                  {GAME_LOGO_BY_SLUG[g.slug] ? (
+                    <div className="h-12 flex items-center">
+                      <img
+                        src={GAME_LOGO_BY_SLUG[g.slug]}
+                        alt={g.name}
+                        className="max-h-11 max-w-[190px] object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
+                      />
+                    </div>
+                  ) : (
+                    <h3 className="font-display font-black text-3xl leading-none text-ivory group-hover:text-brass transition-colors">
+                      {g.short_name}
+                    </h3>
+                  )}
                   <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ivory-muted">
                     {g.name}
                   </div>
@@ -194,6 +213,61 @@ export default async function HomePage() {
               No active tournaments right now. Check back soon.
             </div>
           )}
+        </section>
+
+        {/* OFFICIAL TEAMS SHOWCASE */}
+        <section className="space-y-6">
+          <div className="flex items-end justify-between border-b brass-hairline pb-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-brass">
+                <span className="h-1 w-1 rounded-full bg-lac" />
+                <span>Registered Franchises</span>
+              </div>
+              <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none mt-1">
+                Featured Teams
+              </h2>
+            </div>
+            <Link
+              href="/teams"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-ivory/75 hover:text-brass"
+            >
+              All Teams →
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {teamsRes.data.slice(0, 4).map((team) => {
+              const g = games.find((x) => x.id === team.primary_game_id);
+              const accent = g?.accent_color ?? "#C59B45";
+              return (
+                <Link
+                  key={team.id}
+                  href={`/teams/${team.slug}`}
+                  className="group border brass-hairline bg-night-elevated p-5 space-y-4 transition-colors hover:border-brass"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className="flex h-12 w-12 items-center justify-center border font-display font-black text-base bg-night"
+                      style={{ borderColor: accent, color: accent }}
+                    >
+                      {team.tag}
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                      {team.region}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-display font-extrabold text-2xl leading-none text-ivory group-hover:text-brass transition-colors">
+                      {team.name}
+                    </h3>
+                    <div className="text-[10px] uppercase tracking-[0.18em] text-teal-bright mt-1">
+                      {g?.short_name ?? "ESPORTS"}
+                    </div>
+                  </div>
+                  <p className="text-xs text-ivory-muted line-clamp-2">{team.bio}</p>
+                </Link>
+              );
+            })}
+          </div>
         </section>
 
         {/* TOP TEAMS TABLE */}
