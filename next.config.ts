@@ -21,7 +21,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://img.clerk.com https://*.supabase.co",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://clerk-telemetry.com https://*.supabase.co wss://*.supabase.co${siteOrigin ? ` ${siteOrigin}` : ""}${connectExtras}`,
+  `connect-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://*.client.protect.clerk.com:* https://clerk-telemetry.com https://*.supabase.co wss://*.supabase.co${siteOrigin ? ` ${siteOrigin}` : ""}${connectExtras}`,
   "worker-src 'self' blob:",
   "frame-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com",
   "frame-ancestors 'none'",

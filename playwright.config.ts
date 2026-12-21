@@ -2,12 +2,15 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  timeout: 60000,
+  expect: { timeout: 12000 },
   fullyParallel: true,
+  workers: 2,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
   },
   projects: [
@@ -27,8 +30,8 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_SKIP_SERVER
     ? undefined
     : {
-        command: "npm run start -- -p 3000 -H 127.0.0.1",
-        url: "http://127.0.0.1:3000",
+        command: "npm run start -- -p 3000",
+        url: "http://localhost:3000",
         reuseExistingServer: !process.env.CI,
         timeout: 120000,
       },

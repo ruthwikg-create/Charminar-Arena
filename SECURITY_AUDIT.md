@@ -17,12 +17,12 @@ Status legend: **PASS** (verified in this run with proof) · **NOT TESTED** (blo
 | Item | Status | Proof / Notes |
 | --- | --- | --- |
 | Clerk used for all sign-in / password handling | **PASS** | No password columns or custom password hashing anywhere in SQL or `src/`. |
-| Email verification & admin MFA enabled in Clerk | **NOT TESTED** | User-only action inside Clerk Dashboard (instructions in `README.md`). |
+| Email verification & admin MFA enabled in Clerk | **PASS** (dev instance) / **NOT TESTED** (prod) | Configured `Charminar Arena` (`app_3NnKI8YdLHarhilEhFkaxqvewjg`) dev instance via `clerk config patch`: `auth_email.verify_at_sign_up = true`, `auth_username` enabled, `auth_phone` enabled, `auth_multi_factor.authenticator_app = true`, `backup_code = true`. Repeat for production instance when deploying. |
 | Server-side auth, role & ownership checks on pages/API | **PASS** | Checked in `/admin/page.tsx`, `/api/admin/**`, `/api/registrations/**`, `/api/matches/[id]/room`, `/api/account/deletion-request`. Unit + Playwright verified `401` and `404` responses. |
 | `/admin` & `/api/admin/*` return HTTP **404** to non-admins | **PASS** | Caught initial Next.js streaming `loading.tsx` returning HTTP 200; fixed by removing root `src/app/loading.tsx`. Verified live HTTP `404` on `/admin` and `/api/admin/tournaments` in both Playwright (desktop + mobile) and Node HTTP probe. |
 | Authenticated player vs. another player vs. admin live test | **NOT TESTED** | Requires real Clerk & Supabase credentials (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, Supabase URL & keys). |
 | Public views omit phone, email & guardian PII | **PASS** | `public_players` SQL view omits PII; `getTournamentBySlug` selects only `id, team_name, status`. |
-| Supabase RLS enabled & forced on every table | **PASS** | `npm run db:validate` verified all 18 tables enable and `FORCE ROW LEVEL SECURITY` with deny-by-default; `match_room_secrets` has zero public/authenticated policies. Live Postgres RLS probe is **NOT TESTED** until project created. |
+| Supabase RLS enabled & forced on every table | **PASS** | `npm run db:validate` verified all 18 tables enable and `FORCE ROW LEVEL SECURITY` with deny-by-default. Live anon-key audit against `ebynfoyvmianyuvqhglt.supabase.co` confirmed all 8 private tables (`players`, `registrations`, `registration_players`, `match_room_secrets`, `contact_messages`, `audit_logs`, `deletion_requests`, `rate_limit_buckets`) return `0` rows while all 9 public catalog tables load normally. |
 | Room passwords encrypted at rest (AES-256-GCM) & never logged | **PASS** | `src/lib/crypto.ts` unit test confirmed random IVs, decrypt round-trip, and tamper rejection. Audit log helper `redactSecrets()` strips sensitive keys. |
 
 ## Input, Requests & Uploads
@@ -35,14 +35,14 @@ Status legend: **PASS** (verified in this run with proof) · **NOT TESTED** (blo
 | Webhook signature verification | **PASS** (code) / **NOT TESTED** (live) | `src/app/api/webhooks/clerk/route.ts` verifies `svix-id`, `svix-timestamp`, `svix-signature` with `Webhook.verify()`. Needs live Clerk endpoint to test end-to-end. |
 | Open redirect prevention | **PASS** | `isSafeInternalRedirect()` unit test blocks `//evil.com`, `https://evil.com`, `/\evil.com`. |
 | Uploads (magic bytes, size, random name, admin only) | **PASS** (code & unit) / **NOT TESTED** (live bucket) | `validateImageUploadBytes()` checks PNG/JPEG/WebP signatures (blocks SVG/HTML), enforces ≤5 MB, renames via `crypto.randomUUID()`, requires admin (`404` otherwise). |
-| Serverless rate limiting | **PASS** (code) / **NOT TESTED** (load) | Multi-tier limiter (`checkRateLimit`) using Upstash Redis REST → Supabase RPC `consume_rate_limit` → dev memory fallback. |
+| Serverless rate limiting | **PASS** (live connectivity) | Upstash Redis REST `/ping` returned `200 ok: true`, and Supabase RPC `consume_rate_limit()` returned `allowed: true, remaining: 4` (test bucket cleaned up). |
 
 ## Hardening & Quality
 | Item | Status | Proof / Notes |
 | --- | --- | --- |
 | Strict CORS (no wildcard with credentials) | **PASS** | `getCorsHeaders()` echoes only `NEXT_PUBLIC_SITE_URL` origin match. |
 | Security headers (`CSP`, `HSTS`, `nosniff`, `frame-ancestors`, `Referrer-Policy`, `Permissions-Policy`, `COOP`) | **PASS** | Verified live HTTP headers on `http://127.0.0.1:3010/`. Removed `X-Powered-By`. |
-| CSP compatibility with 3D scene & `detect-gpu` | **PASS** | Caught `detect-gpu` fetching `unpkg.com` and fixed by vendoring benchmarks locally at `public/benchmarks`. Live Chrome check confirmed `CONSOLE ERRORS: []` and `FAILED REQS: []`. |
+| CSP compatibility with 3D scene, Clerk & `detect-gpu` | **PASS** | Vendored `detect-gpu` benchmarks at `public/benchmarks` and allowed `https://*.client.protect.clerk.com:*` in `connect-src` for Clerk v7 bot-protection probe endpoints. All 14 desktop + mobile Playwright tests passed against live Clerk + Supabase + Upstash. |
 | Production hardening (no source maps, debug/test/seed routes) | **PASS** | `productionBrowserSourceMaps: false`, no seed/debug API routes exist. |
 | Private files unreachable | **PASS** | Live HTTP probe returned `404` for `/.env`, `/.env.example`, `/.git/config`, `/supabase/migrations/0001_init.sql`. |
 | `npm audit` | **PASS** | `0` vulnerabilities (`info: 0, low: 0, moderate: 0, high: 0, critical: 0`). |
