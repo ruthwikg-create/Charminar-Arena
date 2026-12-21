@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-night: #0d0b14;
+  --color-night-elevated: #141020;
+  --color-night-panel: #191426;
+  --color-ivory: #e9dfc8;
+  --color-ivory-muted: #b8af9b;
+  --color-lac: #d7263d;
+  --color-lac-bright: #ef3b52;
+  --color-teal: #12a594;
+  --color-teal-bright: #20c4b1;
+  --color-brass: #c59b45;
+  --color-brass-soft: #9e7d38;
+
+  --font-display: var(--font-dela-gothic), "Dela Gothic One", system-ui, sans-serif;
+  --font-sans: var(--font-barlow), "Barlow", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #0d0b14;
+  --ivory: #e9dfc8;
+  --lac: #d7263d;
+  --teal: #12a594;
+  --brass: #c59b45;
+}
+
+html {
+  background-color: var(--night);
+  color: var(--ivory);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--night);
+  color: var(--ivory);
+  font-family: var(--font-barlow), "Barlow", system-ui, sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-dela-gothic), "Dela Gothic One", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Diagonal-cut chamfer esports buttons & panels */
+.chamfer {
+  clip-path: polygon(
+    12px 0%,
+    100% 0%,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0% 100%,
+    0% 12px
+  );
+}
+
+.chamfer-sm {
+  clip-path: polygon(
+    8px 0%,
+    100% 0%,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0% 100%,
+    0% 8px
+  );
+}
+
+/* Stylized Charminar pointed arch top clip */
+.charminar-arch {
+  border-top-left-radius: 50% 24%;
+  border-top-right-radius: 50% 24%;
+}
+
+.brass-hairline {
+  border-color: rgba(197, 155, 69, 0.32);
+}
+
+.brass-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(197, 155, 69, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 155, 69, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.surface-glass {
+  background: linear-gradient(180deg, rgba(20, 16, 32, 0.86) 0%, rgba(13, 11, 20, 0.92) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Accessible focus outline */
+:focus-visible {
+  outline: 2px solid #c59b45;
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0b14;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(197, 155, 69, 0.45);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c59b45;
+}
+
+/* Reduced-motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
