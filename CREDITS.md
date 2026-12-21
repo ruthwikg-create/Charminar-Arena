@@ -44,11 +44,13 @@ Every installed package's licence was checked from its `node_modules/<pkg>/packa
 | `@playwright/test` | 1.66.1 | Apache-2.0 | End-to-end browser tests |
 
 ## Fonts
+- **Barlow Condensed** — Google Fonts (SIL Open Font License 1.1) — ultra-bold editorial esports display headlines
 - **Dela Gothic One** — Google Fonts (SIL Open Font License 1.1)
 - **Barlow** — Google Fonts (SIL Open Font License 1.1)
 
 ## Visual & 3D Assets
 - `public/logo.svg` — Original SVG artwork authored in this repository.
+- `public/art/hero-squad.jpg`, `public/art/arena-bg.jpg`, `public/art/card-bgmi.jpg`, `public/art/card-codm.jpg`, `public/art/card-ffmax.jpg`, `public/art/card-fl84.jpg` — Original AI-generated cel-shaded esports key art created specifically for Charminar Arena (zero publisher characters, skins, trademarks, or logos).
 - `public/gallery/*.svg` — Original procedural SVG posters authored in this repository.
 - 3D Charminar monument, minarets, championship trophy, anime fighters, and plasma blades — 100% original procedural Three.js geometry authored in `src/components/three/charminar-scene.tsx`. Zero ripped models, publisher characters, skins, or logos.
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Crosshair, Shield, Trophy } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import {
   getGallery,
   getGames,
@@ -9,14 +9,19 @@ import {
   getTournaments,
 } from "@/lib/data";
 import { formatIST } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { ArchFrame, SectionHeading } from "@/components/ui/arch-frame";
 import { SampleBanner } from "@/components/ui/sample-banner";
-import { LottieEmblem } from "@/components/ui/lottie-emblem";
-import { HeroCountdown, HeroTitleReveal } from "@/components/home/hero-countdown";
+import { HeroShowcase } from "@/components/home/hero-showcase";
+import { HeroCountdown } from "@/components/home/hero-countdown";
 import { TournamentCard } from "@/components/tournaments/tournament-card";
 
 export const dynamic = "force-dynamic";
+
+const CARD_ART_BY_GAME: Record<string, string> = {
+  bgmi: "/art/card-bgmi.jpg",
+  "cod-mobile": "/art/card-codm.jpg",
+  "free-fire-max": "/art/card-ffmax.jpg",
+  "farlight-84": "/art/card-fl84.jpg",
+};
 
 export default async function HomePage() {
   const [gamesRes, tournamentsRes, leaderboardRes, newsRes, galleryRes, contentRes] =
@@ -45,71 +50,139 @@ export default async function HomePage() {
   const howToJoin = homeBody.how_to_join ?? [
     "Sign in and set your in-game ID.",
     "Choose an open tournament across our four games.",
-    "Register your solo, duo, or squad lineup and accept the rules.",
+    "Register your solo, duo, or squad lineup and accept rules.",
     "Track approval and copy private room IDs inside My Matches.",
   ];
 
   return (
-    <div className="space-y-24 pb-10">
-      {/* Hero section — floats transparently over the persistent 3D Charminar arch & trophy */}
-      <section className="relative mx-auto flex min-h-[82vh] max-w-7xl flex-col justify-end px-4 pb-12 pt-20 sm:px-6">
-        <div className="max-w-2xl space-y-6 bg-gradient-to-r from-night/90 via-night/60 to-transparent p-5 sm:p-8 border-l-2 border-brass">
-          <div className="flex items-center gap-3">
-            <LottieEmblem size={38} />
-            <span className="text-xs font-semibold uppercase tracking-[0.24em] text-ivory-muted">
-              Free Entry · Season 1 · Hyderabad
-            </span>
-          </div>
+    <div className="w-full">
+      {/* FULL-BLEED VATIC-INSPIRED HERO + FLUSH 3-CARD TOURNAMENT STRIP */}
+      <HeroShowcase
+        tournaments={openTournaments.length > 0 ? openTournaments : tournamentsRes.data}
+        registerHref={nextTournament ? `/register/${nextTournament.slug}` : "/tournaments"}
+        tagline={
+          homeBody.tagline ??
+          "Hyderabad's night esports circuit for BGMI, COD:M, Free Fire MAX & Farlight 84 · Free entry"
+        }
+      />
 
-          <HeroTitleReveal
-            title={contentRes.content?.title ?? "CHARMINAR ARENA"}
-            subtitle={contentRes.content?.subtitle ?? "HYDERABAD'S NIGHT CIRCUIT"}
-          />
-
-          <p className="max-w-xl text-base sm:text-lg text-ivory/85">
-            {homeBody.tagline ??
-              "Four minarets. Four titles. Drag the trophy inside the arch, click any minaret to enter its circuit, or scroll to fly through the night arena."}
-          </p>
-
-          {nextTournament ? (
+      {/* COMPACT NEXT DROP COUNTDOWN BAR */}
+      {nextTournament ? (
+        <section className="border-b brass-hairline bg-night-elevated/90">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-6 py-8 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-14">
             <HeroCountdown
               targetIso={nextTournament.starts_at}
               label={nextTournament.game?.short_name ?? "Next Event"}
             />
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button asChild variant="primary" size="lg">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="text-left lg:text-right">
+                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-brass">
+                  Next Lobby Lock
+                </div>
+                <div className="font-display text-2xl font-extrabold text-ivory">
+                  {nextTournament.title}
+                </div>
+                <div className="text-xs text-ivory-muted">
+                  {nextTournament.slots_left ?? nextTournament.max_slots} slots open ·{" "}
+                  {formatIST(nextTournament.starts_at)}
+                </div>
+              </div>
               <Link
-                href={
-                  nextTournament ? `/register/${nextTournament.slug}` : "/tournaments"
-                }
+                href={`/register/${nextTournament.slug}`}
+                className="chamfer-sm inline-flex h-12 items-center gap-2 bg-lac px-7 text-xs font-bold uppercase tracking-[0.18em] text-ivory hover:bg-lac-bright transition-colors"
               >
-                Register Now <ArrowRight className="h-4 w-4" />
+                Lock Slot <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link href="/tournaments">Explore Tournaments</Link>
-            </Button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
-      <div className="mx-auto max-w-7xl space-y-24 px-4 sm:px-6">
+      <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 lg:px-14 space-y-20">
         <SampleBanner show={tournamentsRes.meta.isSampleMode} />
 
-        {/* Open Tournaments */}
-        <section className="space-y-8">
-          <SectionHeading
-            eyebrow="Active Lobbies"
-            title="Open & Live Tournaments"
-            description="Verified slots enforced inside PostgreSQL with zero duplicate players per tournament."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/tournaments">View All</Link>
-              </Button>
-            }
-          />
+        {/* FOUR MINARET TITLES (Sharp 4-column hairline grid) */}
+        <section className="space-y-6">
+          <div className="flex items-end justify-between border-b brass-hairline pb-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-brass">
+                <span className="h-1 w-1 rounded-full bg-lac" />
+                <span>Four Minarets</span>
+              </div>
+              <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none mt-1">
+                Competitive Titles
+              </h2>
+            </div>
+            <Link
+              href="/tournaments"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-ivory/75 hover:text-brass"
+            >
+              Browse All →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border brass-hairline divide-y sm:divide-y-0 sm:divide-x divide-white/10">
+            {games.map((g, idx) => (
+              <Link
+                key={g.id}
+                href={`/tournaments?game=${g.slug}`}
+                className="group relative flex min-h-[260px] flex-col justify-between overflow-hidden bg-night-elevated p-6 transition-colors hover:bg-night-panel"
+              >
+                <img
+                  src={CARD_ART_BY_GAME[g.slug] ?? "/art/card-bgmi.jpg"}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30 transition-all duration-300 group-hover:scale-105 group-hover:opacity-55"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night via-night/70 to-night/30" />
+                <div className="relative z-10 flex items-center justify-between">
+                  <span
+                    className="font-display text-sm font-bold tracking-widest"
+                    style={{ color: g.accent_color }}
+                  >
+                    0{idx + 1}
+                  </span>
+                  <span
+                    className="h-2 w-2 rotate-45"
+                    style={{ backgroundColor: g.accent_color }}
+                  />
+                </div>
+                <div className="relative z-10 space-y-2">
+                  <h3 className="font-display font-black text-3xl leading-none text-ivory group-hover:text-brass transition-colors">
+                    {g.short_name}
+                  </h3>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ivory-muted">
+                    {g.name}
+                  </div>
+                  <p className="text-xs text-ivory-muted/90 line-clamp-2 pt-1">{g.description}</p>
+                  <div className="pt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ivory group-hover:text-brass">
+                    Enter Circuit <ArrowUpRight className="h-3 w-3" />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* ALL OPEN TOURNAMENTS */}
+        <section className="space-y-6">
+          <div className="flex items-end justify-between border-b brass-hairline pb-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-brass">
+                <span className="h-1 w-1 rounded-full bg-teal" />
+                <span>Season 1 Lobbies</span>
+              </div>
+              <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none mt-1">
+                Open & Live Tournaments
+              </h2>
+            </div>
+            <Link
+              href="/tournaments"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-ivory/75 hover:text-brass"
+            >
+              View All →
+            </Link>
+          </div>
           {openTournaments.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {openTournaments.slice(0, 6).map((t) => (
@@ -117,86 +190,63 @@ export default async function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="border brass-hairline bg-night-elevated/80 p-10 text-center text-ivory-muted">
-              No active tournaments right now. Check back soon or explore past standings.
+            <div className="border brass-hairline bg-night-elevated p-10 text-center text-ivory-muted">
+              No active tournaments right now. Check back soon.
             </div>
           )}
         </section>
 
-        {/* Four Games (mapped to the 4 minarets) */}
-        <section className="space-y-8">
-          <SectionHeading
-            eyebrow="Four Minarets"
-            title="Competitive Titles"
-            description="Each corner minaret in the 3D arena corresponds to one featured mobile esports circuit."
-          />
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {games.map((g, idx) => (
-              <Link key={g.id} href={`/tournaments?game=${g.slug}`} className="group block">
-                <ArchFrame
-                  accent={idx === 0 ? "brass" : idx === 1 ? "lac" : idx === 2 ? "teal" : "ivory"}
-                  className="h-full pt-10 text-center group-hover:bg-night-panel/95"
-                >
-                  <div
-                    className="mx-auto mb-4 flex h-12 w-12 items-center justify-center border font-display text-sm"
-                    style={{ borderColor: g.accent_color, color: g.accent_color }}
-                  >
-                    0{idx + 1}
-                  </div>
-                  <h3 className="font-display text-lg text-ivory group-hover:text-brass transition-colors">
-                    {g.short_name}
-                  </h3>
-                  <div className="mt-1 text-[11px] uppercase tracking-[0.18em] text-ivory-muted">
-                    {g.name}
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-ivory-muted">{g.description}</p>
-                  <div className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
-                    Enter Minaret <ArrowRight className="h-3.5 w-3.5" />
-                  </div>
-                </ArchFrame>
-              </Link>
-            ))}
+        {/* TOP TEAMS TABLE */}
+        <section className="space-y-6">
+          <div className="flex items-end justify-between border-b brass-hairline pb-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-brass">
+                <span className="h-1 w-1 rounded-full bg-brass" />
+                <span>Live Rankings</span>
+              </div>
+              <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none mt-1">
+                Top Teams
+              </h2>
+            </div>
+            <Link
+              href="/leaderboards"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-ivory/75 hover:text-brass"
+            >
+              Full Standings →
+            </Link>
           </div>
-        </section>
-
-        {/* Top Teams Snapshot */}
-        <section className="space-y-8">
-          <SectionHeading
-            eyebrow="Standings"
-            title="Top Teams"
-            description="Automatic placement + kill points calculation with configurable tie-breakers."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/leaderboards">Full Leaderboards</Link>
-              </Button>
-            }
-          />
-          <div className="overflow-x-auto border brass-hairline bg-night-elevated/90">
+          <div className="overflow-x-auto border brass-hairline bg-night-elevated">
             <table className="w-full text-left text-sm">
-              <thead className="border-b brass-hairline text-[11px] uppercase tracking-[0.18em] text-brass">
+              <thead className="border-b brass-hairline text-[10px] font-bold uppercase tracking-[0.22em] text-ivory-muted">
                 <tr>
-                  <th className="px-4 py-3">Rank</th>
-                  <th className="px-4 py-3">Team</th>
-                  <th className="px-4 py-3">Matches</th>
-                  <th className="px-4 py-3">Wins</th>
-                  <th className="px-4 py-3">Kills</th>
-                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-5 py-3.5">Rank</th>
+                  <th className="px-5 py-3.5">Squad</th>
+                  <th className="px-5 py-3.5">MP</th>
+                  <th className="px-5 py-3.5">Wins</th>
+                  <th className="px-5 py-3.5">Kills</th>
+                  <th className="px-5 py-3.5 text-right">Points</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-white/10">
                 {topTeams.map((row) => (
-                  <tr key={row.team_id} className="hover:bg-white/[0.03]">
-                    <td className="px-4 py-3.5 font-display text-brass">#{row.rank}</td>
-                    <td className="px-4 py-3.5">
-                      <span className="font-semibold text-ivory">{row.team_name}</span>
-                      <span className="ml-2 text-xs text-ivory-muted">[{row.team_tag}]</span>
+                  <tr key={row.team_id} className="hover:bg-white/[0.03] transition-colors">
+                    <td className="px-5 py-4 font-display text-xl font-black text-brass">
+                      #{row.rank}
                     </td>
-                    <td className="px-4 py-3.5 text-ivory-muted tabular-nums">
+                    <td className="px-5 py-4">
+                      <span className="font-display text-lg font-extrabold text-ivory">
+                        {row.team_name}
+                      </span>
+                      <span className="ml-2 font-mono text-xs text-ivory-muted">
+                        [{row.team_tag}]
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 tabular-nums text-ivory-muted">
                       {row.matches_played}
                     </td>
-                    <td className="px-4 py-3.5 text-ivory-muted tabular-nums">{row.wins}</td>
-                    <td className="px-4 py-3.5 text-ivory-muted tabular-nums">{row.kills}</td>
-                    <td className="px-4 py-3.5 text-right font-display text-ivory tabular-nums">
+                    <td className="px-5 py-4 tabular-nums text-ivory-muted">{row.wins}</td>
+                    <td className="px-5 py-4 tabular-nums text-ivory-muted">{row.kills}</td>
+                    <td className="px-5 py-4 text-right font-display text-2xl font-black text-ivory tabular-nums">
                       {row.total_points}
                     </td>
                   </tr>
@@ -206,25 +256,22 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* How to Join */}
-        <section className="space-y-8">
-          <SectionHeading
-            eyebrow="Deployment Protocol"
-            title="How to Join"
-            description="Built for fast mobile sign-up and fair play verification."
-          />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* HOW TO JOIN (Edge-to-edge 4-column ruled strip) */}
+        <section className="space-y-6">
+          <div className="border-b brass-hairline pb-4">
+            <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-brass">
+              <span className="h-1 w-1 rounded-full bg-lac" />
+              <span>Protocol</span>
+            </div>
+            <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none mt-1">
+              How To Join
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border brass-hairline divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-night-elevated">
             {howToJoin.map((step, i) => (
-              <div key={i} className="chamfer-sm border brass-hairline bg-night-elevated/88 p-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="font-display text-2xl text-brass">0{i + 1}</span>
-                  {i === 0 ? (
-                    <Shield className="h-5 w-5 text-teal" />
-                  ) : i === 2 ? (
-                    <Crosshair className="h-5 w-5 text-lac" />
-                  ) : (
-                    <Trophy className="h-5 w-5 text-brass" />
-                  )}
+              <div key={i} className="p-6 space-y-3">
+                <div className="font-display text-4xl font-black text-lac leading-none">
+                  0{i + 1}
                 </div>
                 <p className="text-sm text-ivory/85 leading-relaxed">{step}</p>
               </div>
@@ -232,56 +279,71 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Latest News */}
-        <section className="space-y-8">
-          <SectionHeading
-            eyebrow="Broadcast"
-            title="Latest News"
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/news">All Dispatches</Link>
-              </Button>
-            }
-          />
-          <div className="grid gap-6 md:grid-cols-3">
+        {/* LATEST NEWS */}
+        <section className="space-y-6">
+          <div className="flex items-end justify-between border-b brass-hairline pb-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-brass">
+                <span className="h-1 w-1 rounded-full bg-teal" />
+                <span>Dispatches</span>
+              </div>
+              <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none mt-1">
+                Latest News
+              </h2>
+            </div>
+            <Link
+              href="/news"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-ivory/75 hover:text-brass"
+            >
+              All News →
+            </Link>
+          </div>
+          <div className="grid md:grid-cols-3 border brass-hairline divide-y md:divide-y-0 md:divide-x divide-white/10 bg-night-elevated">
             {latestNews.map((item) => (
               <Link
                 key={item.id}
                 href={`/news/${item.slug}`}
-                className="chamfer-sm group flex flex-col justify-between border brass-hairline bg-night-elevated/88 p-5 hover:border-brass"
+                className="group flex flex-col justify-between p-6 hover:bg-night-panel transition-colors"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em]">
-                    <span className="text-teal-bright font-semibold">{item.category}</span>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em]">
+                    <span className="text-teal-bright">{item.category}</span>
                     <span className="text-ivory-muted">
-                      {formatIST(item.published_at, { hour: undefined, minute: undefined })}
+                      {formatIST(item.published_at, { hour: undefined, minute: undefined }).replace(
+                        " IST",
+                        "",
+                      )}
                     </span>
                   </div>
-                  <h3 className="font-display text-lg text-ivory group-hover:text-brass transition-colors">
+                  <h3 className="font-display font-extrabold text-2xl leading-[1.02] text-ivory group-hover:text-brass transition-colors">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-ivory-muted line-clamp-3">{item.excerpt}</p>
+                  <p className="text-xs text-ivory-muted line-clamp-3 leading-relaxed">
+                    {item.excerpt}
+                  </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
-                  Read Dispatch <ArrowRight className="h-3.5 w-3.5" />
-                </span>
+                <div className="mt-6 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ivory group-hover:text-brass">
+                  Read More <ArrowUpRight className="h-3 w-3" />
+                </div>
               </Link>
             ))}
           </div>
         </section>
 
-        {/* Gallery Preview */}
-        <section className="space-y-8">
-          <SectionHeading
-            eyebrow="Visual Archive"
-            title="Gallery Preview"
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/gallery">Open Gallery</Link>
-              </Button>
-            }
-          />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* GALLERY STRIP */}
+        <section className="space-y-6">
+          <div className="flex items-end justify-between border-b brass-hairline pb-4">
+            <h2 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none">
+              Gallery Archive
+            </h2>
+            <Link
+              href="/gallery"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-ivory/75 hover:text-brass"
+            >
+              Open Gallery →
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {galleryPreview.map((g) => (
               <Link
                 key={g.id}
@@ -291,34 +353,40 @@ export default async function HomePage() {
                 <img
                   src={g.thumb_url || g.image_url}
                   alt={g.alt_text}
-                  className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="aspect-[16/10] w-full object-cover opacity-80 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100"
                 />
-                <div className="p-3">
-                  <div className="text-xs font-semibold text-ivory truncate">{g.title}</div>
-                  <div className="text-[11px] text-ivory-muted truncate">{g.album_title}</div>
+                <div className="p-3 border-t brass-hairline bg-night-elevated">
+                  <div className="text-xs font-bold uppercase tracking-wider text-ivory truncate">
+                    {g.title}
+                  </div>
                 </div>
               </Link>
             ))}
           </div>
         </section>
 
-        {/* Contact CTA */}
-        <section className="chamfer border brass-hairline bg-gradient-to-r from-night-elevated via-night-panel to-night-elevated p-8 sm:p-12 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2 max-w-xl">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.26em] text-brass">
+        {/* CONTACT SPLIT BANNER */}
+        <section className="border brass-hairline bg-night-elevated grid md:grid-cols-12 items-center">
+          <div className="md:col-span-8 p-8 sm:p-12 space-y-2">
+            <div className="text-[10px] font-bold uppercase tracking-[0.26em] text-brass">
               Hyderabad Organizers
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl text-ivory">
+            <h2 className="font-display font-black text-3xl sm:text-5xl text-ivory leading-none">
               Hosting a College Scrim or LAN Final?
             </h2>
-            <p className="text-sm text-ivory-muted">
-              Reach the Charminar Arena desk for custom brackets, venue coordination, or player
-              support.
+            <p className="text-sm text-ivory-muted pt-1 max-w-xl">
+              Contact the Charminar Arena operations desk for custom brackets, venue support, or
+              player disputes.
             </p>
           </div>
-          <Button asChild variant="brass" size="lg">
-            <Link href="/contact">Contact Desk</Link>
-          </Button>
+          <div className="md:col-span-4 border-t md:border-t-0 md:border-l brass-hairline p-8 flex md:justify-center">
+            <Link
+              href="/contact"
+              className="chamfer-sm inline-flex h-13 items-center gap-2 bg-lac px-9 text-xs font-bold uppercase tracking-[0.18em] text-ivory hover:bg-lac-bright transition-colors"
+            >
+              Contact Desk <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
         </section>
       </div>
     </div>

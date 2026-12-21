@@ -2,10 +2,10 @@
 
 @theme inline {
   --color-night: #0d0b14;
-  --color-night-elevated: #141020;
-  --color-night-panel: #191426;
+  --color-night-elevated: #12101a;
+  --color-night-panel: #171422;
   --color-ivory: #e9dfc8;
-  --color-ivory-muted: #b8af9b;
+  --color-ivory-muted: #9f98a6;
   --color-lac: #d7263d;
   --color-lac-bright: #ef3b52;
   --color-teal: #12a594;
@@ -13,7 +13,8 @@
   --color-brass: #c59b45;
   --color-brass-soft: #9e7d38;
 
-  --font-display: var(--font-dela-gothic), "Dela Gothic One", system-ui, sans-serif;
+  --font-display: var(--font-condensed), "Barlow Condensed", var(--font-dela-gothic), sans-serif;
+  --font-poster: var(--font-dela-gothic), "Dela Gothic One", system-ui, sans-serif;
   --font-sans: var(--font-barlow), "Barlow", system-ui, sans-serif;
 }
 
@@ -24,6 +25,7 @@
   --lac: #d7263d;
   --teal: #12a594;
   --brass: #c59b45;
+  --rule: rgba(233, 223, 200, 0.12);
 }
 
 html {
@@ -44,54 +46,76 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-dela-gothic), "Dela Gothic One", system-ui, sans-serif;
+  font-family: var(--font-condensed), "Barlow Condensed", var(--font-dela-gothic), sans-serif;
+  text-transform: uppercase;
   letter-spacing: -0.01em;
 }
 
-/* Diagonal-cut chamfer esports buttons & panels */
+/* Signature bottom-right diagonal Esports cut (like Vatic reference CTA buttons) */
 .chamfer {
-  clip-path: polygon(
-    12px 0%,
-    100% 0%,
-    100% calc(100% - 12px),
-    calc(100% - 12px) 100%,
-    0% 100%,
-    0% 12px
-  );
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
 }
 
 .chamfer-sm {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+
+.chamfer-tl-br {
   clip-path: polygon(
-    8px 0%,
-    100% 0%,
-    100% calc(100% - 8px),
-    calc(100% - 8px) 100%,
-    0% 100%,
-    0% 8px
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
   );
 }
 
 /* Stylized Charminar pointed arch top clip */
 .charminar-arch {
-  border-top-left-radius: 50% 24%;
-  border-top-right-radius: 50% 24%;
+  border-top-left-radius: 50% 18%;
+  border-top-right-radius: 50% 18%;
 }
 
 .brass-hairline {
-  border-color: rgba(197, 155, 69, 0.32);
+  border-color: rgba(233, 223, 200, 0.12);
 }
 
-.brass-grid-bg {
+.brass-rule {
+  border-color: rgba(197, 155, 69, 0.28);
+}
+
+.editorial-grid-lines {
   background-image:
-    linear-gradient(to right, rgba(197, 155, 69, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(197, 155, 69, 0.05) 1px, transparent 1px);
-  background-size: 64px 64px;
+    linear-gradient(to right, rgba(233, 223, 200, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 223, 200, 0.03) 1px, transparent 1px);
+  background-size: 25% 120px;
 }
 
 .surface-glass {
-  background: linear-gradient(180deg, rgba(20, 16, 32, 0.86) 0%, rgba(13, 11, 20, 0.92) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(13, 11, 20, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Subtle diagonal hatch accent */
+.hero-vignette {
+  background:
+    radial-gradient(ellipse 65% 60% at 72% 48%, rgba(215, 38, 61, 0.12), transparent 65%),
+    radial-gradient(ellipse 50% 50% at 88% 30%, rgba(18, 165, 148, 0.12), transparent 60%),
+    linear-gradient(90deg, rgba(13, 11, 20, 0.96) 0%, rgba(13, 11, 20, 0.72) 48%, rgba(13, 11, 20, 0.45) 100%);
+}
+
+/* Mask edges so anime squad illustration dissolves seamlessly into #0D0B14 */
+.hero-art-mask {
+  mask-image:
+    linear-gradient(to right, transparent 0%, black 18%, black 92%, transparent 100%),
+    linear-gradient(to bottom, black 72%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, black 18%, black 92%, transparent 100%),
+    linear-gradient(to bottom, black 74%, transparent 100%);
+  -webkit-mask-composite: source-in;
 }
 
 /* Accessible focus outline */
@@ -100,19 +124,19 @@ h3,
   outline-offset: 2px;
 }
 
-/* Subtle custom scrollbar */
+/* Minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: #0d0b14;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(197, 155, 69, 0.45);
+  background: rgba(197, 155, 69, 0.4);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c59b45;
+  background: #d7263d;
 }
 
 /* Reduced-motion compliance */

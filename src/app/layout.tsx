@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Barlow, Dela_Gothic_One } from "next/font/google";
+import { Barlow, Barlow_Condensed, Dela_Gothic_One } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { isClerkPublicConfigured } from "@/lib/env";
@@ -13,6 +13,13 @@ const delaGothic = Dela_Gothic_One({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-dela-gothic",
+  display: "swap",
+});
+
+const barlowCondensed = Barlow_Condensed({
+  weight: ["600", "700", "800", "900"],
+  subsets: ["latin"],
+  variable: "--font-condensed",
   display: "swap",
 });
 
@@ -43,7 +50,7 @@ export default async function RootLayout({
   const isAdmin = actor?.role === "admin";
 
   const bodyContent = (
-    <html lang="en" className={`${delaGothic.variable} ${barlow.variable}`}>
+    <html lang="en" className={`${delaGothic.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
       <body className="antialiased selection:bg-lac selection:text-ivory">
         <a
           href="#main-content"

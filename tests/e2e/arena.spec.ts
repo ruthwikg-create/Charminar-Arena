@@ -3,10 +3,12 @@ import { expect, test } from "@playwright/test";
 test.describe("Charminar Arena Core Flows", () => {
   test("home loads cleanly with title, countdown, games, and Lite mode toggle", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/CHARMINAR/i);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/ARENA/i);
     await expect(page.getByText("Open & Live Tournaments")).toBeVisible();
     await expect(page.getByText("BGMI").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Enable Lite mode|Enable 3D mode/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Explore 3D Arena|Open 3D Arena|Exit 3D Arena/i }).first(),
+    ).toBeVisible();
   });
 
   test("tournaments filter and details navigate to registration form", async ({ page }) => {
@@ -14,7 +16,7 @@ test.describe("Charminar Arena Core Flows", () => {
     await expect(page.getByRole("heading", { name: "Tournaments" })).toBeVisible();
     await page.getByLabel("Filter by mode").selectOption("squad");
     await expect(page).toHaveURL(/mode=squad/);
-    await page.getByRole("link", { name: "View Details" }).first().click();
+    await page.getByRole("link", { name: "Details", exact: true }).first().click();
     await expect(page.getByRole("heading", { name: "Rules & Fair Play" })).toBeVisible();
     const regBtn = page.getByRole("link", { name: /Register/i });
     if (await regBtn.count()) {

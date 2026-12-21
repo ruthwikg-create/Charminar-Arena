@@ -31,6 +31,7 @@ interface ArenaState {
   scrollProgress: number;
   qualityTier: QualityTier;
   liteMode: boolean;
+  show3DArena: boolean;
   hasAutoDetectedGpu: boolean;
   musicMuted: boolean;
   sfxMuted: boolean;
@@ -42,6 +43,7 @@ interface ArenaState {
   setScrollProgress: (p: number) => void;
   setQualityTier: (tier: QualityTier) => void;
   setLiteMode: (lite: boolean) => void;
+  setShow3DArena: (show: boolean) => void;
   setHasAutoDetectedGpu: (done: boolean) => void;
   toggleMusicMuted: () => void;
   toggleSfxMuted: () => void;
@@ -58,6 +60,7 @@ export const useArenaStore = create<ArenaState>()(
       scrollProgress: 0,
       qualityTier: "medium",
       liteMode: false,
+      show3DArena: false,
       hasAutoDetectedGpu: false,
       musicMuted: true,
       sfxMuted: false,
@@ -69,6 +72,7 @@ export const useArenaStore = create<ArenaState>()(
       setScrollProgress: (scrollProgress) => set({ scrollProgress }),
       setQualityTier: (qualityTier) => set({ qualityTier }),
       setLiteMode: (liteMode) => set({ liteMode }),
+      setShow3DArena: (show3DArena) => set({ show3DArena }),
       setHasAutoDetectedGpu: (hasAutoDetectedGpu) => set({ hasAutoDetectedGpu }),
       toggleMusicMuted: () => set((s) => ({ musicMuted: !s.musicMuted })),
       toggleSfxMuted: () => set((s) => ({ sfxMuted: !s.sfxMuted })),
