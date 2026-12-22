@@ -144,18 +144,17 @@ export function RegistrationForm({
   return (
     <div className="space-y-6">
       {!clerkEnabled || !supabaseEnabled ? (
-        <div className="flex items-start gap-3 border border-brass/50 bg-brass/10 p-4 text-sm text-ivory">
+        <div className="flex items-start gap-3 border border-fg/40 bg-[#f0a02c]/35 p-4 text-sm text-ivory">
           <ShieldAlert className="h-5 w-5 shrink-0 text-brass mt-0.5" />
           <p>
-            You can preview the full {tournament.mode.toUpperCase()} registration form below.
-            Live submissions require Clerk and Supabase credentials in{" "}
-            <code className="font-mono text-brass">.env.local</code>.
+            Live {tournament.mode.toUpperCase()} registration submissions are temporarily paused.
+            Please check back shortly or contact the tournament desk.
           </p>
         </div>
       ) : null}
 
       {clerkEnabled && !signedIn ? (
-        <div className="chamfer-sm border border-lac/60 bg-lac/10 p-6 space-y-3">
+        <div className="chamfer-sm border border-danger bg-danger-bg p-6 space-y-3">
           <h3 className="font-display text-lg text-ivory">Sign In Required</h3>
           <p className="text-sm text-ivory-muted">
             To prevent duplicate entries and keep room passwords private, sign in with your
@@ -182,13 +181,13 @@ export function RegistrationForm({
                 {totalRequired > 1 ? "s" : ""})
               </h2>
             </div>
-            <span className="border border-teal/50 bg-teal/15 px-2.5 py-1 text-xs font-semibold text-teal-bright">
+            <span className="border border-teal/50 bg-success-bg px-2.5 py-1 text-xs font-semibold text-teal-bright">
               Entry: {tournament.entry_fee > 0 ? `₹${tournament.entry_fee}` : "Free"}
             </span>
           </div>
 
           {error ? (
-            <div className="border border-lac bg-lac/15 px-4 py-3 text-sm text-[#ff9aa7]">
+            <div className="border border-danger bg-danger-bg px-4 py-3 text-sm text-danger">
               {error}
             </div>
           ) : null}
@@ -205,7 +204,7 @@ export function RegistrationForm({
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
                 placeholder="e.g. Deccan Ronin"
-                className="h-11 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+                className="h-11 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
               />
             </label>
 
@@ -220,7 +219,7 @@ export function RegistrationForm({
                 value={captainIgn}
                 onChange={(e) => setCaptainIgn(e.target.value)}
                 placeholder="Exact IGN"
-                className="h-11 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+                className="h-11 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
               />
             </label>
 
@@ -235,7 +234,7 @@ export function RegistrationForm({
                 value={captainId}
                 onChange={(e) => setCaptainId(e.target.value)}
                 placeholder="Character / UID"
-                className="h-11 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+                className="h-11 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
               />
             </label>
 
@@ -249,7 +248,7 @@ export function RegistrationForm({
                 value={captainPhone}
                 onChange={(e) => setCaptainPhone(e.target.value)}
                 placeholder="+91 98XXXXXXXX"
-                className="h-11 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+                className="h-11 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
               />
             </label>
           </div>
@@ -260,7 +259,7 @@ export function RegistrationForm({
                 Squad Members ({extraCount})
               </h3>
               {members.map((m, idx) => (
-                <div key={idx} className="grid gap-3 sm:grid-cols-2 border border-white/10 bg-night/50 p-4">
+                <div key={idx} className="grid gap-3 sm:grid-cols-2 border border-line bg-surface-elevated p-4">
                   <label className="space-y-1">
                     <span className="text-[11px] uppercase tracking-wider text-ivory-muted">
                       Member {idx + 2} IGN *
@@ -307,7 +306,7 @@ export function RegistrationForm({
             </label>
 
             {isMinor ? (
-              <div className="space-y-3 border border-brass/40 bg-brass/5 p-4">
+              <div className="space-y-3 border border-fg/40 bg-brass/5 p-4">
                 <label className="block space-y-1">
                   <span className="text-xs uppercase tracking-wider text-brass">
                     Parent / Guardian Full Name *
@@ -316,7 +315,7 @@ export function RegistrationForm({
                     required={isMinor}
                     value={guardianName}
                     onChange={(e) => setGuardianName(e.target.value)}
-                    className="h-10 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+                    className="h-10 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
                   />
                 </label>
                 <label className="flex items-start gap-2.5 cursor-pointer">
@@ -363,27 +362,27 @@ export function RegistrationForm({
           </div>
 
           {error ? (
-            <div className="border border-lac bg-lac/15 px-4 py-3 text-sm text-[#ff9aa7]">
+            <div className="border border-danger bg-danger-bg px-4 py-3 text-sm text-danger">
               {error}
             </div>
           ) : null}
 
           <dl className="grid gap-3 sm:grid-cols-2 text-sm">
-            <div className="border border-white/10 bg-night/60 p-3">
+            <div className="border border-line bg-surface-elevated p-3">
               <dt className="text-[10px] uppercase tracking-wider text-ivory-muted">Tournament</dt>
               <dd className="text-ivory font-semibold">{tournament.title}</dd>
             </div>
-            <div className="border border-white/10 bg-night/60 p-3">
+            <div className="border border-line bg-surface-elevated p-3">
               <dt className="text-[10px] uppercase tracking-wider text-ivory-muted">Team</dt>
               <dd className="text-ivory font-semibold">{teamName}</dd>
             </div>
-            <div className="border border-white/10 bg-night/60 p-3">
+            <div className="border border-line bg-surface-elevated p-3">
               <dt className="text-[10px] uppercase tracking-wider text-ivory-muted">Captain</dt>
               <dd className="text-ivory">
                 {captainIgn} ({captainId})
               </dd>
             </div>
-            <div className="border border-white/10 bg-night/60 p-3">
+            <div className="border border-line bg-surface-elevated p-3">
               <dt className="text-[10px] uppercase tracking-wider text-ivory-muted">
                 Private Phone
               </dt>
@@ -394,7 +393,7 @@ export function RegistrationForm({
           {members.length > 0 ? (
             <div className="space-y-2">
               <div className="text-xs uppercase tracking-wider text-brass">Members</div>
-              <ul className="divide-y divide-white/10 border border-white/10 bg-night/60 text-sm">
+              <ul className="divide-y divide-line border border-line bg-surface-elevated text-sm">
                 {members.map((m, idx) => (
                   <li key={idx} className="flex items-center justify-between px-4 py-2">
                     <span className="text-ivory">{m.in_game_name}</span>

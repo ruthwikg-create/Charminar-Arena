@@ -1,15 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { logAdminAudit, requireAdminActor } from "@/lib/auth";
+import { z } from "zod";
+import { authorizeAdminApi, logAdminAudit } from "@/lib/auth";
+import { formatDbError } from "@/lib/db-errors";
 import { isSupabaseConfigured } from "@/lib/env";
+import { revalidateForResource } from "@/lib/revalidate";
 import { buildSingleEliminationSkeleton } from "@/lib/scoring";
 import {
   checkRateLimit,
   getClientIp,
+  getUserAgent,
   rateLimitResponse,
   verifyCsrfOrigin,
 } from "@/lib/security";
 import { getServiceSupabase } from "@/lib/supabase";
-import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +32,22 @@ export async function POST(
   const rl = await checkRateLimit({ key: `api:admin:bracket:${ip}`, limit: 15, windowSeconds: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.resetAt);
 
-  const actor = await requireAdminActor();
-  if (!actor) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const { id } = await context.params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+
+  const authRes = await authorizeAdminApi({
+    area: "matches",
+    action: "add",
+    tournamentId: id,
+  });
+  if (!authRes.ok) return authRes.response;
+  const { actor } = authRes;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 503 });
   }
-
-  const { id } = await context.params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
   let body: unknown;
   try {
@@ -65,8 +76,9 @@ export async function POST(
   const insertedIds = new Map<string, string>();
   const createdMatches = [];
 
-  // Insert in reverse round order so next_match_id resolves in a single pass
-  const ordered = [...skeleton].sort((a, b) => b.round_number - a.round_number || a.match_number - b.match_number);
+  const ordered = [...skeleton].sort(
+    (a, b) => b.round_number - a.round_number || a.match_number - b.match_number,
+  );
 
   for (const slot of ordered) {
     const nextKey =
@@ -96,18 +108,23 @@ export async function POST(
       .single();
 
     if (error || !data) {
-      return NextResponse.json({ error: "Failed to build bracket." }, { status: 500 });
+      const fmt = formatDbError(error, "matches");
+      return NextResponse.json({ error: fmt.message }, { status: fmt.status });
     }
     insertedIds.set(`${slot.round_number}:${slot.match_number}`, data.id as string);
     createdMatches.push(data);
   }
 
+  revalidateForResource("matches");
   await logAdminAudit({
     actor,
     action: "generate_bracket",
     entityType: "tournaments",
     entityId: id,
     afterState: { match_count: createdMatches.length },
+    ipAddress: ip,
+    userAgent: getUserAgent(request),
+    summary: `Generated ${createdMatches.length}-match single-elimination bracket`,
   });
 
   return NextResponse.json({ data: createdMatches }, { status: 201 });

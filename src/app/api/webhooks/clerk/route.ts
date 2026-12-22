@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { Webhook } from "svix";
-import { getServerEnv, isSupabaseConfigured } from "@/lib/env";
+import { getAdminClerkUserIds, getServerEnv, isSupabaseConfigured } from "@/lib/env";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/security";
 import { getServiceSupabase } from "@/lib/supabase";
 
@@ -70,6 +70,10 @@ export async function POST(request: NextRequest) {
       .slice(0, 32);
     const uniqueHandle = `${handleBase || "player"}-${u.id.slice(-4).toLowerCase()}`;
 
+    const envAdmins = getAdminClerkUserIds();
+    const dbRole =
+      u.public_metadata?.role === "admin" || envAdmins.has(u.id) ? "admin" : "player";
+
     await sb.from("players").upsert(
       {
         clerk_user_id: u.id,
@@ -77,7 +81,7 @@ export async function POST(request: NextRequest) {
         display_name: displayName,
         avatar_url: u.image_url ?? null,
         email_private: email,
-        role: u.public_metadata?.role === "admin" ? "admin" : "player",
+        role: dbRole,
       },
       { onConflict: "clerk_user_id" },
     );

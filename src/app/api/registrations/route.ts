@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionActor } from "@/lib/auth";
 import { sendRegistrationReceivedEmail } from "@/lib/email";
 import { isSupabaseConfigured } from "@/lib/env";
+import { getSiteSettings } from "@/lib/site-settings";
 import {
   checkRateLimit,
   getClientIp,
@@ -78,6 +79,21 @@ export async function POST(request: NextRequest) {
   const actor = await getSessionActor();
   if (!actor) {
     return NextResponse.json({ error: "Please sign in to register." }, { status: 401 });
+  }
+  if (actor.suspended) {
+    return NextResponse.json(
+      {
+        error: `Your account is currently suspended and cannot register for tournaments.${actor.suspensionReason ? ` Reason: ${actor.suspensionReason}` : ""}`,
+      },
+      { status: 403 },
+    );
+  }
+  const settings = await getSiteSettings();
+  if (!settings.features.registration) {
+    return NextResponse.json(
+      { error: "Registrations are currently turned off by the arena admins." },
+      { status: 403 },
+    );
   }
   if (!isSupabaseConfigured() || !actor.playerId) {
     return NextResponse.json(

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, Float, Sparkles } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
@@ -14,6 +14,19 @@ import { useArenaStore, type QualityTier } from "@/store/arena-store";
 import { playSfx } from "@/lib/sound";
 
 CameraControlsImpl.install({ THREE });
+
+/** Reactive prefers-reduced-motion hook — responds immediately to mid-session OS changes. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => true,
+  );
+}
 
 /** Shared cel-shading 3-band toon gradient map generated in memory. */
 function useToonGradient() {
@@ -30,17 +43,19 @@ function useToonGradient() {
 function Minaret({
   config,
   toonMap,
+  reducedMotion,
   onSelect,
 }: {
   config: MinaretGameConfig;
   toonMap: THREE.DataTexture;
+  reducedMotion: boolean;
   onSelect: (cfg: MinaretGameConfig) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const beaconRef = useRef<THREE.Mesh>(null);
 
   useFrame((state, delta) => {
-    if (beaconRef.current) {
+    if (beaconRef.current && !reducedMotion) {
       beaconRef.current.rotation.y += delta * (hovered ? 2.4 : 0.7);
       beaconRef.current.position.y = 10.6 + Math.sin(state.clock.elapsedTime * 2.1 + config.position[0]) * 0.18;
     }
@@ -123,9 +138,11 @@ function Minaret({
 
 function StylizedCharminar({
   toonMap,
+  reducedMotion,
   onSelectGame,
 }: {
   toonMap: THREE.DataTexture;
+  reducedMotion: boolean;
   onSelectGame: (cfg: MinaretGameConfig) => void;
 }) {
   const archPillars: [number, number][] = [
@@ -245,14 +262,20 @@ function StylizedCharminar({
 
       {/* Four Corner Minarets — each represents one game */}
       {MINARET_GAMES.map((cfg) => (
-        <Minaret key={cfg.slug} config={cfg} toonMap={toonMap} onSelect={onSelectGame} />
+        <Minaret
+          key={cfg.slug}
+          config={cfg}
+          toonMap={toonMap}
+          reducedMotion={reducedMotion}
+          onSelect={onSelectGame}
+        />
       ))}
     </group>
   );
 }
 
 /** Drag-rotatable Championship Trophy under the central Charminar arch. */
-function ChampionshipTrophy() {
+function ChampionshipTrophy({ reducedMotion }: { reducedMotion: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
   const dragging = useRef(false);
   const lastX = useRef(0);
@@ -260,11 +283,13 @@ function ChampionshipTrophy() {
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
-    if (!dragging.current) {
+    if (!dragging.current && !reducedMotion) {
       manualSpin.current += delta * 0.45;
     }
     groupRef.current.rotation.y = manualSpin.current;
-    groupRef.current.position.y = 2.65 + Math.sin(state.clock.elapsedTime * 1.6) * 0.16;
+    groupRef.current.position.y = reducedMotion
+      ? 2.65
+      : 2.65 + Math.sin(state.clock.elapsedTime * 1.6) * 0.16;
   });
 
   return (
@@ -582,6 +607,7 @@ function ArenaCameraRig() {
 function ArenaWorld({ quality }: { quality: QualityTier }) {
   const router = useRouter();
   const toonMap = useToonGradient();
+  const reducedMotion = usePrefersReducedMotion();
   const setCameraStop = useArenaStore((s) => s.setCameraStop);
   const setActiveMinaretGame = useArenaStore((s) => s.setActiveMinaretGame);
 
@@ -609,10 +635,18 @@ function ArenaWorld({ quality }: { quality: QualityTier }) {
       <pointLight position={[4.5, 5.2, 4.5]} intensity={8.0} color="#12A594" distance={20} decay={1.6} />
 
       <ArenaCameraRig />
-      <StylizedCharminar toonMap={toonMap} onSelectGame={handleSelectGame} />
+      <StylizedCharminar
+        toonMap={toonMap}
+        reducedMotion={reducedMotion}
+        onSelectGame={handleSelectGame}
+      />
 
-      <Float speed={1.5} rotationIntensity={0.08} floatIntensity={0.18}>
-        <ChampionshipTrophy />
+      <Float
+        speed={reducedMotion ? 0 : 1.5}
+        rotationIntensity={reducedMotion ? 0 : 0.08}
+        floatIntensity={reducedMotion ? 0 : 0.18}
+      >
+        <ChampionshipTrophy reducedMotion={reducedMotion} />
       </Float>
 
       <AnimeFighterFigure
@@ -634,7 +668,7 @@ function ArenaWorld({ quality }: { quality: QualityTier }) {
         count={quality === "high" ? 90 : quality === "medium" ? 45 : 20}
         scale={[18, 12, 18]}
         size={quality === "high" ? 2.4 : 1.8}
-        speed={0.35}
+        speed={reducedMotion ? 0 : 0.35}
         opacity={0.75}
         color="#C59B45"
         position={[0, 5, 0]}
@@ -653,6 +687,8 @@ function ArenaWorld({ quality }: { quality: QualityTier }) {
 export default function CharminarScene({ quality }: { quality: QualityTier }) {
   return (
     <Canvas
+      role="img"
+      aria-label="Interactive 3D Charminar night esports arena with four clickable game minarets, a championship trophy, and cel-shaded anime fighters."
       shadows={quality !== "low"}
       dpr={quality === "high" ? [1, 1.75] : [1, 1.25]}
       camera={{ position: [-3.4, 6.2, 23.8], fov: 44, near: 0.2, far: 120 }}

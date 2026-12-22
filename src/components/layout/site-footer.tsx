@@ -1,100 +1,70 @@
 import Link from "next/link";
-import { publicEnv } from "@/lib/env";
+import type { SiteNavItem, SocialLink } from "@/lib/types";
+import { DEFAULT_SITE_BRANDING, type SiteBranding } from "@/lib/site-branding-shared";
+import { isSafeExternalUrl } from "@/lib/utils";
+import { CookieSettingsButton } from "@/components/legal/legal-nav-tabs";
+import { CharminarLogo } from "@/components/ui/charminar-logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
-export function SiteFooter() {
+/**
+ * Compact footer — keeps the editable brand logo, theme toggle, legal links, cookie settings,
+ * social links, and editable copyright. Primary navigation links and Admin live strictly in the header.
+ */
+export function SiteFooter({
+  legalLinks,
+  socialLinks,
+  branding = DEFAULT_SITE_BRANDING,
+}: {
+  arenaLinks?: SiteNavItem[];
+  legalLinks: SiteNavItem[];
+  socialLinks: SocialLink[];
+  isAdmin?: boolean;
+  branding?: SiteBranding;
+}) {
+  const year = String(new Date().getFullYear());
+  const copyrightText = branding.footerCopyright.replaceAll("{year}", year);
+
   return (
-    <footer className="relative z-10 mt-20 border-t brass-hairline bg-night/95">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="space-y-3 md:col-span-2">
-            <div className="flex items-center gap-3">
-              <img src="/logo.svg" alt="Charminar Arena" width={36} height={36} className="h-9 w-9" />
-              <div>
-                <div className="font-display text-lg text-ivory">CHARMINAR ARENA</div>
-                <div className="text-[11px] uppercase tracking-[0.24em] text-brass">
-                  Hyderabad Competitive Esports
-                </div>
-              </div>
-            </div>
-            <p className="max-w-md text-sm text-ivory-muted">
-              Independent community tournament circuit for BGMI, Call of Duty: Mobile, Free Fire
-              MAX, and Farlight 84 players near Hyderabad. Free entry during Season 1. Not
-              affiliated with or endorsed by game publishers.
-            </p>
-            <p className="text-xs text-brass/90">{publicEnv.NEXT_PUBLIC_VENUE_AREA}</p>
-          </div>
+    <footer className="px-4 lg:px-[42px] py-6 mt-4 border-t border-line bg-surface grid gap-4 text-[11px] text-fg-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/" aria-label={`${branding.siteName} home`} className="shrink-0">
+          <CharminarLogo size={36} src={branding.logoUrl} alt={branding.logoAlt} />
+        </Link>
 
-          <div className="space-y-2.5 text-sm">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brass">
-              Arena
-            </div>
-            <ul className="space-y-2 text-ivory-muted">
-              <li>
-                <Link href="/tournaments" className="hover:text-ivory">
-                  Tournaments
-                </Link>
-              </li>
-              <li>
-                <Link href="/leaderboards" className="hover:text-ivory">
-                  Leaderboards
-                </Link>
-              </li>
-              <li>
-                <Link href="/brackets" className="hover:text-ivory">
-                  Brackets
-                </Link>
-              </li>
-              <li>
-                <Link href="/schedule" className="hover:text-ivory">
-                  Schedule (IST)
-                </Link>
-              </li>
-              <li>
-                <Link href="/teams" className="hover:text-ivory">
-                  Teams & Players
-                </Link>
-              </li>
-            </ul>
-          </div>
+        <ThemeToggle className="h-7 w-7 border-line bg-surface-card text-fg-secondary hover:border-red-600 hover:text-fg" />
+      </div>
 
-          <div className="space-y-2.5 text-sm">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brass">
-              Desk & Policies
-            </div>
-            <ul className="space-y-2 text-ivory-muted">
-              <li>
-                <Link href="/my-matches" className="hover:text-ivory">
-                  My Matches
-                </Link>
-              </li>
-              <li>
-                <Link href="/gallery" className="hover:text-ivory">
-                  Gallery
-                </Link>
-              </li>
-              <li>
-                <Link href="/news" className="hover:text-ivory">
-                  News
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-ivory">
-                  Contact
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="hover:text-ivory">
-                  Privacy & Data Deletion
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <nav aria-label="Legal" className="flex flex-wrap gap-4">
+          {legalLinks
+            .filter((l) => isSafeExternalUrl(l.href))
+            .map((l) => (
+              <Link key={l.id} href={l.href} className="hover:text-fg transition-colors">
+                {l.label}
+              </Link>
+            ))}
+          <CookieSettingsButton className="hover:text-fg transition-colors cursor-pointer" />
+        </nav>
 
-        <div className="mt-10 flex flex-col gap-3 border-t brass-hairline pt-6 text-xs text-ivory-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Charminar Arena. All rights reserved.</p>
-          <p>All times displayed in India Standard Time (IST · UTC+5:30).</p>
-        </div>
+        {socialLinks.length > 0 ? (
+          <nav aria-label="Social" className="flex flex-wrap gap-4">
+            {socialLinks
+              .filter((s) => isSafeExternalUrl(s.url))
+              .map((s) => (
+                <a
+                  key={s.id}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-fg uppercase transition-colors"
+                >
+                  {s.label}
+                </a>
+              ))}
+          </nav>
+        ) : null}
+
+        <span>{copyrightText}</span>
       </div>
     </footer>
   );

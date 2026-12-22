@@ -1,46 +1,112 @@
 import type { ReactNode } from "react";
+import { slugifyHeading } from "@/lib/legal";
 
 /**
  * XSS-safe pure React text/markdown renderer.
- * NEVER uses dangerouslySetInnerHTML or executes/renders raw HTML.
+ * Supports ## / ### headings (even followed by a single newline), bullet lists,
+ * **bold**, and `inline code`. NEVER uses dangerouslySetInnerHTML or raw HTML.
  */
-export function SafeMarkdown({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
+export function SafeMarkdown({
+  text,
+  withHeadingIds = false,
+}: {
+  text: string;
+  withHeadingIds?: boolean;
+}) {
+  const usedIds = new Map<string, number>();
+  const nextHeadingId = (raw: string) => {
+    const slug = slugifyHeading(raw);
+    const count = usedIds.get(slug) ?? 0;
+    usedIds.set(slug, count + 1);
+    return count === 0 ? slug : `${slug}-${count + 1}`;
+  };
+
+  // Parse line-by-line so headings followed by a single newline still render cleanly
+  const rawLines = text.split(/\r?\n/);
+  const blocks: Array<
+    | { kind: "h2" | "h3"; text: string }
+    | { kind: "ul"; items: string[] }
+    | { kind: "p"; lines: string[] }
+  > = [];
+
+  let pLines: string[] = [];
+  let ulItems: string[] = [];
+
+  const flushP = () => {
+    if (pLines.length > 0) {
+      blocks.push({ kind: "p", lines: pLines });
+      pLines = [];
+    }
+  };
+  const flushUl = () => {
+    if (ulItems.length > 0) {
+      blocks.push({ kind: "ul", items: ulItems });
+      ulItems = [];
+    }
+  };
+
+  for (const raw of rawLines) {
+    const line = raw.trim();
+    if (!line) {
+      flushP();
+      flushUl();
+      continue;
+    }
+    if (line.startsWith("### ")) {
+      flushP();
+      flushUl();
+      blocks.push({ kind: "h3", text: line.slice(4).trim() });
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      flushP();
+      flushUl();
+      blocks.push({ kind: "h2", text: line.slice(3).trim() });
+      continue;
+    }
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      flushP();
+      ulItems.push(line.slice(2).trim());
+      continue;
+    }
+    flushUl();
+    pLines.push(line);
+  }
+  flushP();
+  flushUl();
 
   return (
     <div className="space-y-4 text-sm sm:text-base leading-relaxed text-ivory-muted">
       {blocks.map((block, bIdx) => {
-        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-        if (lines.length === 0) return null;
-
-        if (lines.every((l) => l.startsWith("- ") || l.startsWith("* "))) {
+        if (block.kind === "ul") {
           return (
             <ul key={bIdx} className="space-y-2 pl-5 list-disc marker:text-brass">
-              {lines.map((line, lIdx) => (
-                <li key={lIdx}>{renderInline(line.slice(2))}</li>
+              {block.items.map((item, lIdx) => (
+                <li key={lIdx}>{renderInline(item)}</li>
               ))}
             </ul>
           );
         }
-
-        if (lines.length === 1 && lines[0]!.startsWith("### ")) {
+        if (block.kind === "h2" || block.kind === "h3") {
+          const HeadingTag = block.kind;
           return (
-            <h3 key={bIdx} className="font-display text-lg text-ivory pt-2">
-              {lines[0]!.slice(4)}
-            </h3>
+            <HeadingTag
+              key={bIdx}
+              id={withHeadingIds ? nextHeadingId(block.text) : undefined}
+              className={
+                block.kind === "h2"
+                  ? "scroll-mt-24 font-display text-xl text-ivory pt-3"
+                  : "scroll-mt-24 font-display text-lg text-ivory pt-2"
+              }
+            >
+              {block.text}
+            </HeadingTag>
           );
         }
-        if (lines.length === 1 && lines[0]!.startsWith("## ")) {
-          return (
-            <h2 key={bIdx} className="font-display text-xl text-ivory pt-3">
-              {lines[0]!.slice(3)}
-            </h2>
-          );
-        }
-
+        if (block.kind !== "p") return null;
         return (
           <p key={bIdx} className="text-ivory/85">
-            {lines.map((line, lIdx) => (
+            {block.lines.map((line, lIdx) => (
               <span key={lIdx}>
                 {lIdx > 0 ? <br /> : null}
                 {renderInline(line)}
@@ -65,10 +131,7 @@ function renderInline(line: string): ReactNode[] {
     }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
-        <code
-          key={idx}
-          className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-brass font-mono"
-        >
+        <code key={idx} className="bg-surface-elevated border border-line px-1.5 py-0.5 text-xs text-brand-ink font-mono">
           {part.slice(1, -1)}
         </code>
       );

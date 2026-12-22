@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Shield } from "lucide-react";
 import { getGames, getPublicPlayerByHandle } from "@/lib/data";
+import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor } from "@/lib/auth";
-import { SampleBanner } from "@/components/ui/sample-banner";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,8 @@ export default async function PlayerProfilePage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const [{ player, teams, meta }, gamesRes, actor] = await Promise.all([
+  await checkPageFeature("players");
+  const [{ player, teams }, gamesRes, actor] = await Promise.all([
     getPublicPlayerByHandle(handle),
     getGames(),
     getSessionActor(),
@@ -33,7 +34,6 @@ export default async function PlayerProfilePage({
       >
         ← All Players
       </Link>
-      <SampleBanner show={meta.isSampleMode} />
 
       {/* Official Esports Player Header Card */}
       <div className="border brass-hairline bg-night-elevated grid md:grid-cols-12 overflow-hidden">
@@ -73,7 +73,7 @@ export default async function PlayerProfilePage({
                 >
                   {game?.name ?? "Esports Contender"}
                 </span>
-                <span className="inline-flex items-center gap-1 border border-teal/50 bg-teal/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-bright">
+                <span className="inline-flex items-center gap-1 border border-teal/50 bg-success-bg px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-bright">
                   <Shield className="h-3 w-3" /> Verified Public Profile
                 </span>
               </div>

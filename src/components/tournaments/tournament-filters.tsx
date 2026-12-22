@@ -46,7 +46,7 @@ export function TournamentFilters({ games }: { games: Game[] }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search tournament or venue…"
           aria-label="Search tournaments"
-          className="h-10 w-full border border-brass/30 bg-night pl-9 pr-3 text-sm text-ivory placeholder:text-ivory-muted/60"
+          className="h-10 w-full border border-fg/40 bg-night pl-9 pr-3 text-sm text-ivory placeholder:text-ivory-muted/60"
         />
       </div>
 
@@ -57,7 +57,7 @@ export function TournamentFilters({ games }: { games: Game[] }) {
           setGame(e.target.value);
           apply({ game: e.target.value });
         }}
-        className="h-10 border border-brass/30 bg-night px-3 text-sm text-ivory"
+        className="h-10 border border-fg/40 bg-night px-3 text-sm text-ivory"
       >
         <option value="">All Games</option>
         {games.map((g) => (
@@ -74,7 +74,7 @@ export function TournamentFilters({ games }: { games: Game[] }) {
           setMode(e.target.value);
           apply({ mode: e.target.value });
         }}
-        className="h-10 border border-brass/30 bg-night px-3 text-sm text-ivory"
+        className="h-10 border border-fg/40 bg-night px-3 text-sm text-ivory"
       >
         <option value="">All Modes</option>
         <option value="solo">Solo</option>
@@ -89,7 +89,7 @@ export function TournamentFilters({ games }: { games: Game[] }) {
           setStatus(e.target.value);
           apply({ status: e.target.value });
         }}
-        className="h-10 border border-brass/30 bg-night px-3 text-sm text-ivory"
+        className="h-10 border border-fg/40 bg-night px-3 text-sm text-ivory"
       >
         <option value="">All Status</option>
         <option value="registration_open">Registration Open</option>

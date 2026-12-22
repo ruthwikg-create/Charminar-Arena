@@ -10,6 +10,13 @@ if (files.length === 0) {
 }
 
 const initSql = fs.readFileSync(path.join(dir, "0001_init.sql"), "utf8");
+const portalSql = fs.existsSync(path.join(dir, "0003_esports_portal.sql"))
+  ? fs.readFileSync(path.join(dir, "0003_esports_portal.sql"), "utf8")
+  : "";
+const rbacSql = fs.existsSync(path.join(dir, "0005_admin_rbac_rooms_email_audit.sql"))
+  ? fs.readFileSync(path.join(dir, "0005_admin_rbac_rooms_email_audit.sql"), "utf8")
+  : "";
+
 const requiredTables = [
   "games",
   "players",
@@ -31,20 +38,73 @@ const requiredTables = [
   "rate_limit_buckets",
 ];
 
+const portalTables = [
+  "seasons",
+  "home_banners",
+  "home_sections",
+  "partners",
+  "season_standings",
+  "media_videos",
+  "social_links",
+  "social_posts",
+  "site_navigation",
+  "legal_pages",
+];
+
 let missing = 0;
 for (const table of requiredTables) {
   if (!initSql.includes(`create table if not exists public.${table}`)) {
-    console.error(`Missing table definition: ${table}`);
+    console.error(`Missing core table definition: ${table}`);
     missing += 1;
   }
   if (!initSql.includes(`'${table}'`)) {
-    console.error(`Table missing from RLS loop: ${table}`);
+    console.error(`Core table missing from RLS loop: ${table}`);
     missing += 1;
   }
 }
 
-if (!initSql.includes("force row level security")) {
+for (const table of portalTables) {
+  if (!portalSql.includes(`create table if not exists public.${table}`)) {
+    console.error(`Missing portal table definition: ${table}`);
+    missing += 1;
+  }
+  if (!portalSql.includes(`'${table}'`)) {
+    console.error(`Portal table missing from RLS loop: ${table}`);
+    missing += 1;
+  }
+}
+
+const rbacTables = [
+  "player_suspensions",
+  "tournament_room_secrets",
+  "score_revisions",
+  "staff_permissions",
+  "email_jobs",
+];
+
+for (const table of rbacTables) {
+  if (!rbacSql.includes(`create table if not exists public.${table}`)) {
+    console.error(`Missing RBAC/ops table definition: ${table}`);
+    missing += 1;
+  }
+  if (!rbacSql.includes(`'${table}'`)) {
+    console.error(`RBAC/ops table missing from RLS loop: ${table}`);
+    missing += 1;
+  }
+}
+
+if (!rbacSql.includes("prevent_audit_log_mutation")) {
+  console.error("Missing append-only immutability trigger on audit_logs.");
+  missing += 1;
+}
+
+if (!initSql.includes("force row level security") || !portalSql.includes("force row level security") || !rbacSql.includes("force row level security")) {
   console.error("Missing FORCE ROW LEVEL SECURITY enforcement.");
+  missing += 1;
+}
+
+if (!portalSql.includes("youtube_video_id")) {
+  console.error("Missing YouTube video ID constraint in portal migration.");
   missing += 1;
 }
 
@@ -62,4 +122,6 @@ if (missing > 0) {
   process.exit(1);
 }
 
-process.stdout.write(`Validated ${files.length} SQL migrations and all ${requiredTables.length} tables with RLS.\n`);
+process.stdout.write(
+  `Validated ${files.length} SQL migrations and all ${requiredTables.length + portalTables.length + rbacTables.length} tables with FORCE RLS.\n`,
+);

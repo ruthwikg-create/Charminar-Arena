@@ -56,8 +56,8 @@ export function ContactForm() {
         <div
           className={`border px-4 py-3 text-sm ${
             status.kind === "ok"
-              ? "border-teal/60 bg-teal/15 text-teal-bright"
-              : "border-lac bg-lac/15 text-[#ff9aa7]"
+              ? "border-teal/60 bg-success-bg text-teal-bright"
+              : "border-danger bg-danger-bg text-danger"
           }`}
         >
           {status.text}
@@ -72,7 +72,7 @@ export function ContactForm() {
             minLength={2}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="h-10 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+            className="h-10 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
           />
         </label>
         <label className="space-y-1">
@@ -82,7 +82,7 @@ export function ContactForm() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-10 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+            className="h-10 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
           />
         </label>
       </div>
@@ -93,7 +93,7 @@ export function ContactForm() {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-10 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+            className="h-10 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
           />
         </label>
         <label className="space-y-1">
@@ -103,7 +103,7 @@ export function ContactForm() {
             minLength={3}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="h-10 w-full border border-brass/30 bg-night px-3 text-sm text-ivory"
+            className="h-10 w-full border border-fg/40 bg-night px-3 text-sm text-ivory"
           />
         </label>
       </div>
@@ -115,7 +115,7 @@ export function ContactForm() {
           rows={5}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full border border-brass/30 bg-night p-3 text-sm text-ivory"
+          className="w-full border border-fg/40 bg-night p-3 text-sm text-ivory"
         />
       </label>
       <Button type="submit" variant="primary" disabled={busy}>

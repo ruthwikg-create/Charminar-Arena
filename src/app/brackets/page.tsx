@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Calendar, Clock } from "lucide-react";
 import { getGames, getMatches, getTournaments } from "@/lib/data";
+import { checkPageFeature } from "@/lib/feature-guard";
 import { formatIST } from "@/lib/utils";
-import { SectionHeading, StatusBadge } from "@/components/ui/arch-frame";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { StatusBadge } from "@/components/ui/arch-frame";
+import { PageBanner } from "@/components/ui/page-banner";
 import { BracketViewer } from "@/components/brackets/bracket-viewer";
 
 export const metadata = { title: "Brackets" };
@@ -22,6 +23,7 @@ export default async function BracketsPage({
   searchParams: Promise<{ tournament?: string; game?: string }>;
 }) {
   const sp = await searchParams;
+  await checkPageFeature("brackets");
   const [gamesRes, tournamentsRes] = await Promise.all([getGames(), getTournaments()]);
 
   const filtered = sp.game
@@ -41,13 +43,13 @@ export default async function BracketsPage({
   const matchesRes = await getMatches(selected?.id);
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-8 px-6 py-12 sm:px-10 lg:px-14">
-      <SectionHeading
+    <div className="w-full">
+      <PageBanner
         eyebrow="Head-to-Head Elimination"
         title="Tournament Brackets"
         description="Select a game and exact tournament below — every card displays the exact start time in IST so same-day events never get mixed up."
       />
-      <SampleBanner show={matchesRes.meta.isSampleMode} />
+      <div className="arena-container space-y-8 py-10">
 
       {/* Game filter strip */}
       <div className="flex flex-wrap items-center gap-2 border-b brass-hairline pb-4">
@@ -56,7 +58,7 @@ export default async function BracketsPage({
           className={`border px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] ${
             !sp.game
               ? "border-brass bg-brass text-night"
-              : "border-white/15 text-ivory-muted hover:border-brass"
+              : "border-line text-ivory-muted hover:border-brass"
           }`}
         >
           All Games
@@ -67,8 +69,8 @@ export default async function BracketsPage({
             href={`/brackets?game=${g.slug}`}
             className={`inline-flex items-center gap-2 border px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] ${
               sp.game === g.slug
-                ? "border-brass bg-brass/20 text-ivory"
-                : "border-white/15 text-ivory-muted hover:border-brass"
+                ? "border-brass bg-[#f0a02c]/35 text-ivory"
+                : "border-line text-ivory-muted hover:border-brass"
             }`}
           >
             <span>{g.short_name}</span>
@@ -91,8 +93,8 @@ export default async function BracketsPage({
               href={href}
               className={`border p-4 space-y-2.5 transition-colors ${
                 isSelected
-                  ? "border-brass bg-brass/12"
-                  : "border-white/12 bg-night-elevated hover:border-brass/60"
+                  ? "border-brass bg-[#f0a02c]/35"
+                  : "border-line bg-night-elevated hover:border-fg/40"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -173,6 +175,7 @@ export default async function BracketsPage({
           <BracketViewer matches={matchesRes.data} />
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

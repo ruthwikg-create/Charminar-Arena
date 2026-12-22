@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { getGames, getPublicPlayers, getTeams } from "@/lib/data";
+import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getServiceSupabase } from "@/lib/supabase";
-import { SectionHeading } from "@/components/ui/arch-frame";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { PageBanner } from "@/components/ui/page-banner";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 
 export const metadata = { title: "Players" };
 export const dynamic = "force-dynamic";
 
 export default async function PlayersPage() {
+  await checkPageFeature("players");
   const [playersRes, gamesRes, teamsRes, actor] = await Promise.all([
     getPublicPlayers(),
     getGames(),
@@ -44,42 +45,40 @@ export default async function PlayersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-10 px-6 py-12 sm:px-10 lg:px-14">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b brass-hairline pb-6">
-        <SectionHeading
-          eyebrow="Official Contender Directory"
-          title="Players"
-          description="Verified handles, portraits, primary games, and team affiliations. Phone numbers and emails are never shown publicly."
-        />
-        {ownProfile ? (
-          <EditProfileButton
-            initialDisplayName={ownProfile.display_name}
-            initialHandle={ownProfile.handle}
-            initialBio={ownProfile.bio}
-            initialAvatarUrl={ownProfile.avatar_url}
-          />
-        ) : (
-          <Link
-            href="/sign-in?redirect_url=/players"
-            className="chamfer-sm inline-flex h-10 shrink-0 items-center justify-center bg-lac px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-ivory hover:bg-lac-bright"
-          >
-            Sign In to Add Your Photo
-          </Link>
-        )}
-      </div>
-
-      <SampleBanner show={playersRes.meta.isSampleMode} />
+    <div className="w-full">
+      <PageBanner
+        eyebrow="Official Contender Directory"
+        title="Players"
+        description="Verified handles, portraits, primary games, and team affiliations. Private contact info is never shown publicly."
+        action={
+          ownProfile ? (
+            <EditProfileButton
+              initialDisplayName={ownProfile.display_name}
+              initialHandle={ownProfile.handle}
+              initialBio={ownProfile.bio}
+              initialAvatarUrl={ownProfile.avatar_url}
+            />
+          ) : (
+            <Link
+              href="/sign-in?redirect_url=/players"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] bg-surface-stage px-5 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-fg-on-stage hover:opacity-90 transition-opacity"
+            >
+              Sign In to Add Your Photo
+            </Link>
+          )
+        }
+      />
+      <div className="arena-container space-y-10 py-10">
 
       {playersRes.data.length === 0 ? (
         <div className="border brass-hairline bg-night-elevated p-14 text-center text-ivory-muted">
           No public player profiles yet.
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {playersRes.data.map((p) => {
             const game = gamesRes.data.find((g) => g.id === p.primary_game_id);
             const team = teamsRes.data.find((t) => t.captain_player_id === p.id);
-            const accent = game?.accent_color ?? "#C59B45";
             return (
               <Link
                 key={p.id}
@@ -95,15 +94,9 @@ export default async function PlayersPage() {
                     />
                   ) : (
                     <div
-                      className="flex h-full w-full items-center justify-center editorial-grid-lines"
-                      style={{
-                        background: `radial-gradient(circle at 50% 45%, ${accent}24, #0d0b14 72%)`,
-                      }}
+                      className="flex h-full w-full items-center justify-center deccan-stage-dark"
                     >
-                      <span
-                        className="font-display text-6xl font-black tracking-tight opacity-90"
-                        style={{ color: accent }}
-                      >
+                      <span className="font-display text-6xl tracking-tight text-brand">
                         {p.display_name
                           .split(" ")
                           .map((w) => w[0])
@@ -114,14 +107,11 @@ export default async function PlayersPage() {
                     </div>
                   )}
                   <div className="absolute top-3 left-3 flex items-center gap-2">
-                    <span
-                      className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-night"
-                      style={{ backgroundColor: accent }}
-                    >
+                    <span className="bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-ink">
                       {game?.short_name ?? "ARENA"}
                     </span>
                     {team ? (
-                      <span className="border border-white/25 bg-night/85 px-2 py-0.5 font-mono text-[10px] text-ivory">
+                      <span className="border border-line bg-surface-stage/85 px-2 py-0.5 font-mono text-[10px] text-white">
                         [{team.tag}]
                       </span>
                     ) : null}
@@ -150,6 +140,7 @@ export default async function PlayersPage() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -10,8 +10,12 @@ export function verifyCsrfOrigin(request: NextRequest | Request): boolean {
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return true;
 
   const originHeader = request.headers.get("origin");
-  const hostHeader =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+  const rawFwdHost = request.headers.get("x-forwarded-host");
+  const hostHeader = (
+    (rawFwdHost ? rawFwdHost.split(",")[0]?.trim() : null) ||
+    request.headers.get("host") ||
+    ""
+  ).trim();
 
   if (!originHeader) {
     // Allow non-browser same-site server requests only if Sec-Fetch-Site is absent AND referer matches,
@@ -78,6 +82,10 @@ export function getClientIp(request: NextRequest | Request): string {
     if (first) return first.slice(0, 64);
   }
   return request.headers.get("x-real-ip")?.trim().slice(0, 64) ?? "unknown";
+}
+
+export function getUserAgent(request: NextRequest | Request): string {
+  return (request.headers.get("user-agent") ?? "").trim().slice(0, 240);
 }
 
 // Local dev fallback only (when neither Upstash nor Supabase is configured)

@@ -7,27 +7,26 @@ import { cn } from "@/lib/utils";
 import { playSfx } from "@/lib/sound";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-display text-xs uppercase tracking-[0.14em] transition-all duration-200 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-brass",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-condensed text-sm font-bold uppercase tracking-[0.08em] transition-[background-color,color,border-color,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2",
   {
     variants: {
       variant: {
         primary:
-          "chamfer-sm bg-lac text-ivory hover:bg-lac-bright border border-lac-bright/60 shadow-[0_0_24px_rgba(215,38,61,0.32)]",
+          "bg-crimson text-crimson-ink border border-crimson hover:bg-crimson-hover hover:shadow-[0_0_20px_rgba(230,36,41,0.45)] active:scale-[0.98] motion-reduce:active:scale-100",
         brass:
-          "chamfer-sm bg-brass text-night hover:bg-[#d8b05c] border border-brass",
+          "bg-brand text-brand-ink border border-brand hover:bg-brand-hover hover:shadow-[0_0_18px_rgba(242,176,53,0.35)] active:scale-[0.98] motion-reduce:active:scale-100",
         teal:
-          "chamfer-sm bg-teal text-night hover:bg-teal-bright border border-teal-bright/60",
+          "bg-cyan text-cyan-ink border border-cyan hover:opacity-90 active:scale-[0.98] motion-reduce:active:scale-100",
         outline:
-          "chamfer-sm bg-night/70 text-ivory border border-brass/50 hover:border-brass hover:bg-night-panel",
-        ghost: "text-ivory/85 hover:text-brass hover:bg-white/5",
-        danger:
-          "chamfer-sm bg-[#7c1623] text-ivory border border-lac hover:bg-lac",
+          "bg-surface-card/80 text-fg border border-line-strong hover:border-crimson hover:text-crimson-text active:scale-[0.98] motion-reduce:active:scale-100",
+        ghost: "text-fg-secondary hover:bg-surface-elevated hover:text-fg",
+        danger: "bg-danger text-on-solid border border-danger hover:opacity-90",
       },
       size: {
-        sm: "h-9 px-4 text-[11px]",
-        md: "h-11 px-6 text-xs",
-        lg: "h-13 px-8 text-xs tracking-[0.16em]",
-        icon: "h-9 w-9",
+        sm: "h-9 rounded-[3px] px-4 text-xs active:scale-100",
+        md: "h-10 rounded-[3px] px-5 text-sm",
+        lg: "h-11 rounded-[3px] px-7 text-sm tracking-[0.1em]",
+        icon: "h-9 w-9 rounded-[3px]",
       },
     },
     defaultVariants: {
@@ -45,7 +44,10 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, silent = false, onClick, onMouseEnter, ...props }, ref) => {
+  (
+    { className, variant, size, asChild = false, silent = false, onClick, onMouseEnter, ...props },
+    ref,
+  ) => {
     const Comp = asChild ? Slot : "button";
     return (
       <Comp

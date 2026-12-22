@@ -1,12 +1,82 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Plus, Trash2, Upload, ShieldCheck, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Ban,
+  CheckCircle2,
+  Copy,
+  Database,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileCheck2,
+  FilePenLine,
+  KeyRound,
+  Lock,
+  Merge,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Undo2,
+  Unlock,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/arch-frame";
+import { CharminarLogo } from "@/components/ui/charminar-logo";
+import {
+  resourceToPermissionArea,
+  type PermissionAction,
+  type PermissionArea,
+  type PermissionMatrix,
+} from "@/lib/permissions";
 import { formatIST } from "@/lib/utils";
+import type { PlayerRole } from "@/lib/types";
+import {
+  AdminRecordForm,
+  type RelationOptionsMap,
+} from "@/components/admin/admin-record-form";
+import {
+  ADMIN_FIELD_SCHEMAS,
+  buildDefaultRecord,
+} from "@/components/admin/admin-schemas";
+import { StaffAccessPanel } from "@/components/admin/staff-access-panel";
+import { FeatureTogglesPanel } from "@/components/admin/feature-toggles-panel";
+import { SiteBrandingPanel } from "@/components/admin/site-branding-panel";
+import { DatabaseSetupPanel } from "@/components/admin/database-setup-panel";
+import { EmailQueuePanel } from "@/components/admin/email-queue-panel";
+import { ReportsPanel } from "@/components/admin/reports-panel";
+import { safeFetchJson } from "@/components/admin/admin-http";
+import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
+import type { SchemaStatusReport } from "@/lib/schema-check";
 
 type TabKey =
+  | "database"
+  | "reports"
+  | "emails"
+  | "branding"
+  | "features"
+  | "home_banners"
+  | "home_sections"
+  | "seasons"
+  | "partners"
+  | "sponsor_ads"
+  | "season_standings"
+  | "media_videos"
+  | "social_links"
+  | "social_posts"
+  | "site_navigation"
+  | "legal_pages"
+  | "news"
+  | "gallery"
+  | "page_content"
   | "tournaments"
   | "registrations"
   | "matches"
@@ -15,637 +85,2057 @@ type TabKey =
   | "games"
   | "teams"
   | "players"
-  | "news"
-  | "gallery"
-  | "page_content"
   | "contact_messages"
   | "deletion_requests"
-  | "audit_logs";
+  | "audit_logs"
+  | "staff";
 
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: "tournaments", label: "Tournaments" },
-  { key: "registrations", label: "Registrations" },
-  { key: "matches", label: "Matches & Rooms" },
-  { key: "scores", label: "Scores" },
-  { key: "points_rules", label: "Points Rules" },
-  { key: "games", label: "Games" },
-  { key: "teams", label: "Teams" },
-  { key: "players", label: "Players" },
-  { key: "news", label: "News" },
-  { key: "gallery", label: "Gallery" },
-  { key: "page_content", label: "Page Content" },
-  { key: "contact_messages", label: "Inbox" },
-  { key: "deletion_requests", label: "Deletions" },
-  { key: "audit_logs", label: "Audit Log" },
+type NavItemDef = {
+  key: TabKey;
+  label: string;
+  area?: PermissionArea;
+  action?: PermissionAction;
+  superOnly?: boolean;
+};
+
+const SIDEBAR_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
+  {
+    title: "Setup & Global Theme",
+    items: [
+      { key: "database", label: "Database Setup" },
+      { key: "branding", label: "Site Branding & Text", area: "settings", action: "view" },
+      { key: "features", label: "Hide / Show Features", area: "settings", action: "view" },
+      { key: "site_navigation", label: "Menu & Footer", area: "content" },
+    ],
+  },
+  {
+    title: "Home & Content CMS",
+    items: [
+      { key: "home_banners", label: "Hero Banners", area: "content" },
+      { key: "home_sections", label: "Home Sections", area: "content" },
+      { key: "seasons", label: "Seasons", area: "content" },
+      { key: "news", label: "News", area: "content" },
+      { key: "media_videos", label: "Media (YouTube)", area: "content" },
+      { key: "social_links", label: "Social Links", area: "content" },
+      { key: "social_posts", label: "Social Posts", area: "content" },
+      { key: "partners", label: "Partners & Sponsors", area: "content" },
+      { key: "sponsor_ads", label: "Sponsor Ads Strip", area: "content" },
+      { key: "gallery", label: "Gallery", area: "content" },
+      { key: "legal_pages", label: "Legal Pages", area: "content" },
+      { key: "page_content", label: "Page Copy & Contact", area: "content" },
+    ],
+  },
+  {
+    title: "Competitions & Rooms",
+    items: [
+      { key: "tournaments", label: "Tournaments", area: "tournaments" },
+      { key: "registrations", label: "Registrations", area: "registrations" },
+      { key: "matches", label: "Matches & Rooms", area: "matches" },
+      { key: "scores", label: "Scores", area: "scores" },
+      { key: "season_standings", label: "Season Standings", area: "scores" },
+      { key: "points_rules", label: "Points Rules", area: "scores" },
+      { key: "games", label: "Games", area: "content" },
+      { key: "teams", label: "Teams", area: "teams" },
+      { key: "players", label: "Players & Bans", area: "players" },
+    ],
+  },
+  {
+    title: "Operations & Access",
+    items: [
+      { key: "reports", label: "Reports & CSV", area: "reports" },
+      { key: "emails", label: "Email Logs & Blast", area: "emails" },
+      { key: "contact_messages", label: "Inbox", area: "contact_messages" },
+      { key: "deletion_requests", label: "Deletions", superOnly: true },
+      { key: "audit_logs", label: "Audit Log", superOnly: true },
+      { key: "staff", label: "Sub-Admins & Switches", superOnly: true },
+    ],
+  },
 ];
+
+const SPECIAL_TABS = new Set<TabKey>(["database", "branding", "features", "staff", "emails", "reports"]);
 
 type GenericRow = Record<string, unknown> & { id: string };
 
-const DELETABLE = new Set<TabKey>([
+const SOFT_DELETABLE = new Set<TabKey>([
+  "home_banners",
+  "home_sections",
+  "seasons",
+  "partners",
+  "sponsor_ads",
+  "season_standings",
+  "media_videos",
+  "social_links",
+  "social_posts",
+  "site_navigation",
+  "legal_pages",
   "tournaments",
   "matches",
   "scores",
   "points_rules",
   "games",
   "teams",
+  "players",
   "news",
   "gallery",
   "contact_messages",
 ]);
 
-const CREATABLE_TEMPLATES: Partial<Record<TabKey, string>> = {
-  tournaments: JSON.stringify(
-    {
-      slug: "new-hyderabad-cup",
-      title: "Hyderabad Cup — Squad",
-      game_id: "10000000-0000-4000-8000-000000000001",
-      mode: "squad",
-      status: "draft",
-      format: "battle_royale",
-      description: "Describe the tournament.",
-      rules_md: "- Fair play only.",
-      eligibility_md: "- Free entry. Guardian consent required under 18.",
-      prize_pool_text: "₹10,000",
-      entry_fee: 0,
-      venue_type: "online",
-      venue_area: "Hyderabad (Online)",
-      max_slots: 16,
-      starts_at: new Date(Date.now() + 7 * 86400000).toISOString(),
-    },
-    null,
-    2,
-  ),
-  games: JSON.stringify(
-    {
-      slug: "new-game",
-      name: "New Title",
-      short_name: "NEW",
-      description: "Game description.",
-      minaret_index: 0,
-      accent_color: "#12A594",
-      modes: ["solo", "duo", "squad"],
-      active: true,
-      sort_order: 5,
-    },
-    null,
-    2,
-  ),
-  matches: JSON.stringify(
-    {
-      tournament_id: "50000000-0000-4000-8000-000000000001",
-      title: "Lobby Alpha — Match 3",
-      stage: "Finals",
-      round_number: 1,
-      match_number: 3,
-      map_name: "Sanhok",
-      mode: "squad",
-      status: "scheduled",
-      starts_at: new Date(Date.now() + 5 * 86400000).toISOString(),
-    },
-    null,
-    2,
-  ),
-  scores: JSON.stringify(
-    {
-      tournament_id: "50000000-0000-4000-8000-000000000001",
-      match_id: "60000000-0000-4000-8000-000000000001",
-      team_id: "40000000-0000-4000-8000-000000000001",
-      placement: 1,
-      kills: 8,
-      bonus_points: 0,
-      penalty_points: 0,
-    },
-    null,
-    2,
-  ),
-  points_rules: JSON.stringify(
-    {
-      name: "Custom Squad Rule",
-      placement_points: { "1": 10, "2": 6, "3": 5, "4": 4, "5": 3, "6": 2, "7": 1, "8": 1 },
-      kill_points: 1,
-      tie_break_order: ["total_points", "wins", "placement_points", "kills", "best_placement"],
-      is_default: false,
-    },
-    null,
-    2,
-  ),
-  teams: JSON.stringify(
-    {
-      slug: "new-squad",
-      name: "New Squad",
-      tag: "NSQ",
-      region: "Hyderabad",
-      bio: "Competitive team.",
-    },
-    null,
-    2,
-  ),
-  news: JSON.stringify(
-    {
-      slug: "new-announcement",
-      title: "Tournament Announcement",
-      excerpt: "Short summary.",
-      body_md: "Full article content.",
-      category: "Announcement",
-      published: false,
-      author_name: "Charminar Arena Desk",
-    },
-    null,
-    2,
-  ),
-  gallery: JSON.stringify(
-    {
-      album_slug: "season-1",
-      album_title: "Season 1",
-      title: "Stage Photo",
-      caption: "Finals showcase",
-      image_url: "/gallery/arch-night.svg",
-      alt_text: "Arena stage graphic",
-      sort_order: 10,
-    },
-    null,
-    2,
-  ),
-  page_content: JSON.stringify(
-    {
-      page_key: "home",
-      title: "CHARMINAR ARENA",
-      subtitle: "HYDERABAD'S NIGHT CIRCUIT",
-      body: { tagline: "Four minarets. Four titles. Zero entry fee." },
-    },
-    null,
-    2,
-  ),
+const REORDERABLE = new Set<TabKey>([
+  "home_banners",
+  "home_sections",
+  "seasons",
+  "partners",
+  "sponsor_ads",
+  "season_standings",
+  "media_videos",
+  "social_links",
+  "social_posts",
+  "site_navigation",
+  "legal_pages",
+  "news",
+  "gallery",
+  "games",
+  "tournaments",
+]);
+
+const PUBLISHABLE_CMS = new Set<TabKey>([
+  "home_banners",
+  "home_sections",
+  "seasons",
+  "partners",
+  "season_standings",
+  "media_videos",
+  "social_links",
+  "social_posts",
+  "site_navigation",
+  "legal_pages",
+  "news",
+]);
+
+const READONLY_EDIT_KEYS = new Set([
+  "id",
+  "created_at",
+  "updated_at",
+  "deleted_at",
+  "deleted_by",
+  "youtube_video_id",
+  "impressions",
+  "clicks",
+  "total_points",
+  "placement_points",
+  "kill_points",
+  "published_at",
+  "room_released",
+  "room_released_at",
+  "room_release_at",
+  "room_revision",
+  "room_rules_reminder",
+  "is_suspended",
+  "is_permanent_ban",
+  "suspended_at",
+  "suspended_by",
+  "merged_into_team_id",
+  "checked_in_at",
+  "checked_in_by",
+  "disqualified_at",
+  "disqualified_reason",
+  "entered_by_player_id",
+  "updated_by_player_id",
+]);
+
+function sanitizeRowForEdit(tab: TabKey, row: GenericRow): Record<string, unknown> {
+  const cleaned: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (READONLY_EDIT_KEYS.has(k) && !(tab === "points_rules" && k === "placement_points")) {
+      continue;
+    }
+    if (tab === "teams" && (k === "is_suspended" || k === "suspended_until" || k === "suspension_reason")) {
+      cleaned[k] = v;
+      continue;
+    }
+    cleaned[k] = v;
+  }
+  return cleaned;
+}
+
+function getRowHeading(row: GenericRow): string {
+  return String(
+    row.headline ??
+      row.title ??
+      row.name ??
+      row.label ??
+      row.team_name ??
+      row.display_name ??
+      row.section_key ??
+      row.page_key ??
+      row.author_handle ??
+      row.action ??
+      row.subject ??
+      row.id,
+  );
+}
+
+const PREVIEW_URL_BY_TAB: Partial<Record<TabKey, string>> = {
+  home_banners: "/?preview=1",
+  home_sections: "/?preview=1",
+  seasons: "/?preview=1",
+  partners: "/?preview=1",
+  sponsor_ads: "/",
+  season_standings: "/?preview=1",
+  social_links: "/?preview=1",
+  social_posts: "/?preview=1",
+  site_navigation: "/?preview=1",
+  media_videos: "/media?preview=1",
+  news: "/news?preview=1",
+  legal_pages: "/privacy?preview=1",
+};
+
+const EMPTY_RELATIONS: RelationOptionsMap = {
+  games: [],
+  seasons: [],
+  tournaments: [],
+  teams: [],
+  matches: [],
+  points_rules: [],
+  players: [],
 };
 
 export function AdminDashboard({
   adminName,
+  adminRole,
+  effectivePermissions,
   supabaseEnabled,
   roomEncryptionReady,
 }: {
   adminName: string;
+  adminRole: PlayerRole;
+  effectivePermissions: PermissionMatrix;
   supabaseEnabled: boolean;
   roomEncryptionReady: boolean;
 }) {
-  const [tab, setTab] = useState<TabKey>("tournaments");
-  const [rows, setRows] = useState<GenericRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-  const [jsonDraft, setJsonDraft] = useState<string>(CREATABLE_TEMPLATES.tournaments ?? "{}");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [roomMatchId, setRoomMatchId] = useState<string | null>(null);
-  const [roomIdVal, setRoomIdVal] = useState("");
-  const [roomPassVal, setRoomPassVal] = useState("");
-  const [bracketTournamentId, setBracketTournamentId] = useState("");
-  const [bracketTeamIds, setBracketTeamIds] = useState("");
+  const isSuperAdmin = adminRole === "admin";
 
-  const loadTab = useCallback(
-    async (target: TabKey) => {
-      if (!supabaseEnabled) {
-        return;
-      }
-      setLoading(true);
-      setNotice(null);
-      try {
-        const res = await fetch(`/api/admin/${target}`, { cache: "no-store" });
-        const json = (await res.json()) as { data?: GenericRow[]; error?: string };
-        if (!res.ok) {
-          setNotice({ kind: "err", text: json.error || "Failed to load records." });
-          setRows([]);
-        } else {
-          setRows(json.data ?? []);
-        }
-      } catch {
-        setNotice({ kind: "err", text: "Network error loading admin data." });
-      } finally {
-        setLoading(false);
-      }
+  const can = useCallback(
+    (area: PermissionArea, action: PermissionAction): boolean => {
+      if (isSuperAdmin) return true;
+      return Boolean(effectivePermissions?.[area]?.[action]);
     },
-    [supabaseEnabled],
+    [isSuperAdmin, effectivePermissions],
   );
 
-  const selectTab = (next: TabKey) => {
-    setTab(next);
-    setEditingId(null);
-    setJsonDraft(CREATABLE_TEMPLATES[next] ?? "{}");
-  };
+  const visibleGroups = useMemo(
+    () =>
+      SIDEBAR_GROUPS.map((group) => ({
+        title: group.title,
+        items: group.items.filter((t) => {
+          if (t.key === "database") return isSuperAdmin || can("settings", "view");
+          if (t.superOnly) return isSuperAdmin;
+          if (!t.area) return isSuperAdmin;
+          return can(t.area, t.action ?? "view");
+        }),
+      })).filter((g) => g.items.length > 0),
+    [can, isSuperAdmin],
+  );
+
+  const allVisibleTabs = useMemo(
+    () => visibleGroups.flatMap((g) => g.items),
+    [visibleGroups],
+  );
+
+  const defaultTab: TabKey =
+    allVisibleTabs.find((t) => t.key === "branding")?.key ??
+    allVisibleTabs[0]?.key ??
+    "database";
+
+  const [tab, setTab] = useState<TabKey>(defaultTab);
+  const [schemaStatus, setSchemaStatus] = useState<SchemaStatusReport | null>(null);
+  const [checkingSchema, setCheckingSchema] = useState(false);
+  const [createFormOpen, setCreateFormOpen] = useState(false);
+  const [showRoomPassword, setShowRoomPassword] = useState(false);
+  const [rows, setRows] = useState<GenericRow[]>([]);
+  const [relations, setRelations] = useState<RelationOptionsMap>(EMPTY_RELATIONS);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[] | undefined>>({});
+  const [formDraft, setFormDraft] = useState<Record<string, unknown>>(() =>
+    buildDefaultRecord(defaultTab),
+  );
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingUpdatedAt, setEditingUpdatedAt] = useState<string | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const [bannedOnly, setBannedOnly] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const recheckSchema = useCallback(async () => {
+    setCheckingSchema(true);
+    const res = await safeFetchJson<SchemaStatusReport>("/api/admin/schema-status");
+    if (res.ok && res.data) {
+      setSchemaStatus(res.data);
+    }
+    setCheckingSchema(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void safeFetchJson<SchemaStatusReport>("/api/admin/schema-status").then((res) => {
+      if (!active || !res.ok || !res.data) return;
+      setSchemaStatus(res.data);
+      if (res.data.configured && !res.data.ready) {
+        setTab("database");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Room modal state (supports both match and tournament!)
+  const [roomTarget, setRoomTarget] = useState<{
+    kind: "match" | "tournament";
+    id: string;
+    label: string;
+  } | null>(null);
+  const [roomIdVal, setRoomIdVal] = useState("");
+  const [roomPassVal, setRoomPassVal] = useState("");
+  const [roomReleaseNow, setRoomReleaseNow] = useState(true);
+  const [roomReleaseAt, setRoomReleaseAt] = useState("");
+  const [roomRulesReminder, setRoomRulesReminder] = useState("");
+  const [roomDeliveryMode, setRoomDeliveryMode] = useState<"include_credentials" | "login_to_view">(
+    "include_credentials",
+  );
+  const [roomSendEmail, setRoomSendEmail] = useState(true);
+  const [roomRecipientScope, setRoomRecipientScope] = useState<"approved" | "approved_and_pending">(
+    "approved",
+  );
+
+  // Suspend modal state
+  const [suspendPlayer, setSuspendPlayer] = useState<{ id: string; name: string } | null>(null);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [suspendPermanent, setSuspendPermanent] = useState(false);
+  const [suspendHours, setSuspendHours] = useState(24);
+  const [suspendSendEmail, setSuspendSendEmail] = useState(true);
+
+  // Team merge & roster state
+  const [mergeSourceId, setMergeSourceId] = useState("");
+  const [mergeTargetId, setMergeTargetId] = useState("");
+  const [rosterTeamId, setRosterTeamId] = useState<string | null>(null);
+  const [rosterMembers, setRosterMembers] = useState<Array<Record<string, unknown>>>([]);
+  const [newMemberPlayerId, setNewMemberPlayerId] = useState("");
+  const [newMemberIgn, setNewMemberIgn] = useState("");
+  const [newMemberIgId, setNewMemberIgId] = useState("");
+  const [newMemberRole, setNewMemberRole] = useState<"captain" | "member" | "sub">("member");
+
+  // Tournament postpone/cancel modal
+  const [tActionModal, setTActionModal] = useState<{
+    kind: "cancel" | "postpone";
+    id: string;
+    title: string;
+  } | null>(null);
+  const [tActionReason, setTActionReason] = useState("");
+  const [tActionNewDate, setTActionNewDate] = useState("");
+  const [tActionNotify, setTActionNotify] = useState(true);
+
+  // Bracket generator
+  const [bracketTournamentId, setBracketTournamentId] = useState("");
+  const [bracketTeamIds, setBracketTeamIds] = useState<string[]>([]);
+
+  const loadRelations = useCallback(async () => {
+    if (!supabaseEnabled) return;
+    const keys = [
+      "games",
+      "seasons",
+      "tournaments",
+      "teams",
+      "matches",
+      "points_rules",
+      "players",
+    ] as const;
+    const pairs = await Promise.all(
+      keys.map(async (k) => {
+        const res = await safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${k}`);
+        if (!res.ok) return [k, [] as Array<{ id: string; label: string }>] as const;
+        const opts = (res.data?.data ?? []).map((r) => ({
+          id: r.id,
+          label: `${getRowHeading(r)}${r.tag ? ` [${String(r.tag)}]` : ""}`,
+        }));
+        return [k, opts] as const;
+      }),
+    );
+    const next = { ...EMPTY_RELATIONS };
+    for (const [k, opts] of pairs) next[k] = opts;
+    setRelations(next);
+  }, [supabaseEnabled]);
 
   useEffect(() => {
     if (!supabaseEnabled) return;
     let active = true;
-    void fetch(`/api/admin/${tab}`, { cache: "no-store" })
-      .then((res) => res.json().then((json: { data?: GenericRow[]; error?: string }) => ({ ok: res.ok, json })))
-      .then(({ ok, json }) => {
-        if (!active) return;
-        if (!ok) {
-          setNotice({ kind: "err", text: json.error || "Failed to load records." });
-          setRows([]);
-        } else {
-          setRows(json.data ?? []);
-        }
-      })
-      .catch(() => {
-        if (active) setNotice({ kind: "err", text: "Network error loading admin data." });
-      });
+    const keys = [
+      "games",
+      "seasons",
+      "tournaments",
+      "teams",
+      "matches",
+      "points_rules",
+      "players",
+    ] as const;
+    void Promise.all(
+      keys.map(async (k) => {
+        const res = await safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${k}`);
+        if (!res.ok) return [k, [] as Array<{ id: string; label: string }>] as const;
+        const opts = (res.data?.data ?? []).map((r) => ({
+          id: r.id,
+          label: `${getRowHeading(r)}${r.tag ? ` [${String(r.tag)}]` : ""}`,
+        }));
+        return [k, opts] as const;
+      }),
+    ).then((pairs) => {
+      if (!active) return;
+      const next = { ...EMPTY_RELATIONS };
+      for (const [k, opts] of pairs) next[k] = opts;
+      setRelations(next);
+    });
     return () => {
       active = false;
     };
-  }, [tab, supabaseEnabled]);
+  }, [supabaseEnabled]);
 
-  const handleSave = async () => {
-    setNotice(null);
-    let payload: Record<string, unknown>;
-    try {
-      payload = JSON.parse(jsonDraft) as Record<string, unknown>;
-    } catch {
-      setNotice({ kind: "err", text: "Invalid JSON syntax." });
+  const loadTab = useCallback(
+    async (target: TabKey) => {
+      if (!supabaseEnabled || SPECIAL_TABS.has(target)) {
+        return;
+      }
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (showDeleted && SOFT_DELETABLE.has(target)) params.set("include_deleted", "1");
+      if (bannedOnly && target === "players") params.set("banned", "1");
+      if (searchText.trim()) params.set("q", searchText.trim());
+      const qs = params.toString() ? `?${params.toString()}` : "";
+
+      const res = await safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${target}${qs}`);
+      if (!res.ok) {
+        setNotice({ kind: "err", text: res.error ?? "Failed to load records." });
+        setRows([]);
+      } else {
+        setRows(res.data?.data ?? []);
+      }
+      setLoading(false);
+    },
+    [supabaseEnabled, showDeleted, bannedOnly, searchText],
+  );
+
+  useEffect(() => {
+    if (!supabaseEnabled || SPECIAL_TABS.has(tab)) {
       return;
     }
+    let active = true;
+    const params = new URLSearchParams();
+    if (showDeleted && SOFT_DELETABLE.has(tab)) params.set("include_deleted", "1");
+    if (bannedOnly && tab === "players") params.set("banned", "1");
+    if (searchText.trim()) params.set("q", searchText.trim());
+    const qs = params.toString() ? `?${params.toString()}` : "";
 
-    const url = editingId ? `/api/admin/${tab}/${editingId}` : `/api/admin/${tab}`;
-    const method = editingId ? "PATCH" : "POST";
-    const res = await fetch(url, {
-      method,
+    void safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${tab}${qs}`).then((res) => {
+      if (!active) return;
+      if (!res.ok) {
+        setNotice({ kind: "err", text: res.error ?? "Failed to load records." });
+        setRows([]);
+      } else {
+        setRows(res.data?.data ?? []);
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tab, supabaseEnabled, showDeleted, bannedOnly, searchText]);
+
+  const selectTab = (next: TabKey) => {
+    setTab(next);
+    setEditingId(null);
+    setEditingUpdatedAt(null);
+    setCreateFormOpen(false);
+    setFieldErrors({});
+    setNotice(null);
+    setSelectedIds([]);
+    setShowDeleted(false);
+    setBannedOnly(false);
+    setSearchText("");
+    setFormDraft(buildDefaultRecord(next));
+  };
+
+  const tabArea = resourceToPermissionArea(tab);
+  const canCreateTab = Boolean(
+    ADMIN_FIELD_SCHEMAS[tab] && (isSuperAdmin || (tabArea && can(tabArea, "add"))),
+  );
+  const canEditTab = Boolean(
+    ADMIN_FIELD_SCHEMAS[tab] && (isSuperAdmin || (tabArea && can(tabArea, "edit"))),
+  );
+  const canDeleteTab = Boolean(
+    SOFT_DELETABLE.has(tab) && (isSuperAdmin || (tabArea && can(tabArea, "delete"))),
+  );
+  const canPublishTab = Boolean(isSuperAdmin || (tabArea && can(tabArea, "publish")));
+  const showForm =
+    Boolean(ADMIN_FIELD_SCHEMAS[tab]) &&
+    (editingId ? canEditTab : canCreateTab && createFormOpen);
+
+  const handleSave = async (payload: Record<string, unknown>) => {
+    setNotice(null);
+    setFieldErrors({});
+    setSaving(true);
+    try {
+      const url = editingId ? `/api/admin/${tab}/${editingId}` : `/api/admin/${tab}`;
+      const method = editingId ? "PATCH" : "POST";
+      const bodyPayload =
+        editingId && editingUpdatedAt
+          ? { ...payload, expected_updated_at: editingUpdatedAt }
+          : payload;
+      const res = await safeFetchJson(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyPayload),
+      });
+      if (!res.ok) {
+        setNotice({ kind: "err", text: res.error ?? "Save failed." });
+        if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+        return;
+      }
+      broadcastSiteUpdate();
+      setNotice({
+        kind: "ok",
+        text: editingId
+          ? `Saved changes to ${tab.replaceAll("_", " ")} permanently & synced live.`
+          : `Created new ${tab.replaceAll("_", " ")} record permanently & synced live.`,
+      });
+      setEditingId(null);
+      setEditingUpdatedAt(null);
+      setCreateFormOpen(false);
+      setFormDraft(buildDefaultRecord(tab));
+      await Promise.all([loadTab(tab), loadRelations()]);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleQuickPatch = async (id: string, patch: Record<string, unknown>, label: string) => {
+    setNotice(null);
+    const res = await safeFetchJson(`/api/admin/${tab}/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Update failed." });
+      return;
+    }
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: label });
+    await loadTab(tab);
+  };
+
+  const handleMove = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= rows.length) return;
+    const nextRows = [...rows];
+    const [moved] = nextRows.splice(index, 1);
+    if (!moved) return;
+    nextRows.splice(targetIndex, 0, moved);
+    const res = await safeFetchJson("/api/admin/reorder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resource: tab, ordered_ids: nextRows.map((r) => r.id) }),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Reorder failed." });
+      return;
+    }
+    setRows(nextRows.map((r, idx) => ({ ...r, sort_order: idx + 1 })));
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: "Display order updated and audit logged." });
+  };
+
+  const handleSoftDelete = async (id: string) => {
+    if (!window.confirm("Soft-delete this record? It will be hidden immediately and can be restored anytime.")) {
+      return;
+    }
+    setNotice(null);
+    const res = await safeFetchJson(`/api/admin/${tab}/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Delete failed." });
+      return;
+    }
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: "Record soft-deleted. Toggle 'Show Deleted' to restore it." });
+    await Promise.all([loadTab(tab), loadRelations()]);
+  };
+
+  const handleRestore = async (id: string) => {
+    if (!window.confirm("Restore this soft-deleted record?")) return;
+    setNotice(null);
+    const res = await safeFetchJson(`/api/admin/${tab}/${id}/restore`, { method: "POST" });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Restore failed." });
+      return;
+    }
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: "Record restored successfully." });
+    await Promise.all([loadTab(tab), loadRelations()]);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (
+      !window.confirm(
+        `Soft-delete ${selectedIds.length} selected record(s)? This alerts the admin and is audit logged.`,
+      )
+    ) {
+      return;
+    }
+    const res = await safeFetchJson(`/api/admin/${tab}/bulk-delete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: selectedIds, reason: "Admin bulk action" }),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Bulk delete failed." });
+      return;
+    }
+    setSelectedIds([]);
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: `Soft-deleted ${selectedIds.length} record(s).` });
+    await Promise.all([loadTab(tab), loadRelations()]);
+  };
+
+  const handleRegistrationPatch = async (
+    id: string,
+    payload: Record<string, unknown>,
+    successMsg: string,
+  ) => {
+    setNotice(null);
+    const res = await safeFetchJson(`/api/admin/registrations/${id}`, {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const json = (await res.json()) as { error?: string };
     if (!res.ok) {
-      setNotice({ kind: "err", text: json.error || "Save failed." });
+      setNotice({ kind: "err", text: res.error ?? "Registration update failed." });
       return;
     }
-    setNotice({ kind: "ok", text: editingId ? "Record updated." : "Record created." });
-    setEditingId(null);
-    await loadTab(tab);
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Permanently delete this record? This action is logged.")) return;
-    const res = await fetch(`/api/admin/${tab}/${id}`, { method: "DELETE" });
-    const json = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setNotice({ kind: "err", text: json.error || "Delete failed." });
-      return;
-    }
-    setNotice({ kind: "ok", text: "Record deleted." });
-    await loadTab(tab);
-  };
-
-  const handleRegistrationStatus = async (
-    id: string,
-    status: "approved" | "rejected" | "waitlisted",
-  ) => {
-    const res = await fetch(`/api/admin/registrations/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    const json = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setNotice({ kind: "err", text: json.error || "Status change failed." });
-      return;
-    }
-    setNotice({ kind: "ok", text: `Registration marked ${status}.` });
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: successMsg });
     await loadTab("registrations");
   };
 
   const handleSaveRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roomMatchId) return;
-    const res = await fetch(`/api/admin/matches/${roomMatchId}/room`, {
+    if (!roomTarget) return;
+    const url =
+      roomTarget.kind === "tournament"
+        ? `/api/admin/tournaments/${roomTarget.id}/room`
+        : `/api/admin/matches/${roomTarget.id}/room`;
+    const res = await safeFetchJson<{
+      email?: {
+        configured: boolean;
+        sandboxSender: boolean;
+        recipients: number;
+        queued: number;
+        skippedDuplicate: number;
+        deliveryMode: string;
+        isUpdate: boolean;
+      } | null;
+    }>(url, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ room_id: roomIdVal, room_password: roomPassVal, release: true }),
+      body: JSON.stringify({
+        room_id: roomIdVal,
+        room_password: roomPassVal,
+        release: roomReleaseNow,
+        release_at: roomReleaseAt ? new Date(roomReleaseAt).toISOString() : null,
+        rules_reminder: roomRulesReminder,
+        delivery_mode: roomDeliveryMode,
+        send_email: roomSendEmail,
+        recipient_scope: roomRecipientScope,
+      }),
     });
-    const json = (await res.json()) as { error?: string };
     if (!res.ok) {
-      setNotice({ kind: "err", text: json.error || "Room encryption failed." });
+      setNotice({ kind: "err", text: res.error ?? "Room release failed." });
       return;
     }
     setRoomIdVal("");
     setRoomPassVal("");
-    setRoomMatchId(null);
-    setNotice({ kind: "ok", text: "Room credentials encrypted (AES-256-GCM) and released." });
-    await loadTab("matches");
+    setRoomReleaseAt("");
+    setRoomRulesReminder("");
+    setRoomTarget(null);
+
+    const em = res.data?.email;
+    let text = roomReleaseNow
+      ? "Room encrypted (AES-256-GCM) and released."
+      : "Room encrypted and saved as hidden draft.";
+    if (em) {
+      text += em.configured
+        ? ` Queued ${em.queued} individual email(s) (${em.deliveryMode === "login_to_view" ? "login-to-view" : "with credentials"}${em.skippedDuplicate > 0 ? `, ${em.skippedDuplicate} duplicate skipped` : ""}).`
+        : " Email skipped: RESEND_API_KEY not configured.";
+    }
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text });
+    await loadTab(roomTarget.kind === "tournament" ? "tournaments" : "matches");
+  };
+
+  const handleSuspendSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!suspendPlayer) return;
+    const res = await safeFetchJson(`/api/admin/players/${suspendPlayer.id}/suspend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reason: suspendReason,
+        is_permanent: suspendPermanent,
+        duration_hours: suspendPermanent ? null : suspendHours,
+        send_email: suspendSendEmail,
+      }),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Suspension failed." });
+      return;
+    }
+    setNotice({
+      kind: "ok",
+      text: `${suspendPlayer.name} ${suspendPermanent ? "permanently banned" : `suspended for ${suspendHours}h`}.`,
+    });
+    setSuspendPlayer(null);
+    setSuspendReason("");
+    await loadTab("players");
+  };
+
+  const handleUnsuspend = async (id: string, name: string) => {
+    if (!window.confirm(`Lift suspension for ${name}?`)) return;
+    const res = await safeFetchJson(`/api/admin/players/${id}/suspend`, { method: "DELETE" });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Failed to unsuspend." });
+      return;
+    }
+    setNotice({ kind: "ok", text: `Suspension lifted for ${name}.` });
+    await loadTab("players");
+  };
+
+  const openRosterManager = async (teamId: string) => {
+    setRosterTeamId(teamId);
+    const res = await safeFetchJson<{ data?: Array<Record<string, unknown>> }>(
+      `/api/admin/teams/${teamId}/members`,
+    );
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Failed to load team roster." });
+      setRosterMembers([]);
+      return;
+    }
+    setRosterMembers(res.data?.data ?? []);
+  };
+
+  const handleAddMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rosterTeamId) return;
+    const res = await safeFetchJson(`/api/admin/teams/${rosterTeamId}/members`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        player_id: newMemberPlayerId,
+        in_game_name: newMemberIgn,
+        in_game_id: newMemberIgId,
+        role: newMemberRole,
+      }),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Could not add member." });
+      return;
+    }
+    setNotice({ kind: "ok", text: "Team roster updated." });
+    setNewMemberIgn("");
+    setNewMemberIgId("");
+    await Promise.all([openRosterManager(rosterTeamId), loadTab("teams")]);
+  };
+
+  const handleRemoveMember = async (memberId: string) => {
+    if (!rosterTeamId || !window.confirm("Remove this member from the team?")) return;
+    const res = await safeFetchJson(`/api/admin/teams/${rosterTeamId}/members`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ member_id: memberId }),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Failed to remove member." });
+      return;
+    }
+    await openRosterManager(rosterTeamId);
+  };
+
+  const handleMergeTeams = async () => {
+    if (!mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId) {
+      setNotice({ kind: "err", text: "Pick two different teams to merge." });
+      return;
+    }
+    if (!window.confirm("Merge duplicate source team into target team? Source team will be soft-deleted.")) {
+      return;
+    }
+    const res = await safeFetchJson<{ moved_members?: number; moved_scores?: number }>(
+      "/api/admin/teams/merge",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source_team_id: mergeSourceId, target_team_id: mergeTargetId }),
+      },
+    );
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Team merge failed." });
+      return;
+    }
+    setMergeSourceId("");
+    setMergeTargetId("");
+    setNotice({
+      kind: "ok",
+      text: `Teams merged! Moved ${res.data?.moved_members ?? 0} member(s) and ${res.data?.moved_scores ?? 0} score(s).`,
+    });
+    await Promise.all([loadTab("teams"), loadRelations()]);
+  };
+
+  const handleTournamentAction = async (id: string, body: Record<string, unknown>, okText: string) => {
+    const res = await safeFetchJson(`/api/admin/tournaments/${id}/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Tournament action failed." });
+      return;
+    }
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: okText });
+    setTActionModal(null);
+    setTActionReason("");
+    setTActionNewDate("");
+    await Promise.all([loadTab("tournaments"), loadRelations()]);
+  };
+
+  const handleScoreUndo = async (id: string) => {
+    if (!window.confirm("Undo the most recent change to this score?")) return;
+    const res = await safeFetchJson(`/api/admin/scores/${id}/undo`, { method: "POST" });
+    if (!res.ok) {
+      setNotice({ kind: "err", text: res.error ?? "Undo failed." });
+      return;
+    }
+    broadcastSiteUpdate();
+    setNotice({ kind: "ok", text: "Score restored to previous revision." });
+    await loadTab("scores");
   };
 
   const handleGenerateBracket = async () => {
-    const ids = bracketTeamIds
-      .split(/[\s,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const res = await fetch(`/api/admin/tournaments/${bracketTournamentId}/bracket`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ team_ids: ids, starts_at: new Date(Date.now() + 86400000).toISOString() }),
-    });
-    const json = (await res.json()) as { error?: string };
-    if (!res.ok) setNotice({ kind: "err", text: json.error || "Bracket generation failed." });
-    else {
-      setNotice({ kind: "ok", text: "Single-elimination bracket generated." });
-      setBracketTeamIds("");
-    }
-  };
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-    const json = (await res.json()) as { url?: string; error?: string };
-    if (!res.ok || !json.url) {
-      setNotice({ kind: "err", text: json.error || "Upload failed." });
+    if (!bracketTournamentId || bracketTeamIds.length < 2) {
+      setNotice({ kind: "err", text: "Select a tournament and at least 2 seeded teams." });
       return;
     }
-    setNotice({ kind: "ok", text: `Uploaded securely: ${json.url}` });
+    const res = await safeFetchJson(`/api/admin/tournaments/${bracketTournamentId}/bracket`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        team_ids: bracketTeamIds,
+        starts_at: new Date(Date.now() + 86400000).toISOString(),
+      }),
+    });
+    if (!res.ok) setNotice({ kind: "err", text: res.error ?? "Bracket generation failed." });
+    else {
+      broadcastSiteUpdate();
+      setNotice({ kind: "ok", text: "Single-elimination bracket generated." });
+      setBracketTeamIds([]);
+      await loadRelations();
+    }
   };
 
+  const handleUploadFile = async (file: File): Promise<string | null> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const folder =
+      tab === "home_banners" || tab === "sponsor_ads"
+        ? "banners"
+        : tab === "partners" || tab === "teams"
+          ? "logos"
+          : tab === "news"
+            ? "news"
+            : tab === "tournaments"
+              ? "tournaments"
+              : "gallery";
+    fd.append("folder", folder);
+    const res = await safeFetchJson<{ url?: string }>("/api/admin/upload", {
+      method: "POST",
+      body: fd,
+    });
+    if (!res.ok || !res.data?.url) {
+      setNotice({ kind: "err", text: res.error ?? "Upload failed." });
+      return null;
+    }
+    setNotice({ kind: "ok", text: "Image uploaded securely to Supabase Storage." });
+    return res.data.url;
+  };
+
+  const previewHref = PREVIEW_URL_BY_TAB[tab] ?? "/";
+  const activeTabLabel = allVisibleTabs.find((t) => t.key === tab)?.label ?? tab.replaceAll("_", " ");
+  const missingTablesCount = schemaStatus?.missingTables.length ?? 0;
+  const missingColsCount = Object.values(schemaStatus?.missingColumns ?? {}).reduce(
+    (s, cols) => s + cols.length,
+    0,
+  );
+  const needsDbSetup = Boolean(schemaStatus?.configured && !schemaStatus.ready);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 border-b brass-hairline pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-lac-bright">
-            <ShieldCheck className="h-4 w-4" /> Protected Operations Desk
+    <div className="space-y-5 pb-16">
+      {/* Top Bar */}
+      <div className="panel-ds p-4 sm:p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-t-[3px] border-t-crimson">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <CharminarLogo size={38} className="hidden sm:inline-flex" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-brand-strong">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {isSuperAdmin ? "Super Admin Desk" : "Sub-Admin Desk"}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-success/50 bg-success-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-success">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                Live Sync ON
+              </span>
+              {needsDbSetup ? (
+                <button
+                  type="button"
+                  onClick={() => selectTab("database")}
+                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-warning bg-warning-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-strong hover:opacity-85 cursor-pointer"
+                >
+                  <Database className="h-3 w-3" />
+                  Setup Needed ({missingTablesCount} tables · {missingColsCount} cols)
+                </button>
+              ) : null}
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl uppercase text-fg mt-0.5 truncate">
+              {activeTabLabel}
+            </h1>
+            <p className="text-xs text-fg-muted truncate">
+              Signed in as <strong className="text-fg-secondary">{adminName}</strong> · 2FA verified · Changes save permanently &amp; sync in real time.
+            </p>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl text-ivory mt-1">Admin Panel</h1>
-          <p className="text-xs text-ivory-muted">
-            Signed in as {adminName}. Every mutation is written to the append-only audit log.
-          </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void loadTab(tab)}>
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canCreateTab && !editingId && !SPECIAL_TABS.has(tab) ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setCreateFormOpen((v) => !v);
+                setFormDraft(buildDefaultRecord(tab));
+                setFieldErrors({});
+              }}
+            >
+              {createFormOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              {createFormOpen ? "Close Form" : "Add New"}
+            </Button>
+          ) : null}
+          <a
+            href={previewHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-line-strong bg-surface-elevated px-3 text-xs font-display font-bold uppercase tracking-wider text-fg hover:border-crimson transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5" /> Live Site
+          </a>
+          {!SPECIAL_TABS.has(tab) ? (
+            <Button variant="outline" size="sm" onClick={() => void loadTab(tab)}>
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {!supabaseEnabled ? (
-        <div className="border border-brass/50 bg-brass/10 p-4 text-sm text-ivory">
-          Configure Supabase keys in <code className="font-mono text-brass">.env.local</code> to
-          read and edit live database tables.
+        <div className="border border-warning bg-warning-bg p-4 text-sm text-fg rounded-[2px]">
+          Configure Supabase keys in <code className="font-mono text-brand-strong">.env.local</code> to
+          edit live database tables permanently.
         </div>
       ) : null}
 
       {!roomEncryptionReady ? (
-        <div className="border border-lac/50 bg-lac/10 p-4 text-xs text-[#ff9aa7]">
-          Set a 32-byte base64 <code className="font-mono">ROOM_SECRET_ENCRYPTION_KEY</code> on
-          the server before saving/releasing encrypted Room IDs & Passwords.
+        <div className="border border-danger bg-danger-bg p-4 text-xs text-danger rounded-[2px]">
+          Set a 32-byte base64 <code className="font-mono">ROOM_SECRET_ENCRYPTION_KEY</code> before
+          releasing encrypted Room IDs &amp; Passwords.
         </div>
       ) : null}
 
-      {/* Mobile-friendly horizontal tab bar */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => selectTab(t.key)}
-            className={`shrink-0 border px-3 py-2 text-xs font-semibold uppercase tracking-wider cursor-pointer ${
-              tab === t.key
-                ? "border-brass bg-brass text-night"
-                : "border-brass/30 bg-night-elevated text-ivory-muted hover:border-brass"
-            }`}
+      {/* Mobile / Tablet Clean Grouped Dropdown */}
+      <div className="lg:hidden">
+        <label className="grid gap-1 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-fg-muted">
+          <span>Admin Section</span>
+          <select
+            value={tab}
+            onChange={(e) => selectTab(e.target.value as TabKey)}
+            className="input-ds h-11 font-display uppercase text-sm"
           >
-            {t.label}
-          </button>
-        ))}
+            {visibleGroups.map((group) => (
+              <optgroup key={group.title} label={group.title}>
+                {group.items.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.key === "database" && needsDbSetup
+                      ? `${item.label} (Action Needed)`
+                      : item.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {notice ? (
-        <div
-          className={`border px-4 py-3 text-sm ${
-            notice.kind === "ok"
-              ? "border-teal/60 bg-teal/15 text-teal-bright"
-              : "border-lac bg-lac/15 text-[#ff9aa7]"
-          }`}
-        >
-          {notice.text}
-        </div>
-      ) : null}
+      {/* Desktop Clean Sidebar + Content Workspace */}
+      <div className="grid gap-5 lg:grid-cols-[248px_minmax(0,1fr)] items-start">
+        <aside className="hidden lg:block panel-ds p-3 space-y-5 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto">
+          {visibleGroups.map((group) => (
+            <div key={group.title} className="space-y-1">
+              <div className="px-2.5 text-[10px] font-display font-bold uppercase tracking-[0.2em] text-fg-muted">
+                {group.title}
+              </div>
+              <nav aria-label={group.title} className="grid gap-0.5">
+                {group.items.map((t) => {
+                  const isActive = tab === t.key;
+                  const showBadge = t.key === "database" && needsDbSetup;
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => selectTab(t.key)}
+                      className={`w-full flex items-center justify-between gap-2 rounded-[2px] px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer border-l-[3px] ${
+                        isActive
+                          ? "border-crimson bg-surface-elevated text-fg font-semibold"
+                          : "border-transparent text-fg-secondary hover:bg-surface-elevated/60 hover:text-fg"
+                      }`}
+                    >
+                      <span className="truncate">{t.label}</span>
+                      {showBadge ? (
+                        <span className="shrink-0 rounded-[2px] bg-warning px-1.5 py-0.5 text-[9px] font-bold text-brand-ink">
+                          SQL
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
+        </aside>
 
-      {/* Room release modal/card */}
-      {roomMatchId ? (
-        <form
-          onSubmit={handleSaveRoom}
-          className="border border-teal/60 bg-night-elevated p-5 space-y-3"
-        >
-          <div className="flex items-center gap-2 font-display text-lg text-ivory">
-            <KeyRound className="h-5 w-5 text-teal-bright" /> Encrypt & Release Room Credentials
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              required
-              placeholder="Room ID"
-              value={roomIdVal}
-              onChange={(e) => setRoomIdVal(e.target.value)}
-              className="h-10 border border-brass/30 bg-night px-3 text-sm text-ivory"
-            />
-            <input
-              required
-              type="password"
-              placeholder="Room Password"
-              value={roomPassVal}
-              onChange={(e) => setRoomPassVal(e.target.value)}
-              className="h-10 border border-brass/30 bg-night px-3 text-sm text-ivory"
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit" variant="teal" size="sm">
-              Encrypt & Release
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setRoomMatchId(null)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : null}
+        <div className="min-w-0 space-y-5">
+      {/* Specialized panels */}
+      {tab === "database" ? (
+        <DatabaseSetupPanel
+          status={schemaStatus}
+          isSuperAdmin={isSuperAdmin}
+          onRecheck={recheckSchema}
+          checking={checkingSchema}
+        />
+      ) : tab === "reports" ? (
+        <ReportsPanel canExport={can("export", "export")} tournaments={relations.tournaments} />
+      ) : tab === "emails" ? (
+        <EmailQueuePanel
+          tournaments={relations.tournaments}
+          canSend={can("emails", "send_emails")}
+        />
+      ) : tab === "branding" ? (
+        <SiteBrandingPanel supabaseEnabled={supabaseEnabled} />
+      ) : tab === "features" ? (
+        <FeatureTogglesPanel supabaseEnabled={supabaseEnabled} />
+      ) : tab === "staff" && isSuperAdmin ? (
+        <StaffAccessPanel />
+      ) : (
+        <>
 
-      {/* Create / Edit panel */}
-      {CREATABLE_TEMPLATES[tab] ? (
-        <div className="border brass-hairline bg-night-elevated/90 p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-base text-ivory flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brass" />
-              {editingId ? `Edit ${tab} (${editingId.slice(0, 8)})` : `Create / Upsert ${tab}`}
-            </h2>
-            {tab === "gallery" ? (
-              <label className="inline-flex items-center gap-2 border border-brass/50 px-3 py-1.5 text-xs text-ivory cursor-pointer hover:border-brass">
-                <Upload className="h-3.5 w-3.5 text-brass" /> Upload Image (PNG/JPEG/WebP ≤5MB)
+          {/* Room Release Modal (Match OR Tournament) */}
+          {roomTarget ? (
+            <form
+              onSubmit={(e) => void handleSaveRoom(e)}
+              className="border-2 border-teal bg-night-elevated p-5 space-y-3"
+            >
+              <div className="flex items-center gap-2 font-display text-lg text-ivory">
+                <KeyRound className="h-5 w-5 text-teal-bright" />
+                Release Encrypted Room — {roomTarget.label} ({roomTarget.kind})
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => void handleUpload(e)}
-                  className="hidden"
+                  required
+                  placeholder="Room ID"
+                  value={roomIdVal}
+                  onChange={(e) => setRoomIdVal(e.target.value)}
+                  className="input-ds"
                 />
-              </label>
-            ) : null}
-          </div>
-          <textarea
-            rows={8}
-            value={jsonDraft}
-            onChange={(e) => setJsonDraft(e.target.value)}
-            aria-label="Record JSON payload"
-            className="w-full border border-brass/30 bg-night p-3 font-mono text-xs text-ivory"
-          />
-          <div className="flex gap-2">
-            <Button variant="brass" size="sm" onClick={() => void handleSave()}>
-              {editingId ? "Save Changes" : "Create Record"}
-            </Button>
-            {editingId ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setEditingId(null);
-                  setJsonDraft(CREATABLE_TEMPLATES[tab] ?? "{}");
-                }}
-              >
-                Cancel Edit
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Bracket generator shortcut on Tournaments tab */}
-      {tab === "tournaments" ? (
-        <div className="border brass-hairline bg-night-elevated/90 p-5 space-y-3">
-          <h2 className="font-display text-base text-ivory">Generate Single-Elimination Bracket</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              placeholder="Tournament UUID"
-              value={bracketTournamentId}
-              onChange={(e) => setBracketTournamentId(e.target.value)}
-              className="h-10 border border-brass/30 bg-night px-3 text-xs font-mono text-ivory"
-            />
-            <input
-              placeholder="Seeded Team UUIDs (comma-separated)"
-              value={bracketTeamIds}
-              onChange={(e) => setBracketTeamIds(e.target.value)}
-              className="h-10 border border-brass/30 bg-night px-3 text-xs font-mono text-ivory"
-            />
-          </div>
-          <Button variant="teal" size="sm" onClick={() => void handleGenerateBracket()}>
-            Build Bracket Matches
-          </Button>
-        </div>
-      ) : null}
-
-      {/* Records List (fast mobile cards / table) */}
-      <div className="space-y-3">
-        {loading ? (
-          <div className="h-28 border brass-hairline bg-night-elevated/50 animate-pulse" />
-        ) : rows.length === 0 ? (
-          <div className="border brass-hairline bg-night-elevated/70 p-8 text-center text-sm text-ivory-muted">
-            No records loaded in {tab}.
-          </div>
-        ) : (
-          <div className="grid gap-3">
-            {rows.map((row) => (
-              <div
-                key={row.id}
-                className="border brass-hairline bg-night-elevated/90 p-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div className="min-w-0 space-y-1 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-sm text-ivory break-all">
-                      {String(
-                        row.title ??
-                          row.name ??
-                          row.team_name ??
-                          row.display_name ??
-                          row.page_key ??
-                          row.action ??
-                          row.subject ??
-                          row.id,
-                      )}
-                    </span>
-                    {row.status ? <StatusBadge status={String(row.status)} /> : null}
-                  </div>
-                  <div className="font-mono text-[11px] text-ivory-muted break-all">
-                    ID: {row.id}
-                    {row.created_at ? ` · ${formatIST(String(row.created_at))}` : ""}
-                  </div>
-                  {tab === "registrations" ? (
-                    <div className="text-ivory-muted">
-                      Captain: {String(row.captain_ign ?? "")} ({String(row.captain_in_game_id ?? "")})
-                    </div>
-                  ) : null}
-                  {tab === "audit_logs" ? (
-                    <div className="text-ivory-muted">
-                      {String(row.entity_type)} · actor {String(row.actor_clerk_id)}
-                    </div>
-                  ) : null}
-                  {tab === "contact_messages" ? (
-                    <p className="text-ivory/85 pt-1">{String(row.message ?? "")}</p>
-                  ) : null}
+                <input
+                  required
+                  type="password"
+                  placeholder="Room Password"
+                  value={roomPassVal}
+                  onChange={(e) => setRoomPassVal(e.target.value)}
+                  className="input-ds"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                    Schedule Release Time (optional — blank = immediate)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={roomReleaseAt}
+                    onChange={(e) => setRoomReleaseAt(e.target.value)}
+                    className="input-ds"
+                  />
                 </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                    Email Delivery Mode
+                  </label>
+                  <select
+                    value={roomDeliveryMode}
+                    onChange={(e) =>
+                      setRoomDeliveryMode(
+                        e.target.value as "include_credentials" | "login_to_view",
+                      )
+                    }
+                    className="input-ds h-10 py-0"
+                  >
+                    <option value="include_credentials">
+                      Include Room ID &amp; Password (warning: can be forwarded)
+                    </option>
+                    <option value="login_to_view">
+                      Login-to-view link only (safest — no password in email)
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <textarea
+                rows={2}
+                placeholder="Rules reminder included in room email & My Matches (optional)"
+                value={roomRulesReminder}
+                onChange={(e) => setRoomRulesReminder(e.target.value)}
+                className="input-ds"
+              />
+              <div className="flex flex-col gap-2 border border-line bg-surface p-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={roomReleaseNow}
+                    onChange={(e) => setRoomReleaseNow(e.target.checked)}
+                    className="h-4 w-4 accent-teal"
+                  />
+                  <span>Release to approved players on My Matches</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={roomSendEmail}
+                    onChange={(e) => setRoomSendEmail(e.target.checked)}
+                    className="h-4 w-4 accent-brass"
+                  />
+                  <span>Queue individual emails</span>
+                </label>
+                {roomSendEmail ? (
+                  <select
+                    value={roomRecipientScope}
+                    onChange={(e) =>
+                      setRoomRecipientScope(e.target.value as "approved" | "approved_and_pending")
+                    }
+                    className="input-ds h-8 w-auto py-0 text-xs"
+                  >
+                    <option value="approved">Approved only</option>
+                    <option value="approved_and_pending">Approved + pending</option>
+                  </select>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" variant="teal" size="sm">
+                  Encrypt &amp; {roomReleaseNow ? "Release" : "Save Draft"}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setRoomTarget(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : null}
 
-                <div className="flex flex-wrap gap-2 shrink-0">
-                  {tab === "registrations" ? (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="teal"
-                        onClick={() => void handleRegistrationStatus(row.id, "approved")}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void handleRegistrationStatus(row.id, "waitlisted")}
-                      >
-                        Waitlist
-                      </Button>
+          {/* Suspend / Ban Player Modal */}
+          {suspendPlayer ? (
+            <form
+              onSubmit={(e) => void handleSuspendSubmit(e)}
+              className="border-2 border-danger bg-danger-bg/50 p-5 space-y-3"
+            >
+              <div className="flex items-center gap-2 font-display text-lg text-danger">
+                <Ban className="h-5 w-5" /> Suspend / Ban Player: {suspendPlayer.name}
+              </div>
+              <input
+                required
+                placeholder="Reason (required, shown in notice email & audit log)"
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                className="input-ds"
+              />
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={suspendPermanent}
+                    onChange={(e) => setSuspendPermanent(e.target.checked)}
+                    className="h-4 w-4 accent-[#b91c1c]"
+                  />
+                  Permanent Ban (triggers security alert)
+                </label>
+                {!suspendPermanent ? (
+                  <label className="flex items-center gap-2">
+                    <span>Duration (hours):</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={43800}
+                      value={suspendHours}
+                      onChange={(e) => setSuspendHours(Number(e.target.value) || 24)}
+                      className="input-ds h-8 w-24 py-0"
+                    />
+                  </label>
+                ) : null}
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={suspendSendEmail}
+                    onChange={(e) => setSuspendSendEmail(e.target.checked)}
+                    className="h-4 w-4 accent-brass"
+                  />
+                  Send suspension email
+                </label>
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" variant="danger" size="sm">
+                  Confirm {suspendPermanent ? "Permanent Ban" : "Suspension"}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setSuspendPlayer(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
+          {/* Tournament Cancel / Postpone Modal */}
+          {tActionModal ? (
+            <div className="border-2 border-brass bg-[#faf6ec] p-5 space-y-3">
+              <div className="font-display text-lg text-ivory">
+                {tActionModal.kind === "cancel" ? "Cancel" : "Postpone"} Tournament:{" "}
+                {tActionModal.title}
+              </div>
+              <input
+                required
+                placeholder="Reason (sent individually to registered players)"
+                value={tActionReason}
+                onChange={(e) => setTActionReason(e.target.value)}
+                className="input-ds"
+              />
+              {tActionModal.kind === "postpone" ? (
+                <input
+                  required
+                  type="datetime-local"
+                  value={tActionNewDate}
+                  onChange={(e) => setTActionNewDate(e.target.value)}
+                  className="input-ds max-w-xs"
+                />
+              ) : null}
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={tActionNotify}
+                  onChange={(e) => setTActionNotify(e.target.checked)}
+                  className="h-4 w-4 accent-brass"
+                />
+                Email registered players individually
+              </label>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant={tActionModal.kind === "cancel" ? "danger" : "brass"}
+                  onClick={() => {
+                    if (!tActionReason.trim()) {
+                      setNotice({ kind: "err", text: "Please enter a reason." });
+                      return;
+                    }
+                    if (tActionModal.kind === "cancel") {
+                      void handleTournamentAction(
+                        tActionModal.id,
+                        { action: "cancel", reason: tActionReason, notify_players: tActionNotify },
+                        "Tournament cancelled and players notified.",
+                      );
+                    } else {
+                      if (!tActionNewDate) {
+                        setNotice({ kind: "err", text: "Choose a new start date." });
+                        return;
+                      }
+                      void handleTournamentAction(
+                        tActionModal.id,
+                        {
+                          action: "postpone",
+                          new_starts_at: new Date(tActionNewDate).toISOString(),
+                          reason: tActionReason,
+                          notify_players: tActionNotify,
+                        },
+                        "Tournament postponed and players notified.",
+                      );
+                    }
+                  }}
+                >
+                  Confirm {tActionModal.kind === "cancel" ? "Cancellation" : "Postponement"}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setTActionModal(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Team Roster Manager */}
+          {rosterTeamId ? (
+            <div className="panel-ds border-2 border-teal p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-display text-base text-ivory">
+                  <Users className="h-4 w-4 text-teal-bright" /> Manage Team Roster &amp; Captain
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => setRosterTeamId(null)}>
+                  Close
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {rosterMembers.length === 0 ? (
+                  <p className="text-xs text-ivory-muted">No members linked yet.</p>
+                ) : (
+                  rosterMembers.map((m) => (
+                    <div
+                      key={String(m.id)}
+                      className="flex flex-wrap items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2 text-xs"
+                    >
+                      <span>
+                        <strong>{String(m.in_game_name)}</strong> ({String(m.in_game_id)}) —{" "}
+                        <span className="uppercase text-brass">{String(m.role)}</span>
+                      </span>
                       <Button
                         size="sm"
                         variant="danger"
-                        onClick={() => void handleRegistrationStatus(row.id, "rejected")}
+                        onClick={() => void handleRemoveMember(String(m.id))}
                       >
-                        Reject
+                        Remove
                       </Button>
-                    </>
-                  ) : null}
+                    </div>
+                  ))
+                )}
+              </div>
+              <form onSubmit={(e) => void handleAddMember(e)} className="grid gap-2 sm:grid-cols-4">
+                <select
+                  required
+                  value={newMemberPlayerId}
+                  onChange={(e) => setNewMemberPlayerId(e.target.value)}
+                  className="input-ds h-9 py-0 text-xs"
+                >
+                  <option value="">— Player —</option>
+                  {relations.players.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  required
+                  placeholder="In-game name"
+                  value={newMemberIgn}
+                  onChange={(e) => setNewMemberIgn(e.target.value)}
+                  className="input-ds h-9 text-xs"
+                />
+                <input
+                  required
+                  placeholder="In-game ID"
+                  value={newMemberIgId}
+                  onChange={(e) => setNewMemberIgId(e.target.value)}
+                  className="input-ds h-9 text-xs"
+                />
+                <div className="flex gap-1.5">
+                  <select
+                    value={newMemberRole}
+                    onChange={(e) =>
+                      setNewMemberRole(e.target.value as "captain" | "member" | "sub")
+                    }
+                    className="input-ds h-9 py-0 text-xs"
+                  >
+                    <option value="member">Member</option>
+                    <option value="captain">Captain</option>
+                    <option value="sub">Sub</option>
+                  </select>
+                  <Button type="submit" size="sm" variant="teal">
+                    <UserPlus className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </form>
+            </div>
+          ) : null}
 
-                  {tab === "matches" ? (
-                    <Button
-                      size="sm"
-                      variant="teal"
-                      onClick={() => setRoomMatchId(row.id)}
-                    >
-                      <KeyRound className="h-3.5 w-3.5" /> Room
-                    </Button>
-                  ) : null}
+          {/* Typed Editor Form */}
+          {showForm ? (
+            <AdminRecordForm
+              tab={tab}
+              editingId={editingId}
+              value={formDraft}
+              onChange={setFormDraft}
+              onSubmit={handleSave}
+              onCancel={() => {
+                setEditingId(null);
+                setEditingUpdatedAt(null);
+                setFieldErrors({});
+                setFormDraft(buildDefaultRecord(tab));
+              }}
+              relations={relations}
+              fieldErrors={fieldErrors}
+              onUploadFile={handleUploadFile}
+              saving={saving}
+            />
+          ) : null}
 
-                  {CREATABLE_TEMPLATES[tab] ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setEditingId(row.id);
-                        setJsonDraft(JSON.stringify(row, null, 2));
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  ) : null}
+          {/* Merge Duplicate Teams */}
+          {tab === "teams" && can("teams", "delete") ? (
+            <div className="panel-ds p-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1 space-y-1">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                  Duplicate Team (Will Be Soft-Deleted)
+                </label>
+                <select
+                  value={mergeSourceId}
+                  onChange={(e) => setMergeSourceId(e.target.value)}
+                  className="input-ds h-9 py-0 text-xs"
+                >
+                  <option value="">— Source Duplicate —</option>
+                  {relations.teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex-1 space-y-1">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-teal-bright">
+                  Keep Target Team
+                </label>
+                <select
+                  value={mergeTargetId}
+                  onChange={(e) => setMergeTargetId(e.target.value)}
+                  className="input-ds h-9 py-0 text-xs"
+                >
+                  <option value="">— Target Team —</option>
+                  {relations.teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button size="sm" variant="brass" onClick={() => void handleMergeTeams()}>
+                <Merge className="h-3.5 w-3.5" /> Merge Duplicates
+              </Button>
+            </div>
+          ) : null}
 
-                  {DELETABLE.has(tab) ? (
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      aria-label={`Delete ${row.id}`}
-                      onClick={() => void handleDelete(row.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  ) : null}
+          {/* Bracket generator on Tournaments */}
+          {tab === "tournaments" && can("matches", "add") ? (
+            <div className="panel-ds p-5 space-y-3">
+              <h2 className="font-display text-base text-ivory">
+                Generate Single-Elimination Bracket
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={bracketTournamentId}
+                  onChange={(e) => setBracketTournamentId(e.target.value)}
+                  className="input-ds h-10 py-0"
+                >
+                  <option value="">— Select Tournament —</option>
+                  {relations.tournaments.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="text-xs text-ivory-muted flex items-center">
+                  Selected teams: <strong className="ml-1 text-brass">{bracketTeamIds.length}</strong>
                 </div>
               </div>
-            ))}
+              <div className="flex flex-wrap gap-1.5">
+                {relations.teams.map((tm) => {
+                  const checked = bracketTeamIds.includes(tm.id);
+                  return (
+                    <label
+                      key={tm.id}
+                      className={`inline-flex items-center gap-1.5 border px-2 py-1 text-xs cursor-pointer ${
+                        checked ? "border-teal bg-success-bg text-teal-bright" : "border-line-strong"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setBracketTeamIds((cur) =>
+                            e.target.checked
+                              ? [...cur, tm.id]
+                              : cur.filter((id) => id !== tm.id),
+                          )
+                        }
+                        className="accent-teal"
+                      />
+                      {tm.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <Button variant="teal" size="sm" onClick={() => void handleGenerateBracket()}>
+                Build Bracket Matches
+              </Button>
+            </div>
+          ) : null}
+
+          {/* Toolbar: Search, Show Deleted, Ban List, Bulk Delete */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                placeholder={`Search ${tab.replaceAll("_", " ")}...`}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                className="input-ds h-9 w-56 text-xs"
+              />
+              {SOFT_DELETABLE.has(tab) ? (
+                <label className="inline-flex items-center gap-1.5 border border-line-strong bg-surface-card px-2.5 py-1.5 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showDeleted}
+                    onChange={(e) => setShowDeleted(e.target.checked)}
+                    className="accent-brass"
+                  />
+                  Show Deleted
+                </label>
+              ) : null}
+              {tab === "players" ? (
+                <label className="inline-flex items-center gap-1.5 border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bannedOnly}
+                    onChange={(e) => setBannedOnly(e.target.checked)}
+                    className="accent-[#b91c1c]"
+                  />
+                  Ban List Only
+                </label>
+              ) : null}
+            </div>
+            {canDeleteTab && selectedIds.length > 0 ? (
+              <Button size="sm" variant="danger" onClick={() => void handleBulkDelete()}>
+                <Trash2 className="h-3.5 w-3.5" /> Soft-Delete Selected ({selectedIds.length})
+              </Button>
+            ) : null}
           </div>
-        )}
-      </div>
+
+          {/* Records List */}
+          <div className="space-y-3">
+            {loading ? (
+              <div className="h-28 panel-ds animate-pulse" />
+            ) : rows.length === 0 ? (
+              <div className="panel-ds p-8 text-center text-sm text-ivory-muted">
+                No records found in {tab.replaceAll("_", " ")}.
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                {rows.map((row, index) => {
+                  const isDeleted = Boolean(row.deleted_at);
+                  const isPublished =
+                    tab === "news"
+                      ? row.publish_status === "published" || row.published === true
+                      : row.publish_status !== "draft";
+                  const isVisible = row.is_visible !== false;
+                  const isSuspended = Boolean(row.is_suspended || row.is_permanent_ban);
+                  const isSelected = selectedIds.includes(row.id);
+
+                  return (
+                    <div
+                      key={row.id}
+                      className={`panel-ds p-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
+                        isDeleted ? "opacity-70 border-dashed border-danger" : ""
+                      }`}
+                    >
+                      <div className="flex gap-3 min-w-0">
+                        {canDeleteTab && !isDeleted ? (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            aria-label={`Select ${getRowHeading(row)}`}
+                            onChange={(e) =>
+                              setSelectedIds((cur) =>
+                                e.target.checked
+                                  ? [...cur, row.id]
+                                  : cur.filter((x) => x !== row.id),
+                              )
+                            }
+                            className="mt-1 h-4 w-4 accent-brass shrink-0"
+                          />
+                        ) : null}
+                        <div className="min-w-0 space-y-1 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {REORDERABLE.has(tab) && typeof row.sort_order === "number" ? (
+                              <span className="border border-line bg-night px-1.5 py-0.5 font-mono text-[10px] text-brass tabular-nums">
+                                #{row.sort_order}
+                              </span>
+                            ) : null}
+                            <span className="font-semibold text-sm text-ivory break-all">
+                              {getRowHeading(row)}
+                            </span>
+                            {row.status ? <StatusBadge status={String(row.status)} /> : null}
+                            {isDeleted ? (
+                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                                Deleted
+                              </span>
+                            ) : null}
+                            {row.is_sensitive === true ? (
+                              <span className="inline-flex items-center gap-1 border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                                <ShieldAlert className="h-3 w-3" /> Sensitive
+                              </span>
+                            ) : null}
+                            {isSuspended ? (
+                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                                {row.is_permanent_ban ? "Permanently Banned" : "Suspended"}
+                              </span>
+                            ) : null}
+                            {row.results_locked === true || row.is_locked === true ? (
+                              <span className="inline-flex items-center gap-1 border border-brass bg-[#f0a02c]/25 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brass">
+                                <Lock className="h-3 w-3" /> Locked
+                              </span>
+                            ) : null}
+                            {row.checked_in_at ? (
+                              <span className="inline-flex items-center gap-1 border border-teal bg-success-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-bright">
+                                <CheckCircle2 className="h-3 w-3" /> Checked In
+                              </span>
+                            ) : null}
+                            {tab === "sponsor_ads" ? (
+                              <>
+                                <span className="border border-brand/70 bg-brand-tint px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-strong">
+                                  {String(row.label ?? "Sponsored")} · {String(row.placement ?? "marquee")}
+                                </span>
+                                <span
+                                  className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                    row.is_active === false
+                                      ? "border-danger bg-danger-bg text-danger"
+                                      : "border-teal/50 bg-success-bg text-teal-bright"
+                                  }`}
+                                >
+                                  {row.is_active === false ? "OFF" : "ON"}
+                                </span>
+                                <span className="border border-line bg-night px-1.5 py-0.5 font-mono text-[10px] text-ivory tabular-nums">
+                                  {Number(row.impressions ?? 0).toLocaleString()} views · {Number(row.clicks ?? 0).toLocaleString()} clicks
+                                </span>
+                              </>
+                            ) : null}
+                            {PUBLISHABLE_CMS.has(tab) ? (
+                              <span
+                                className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                  isPublished
+                                    ? "border-teal/50 bg-success-bg text-teal-bright"
+                                    : "border-fg/40 bg-[#f0a02c]/35 text-brass"
+                                }`}
+                              >
+                                {isPublished ? "Published" : "Draft"}
+                              </span>
+                            ) : null}
+                            {PUBLISHABLE_CMS.has(tab) && !isVisible ? (
+                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                                Hidden
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div className="font-mono text-[11px] text-ivory-muted break-all">
+                            {row.location ? `${String(row.location)} · ` : ""}
+                            {row.youtube_video_id ? `YT:${String(row.youtube_video_id)} · ` : ""}
+                            {tab === "players" && row.handle ? `@${String(row.handle)} · ` : ""}
+                            {tab === "scores"
+                              ? `P#${String(row.placement)} · ${String(row.kills)}K · ${String(row.total_points)} pts · `
+                              : ""}
+                            {row.created_at ? formatIST(String(row.created_at)) : row.id}
+                          </div>
+
+                          {tab === "players" && row.suspension_reason ? (
+                            <div className="text-danger">
+                              Reason: {String(row.suspension_reason)}
+                              {row.suspended_until ? ` (until ${formatIST(String(row.suspended_until))})` : ""}
+                            </div>
+                          ) : null}
+                          {tab === "registrations" ? (
+                            <div className="text-ivory-muted">
+                              Captain: {String(row.captain_ign ?? "")} (
+                              {String(row.captain_in_game_id ?? "")})
+                            </div>
+                          ) : null}
+                          {tab === "audit_logs" ? (
+                            <div className="text-ivory-muted space-y-0.5">
+                              <div>
+                                {String(row.entity_type)} · actor {String(row.actor_clerk_id)}{" "}
+                                {row.actor_role ? `(${String(row.actor_role)})` : ""} · IP{" "}
+                                {String(row.ip_address ?? "—")}
+                              </div>
+                              {row.summary ? <div className="text-ivory">{String(row.summary)}</div> : null}
+                            </div>
+                          ) : null}
+                          {tab === "contact_messages" ? (
+                            <p className="text-ivory/85 pt-1">{String(row.message ?? "")}</p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                        {isDeleted && canDeleteTab ? (
+                          <Button size="sm" variant="teal" onClick={() => void handleRestore(row.id)}>
+                            <RotateCcw className="h-3.5 w-3.5" /> Restore
+                          </Button>
+                        ) : null}
+
+                        {!isDeleted && REORDERABLE.has(tab) && canEditTab ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={index === 0}
+                              onClick={() => void handleMove(index, -1)}
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={index === rows.length - 1}
+                              onClick={() => void handleMove(index, 1)}
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </Button>
+                          </>
+                        ) : null}
+
+                        {!isDeleted && PUBLISHABLE_CMS.has(tab) && canPublishTab ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              title={isVisible ? "Hide" : "Show"}
+                              onClick={() =>
+                                void handleQuickPatch(
+                                  row.id,
+                                  { is_visible: !isVisible },
+                                  isVisible ? "Item hidden." : "Item set visible.",
+                                )
+                              }
+                            >
+                              {isVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5 text-danger" />}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={isPublished ? "outline" : "teal"}
+                              title={isPublished ? "Revert to draft" : "Publish live"}
+                              onClick={() =>
+                                void handleQuickPatch(
+                                  row.id,
+                                  tab === "news"
+                                    ? {
+                                        publish_status: isPublished ? "draft" : "published",
+                                        published: !isPublished,
+                                      }
+                                    : { publish_status: isPublished ? "draft" : "published" },
+                                  isPublished ? "Moved to draft." : "Published live.",
+                                )
+                              }
+                            >
+                              {isPublished ? <FilePenLine className="h-3.5 w-3.5" /> : <FileCheck2 className="h-3.5 w-3.5" />}
+                            </Button>
+                          </>
+                        ) : null}
+
+                        {!isDeleted && tab === "players" && can("players", "suspend") ? (
+                          isSuspended ? (
+                            <Button
+                              size="sm"
+                              variant="teal"
+                              onClick={() => void handleUnsuspend(row.id, getRowHeading(row))}
+                            >
+                              Unsuspend
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() =>
+                                setSuspendPlayer({ id: row.id, name: getRowHeading(row) })
+                              }
+                            >
+                              <Ban className="h-3.5 w-3.5" /> Suspend
+                            </Button>
+                          )
+                        ) : null}
+
+                        {!isDeleted && tab === "teams" && can("teams", "edit") ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void openRosterManager(row.id)}
+                          >
+                            <Users className="h-3.5 w-3.5" /> Roster
+                          </Button>
+                        ) : null}
+
+                        {!isDeleted && tab === "tournaments" ? (
+                          <>
+                            {can("rooms", "manage_rooms") ? (
+                              <Button
+                                size="sm"
+                                variant="teal"
+                                onClick={() =>
+                                  setRoomTarget({
+                                    kind: "tournament",
+                                    id: row.id,
+                                    label: getRowHeading(row),
+                                  })
+                                }
+                              >
+                                <KeyRound className="h-3.5 w-3.5" /> Room
+                              </Button>
+                            ) : null}
+                            {can("tournaments", "add") ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                title="Duplicate"
+                                onClick={() =>
+                                  void handleTournamentAction(
+                                    row.id,
+                                    { action: "duplicate" },
+                                    "Tournament duplicated as draft.",
+                                  )
+                                }
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </Button>
+                            ) : null}
+                            {can("tournaments", "edit") ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setTActionModal({
+                                      kind: "postpone",
+                                      id: row.id,
+                                      title: getRowHeading(row),
+                                    })
+                                  }
+                                >
+                                  Postpone
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  onClick={() =>
+                                    setTActionModal({
+                                      kind: "cancel",
+                                      id: row.id,
+                                      title: getRowHeading(row),
+                                    })
+                                  }
+                                >
+                                  Cancel
+                                </Button>
+                              </>
+                            ) : null}
+                            {can("tournaments", "publish") ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                title={row.results_locked ? "Unlock Results" : "Lock Results"}
+                                onClick={() =>
+                                  void handleTournamentAction(
+                                    row.id,
+                                    { action: "toggle_lock", locked: !row.results_locked },
+                                    row.results_locked ? "Results unlocked." : "Results locked.",
+                                  )
+                                }
+                              >
+                                {row.results_locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                              </Button>
+                            ) : null}
+                          </>
+                        ) : null}
+
+                        {!isDeleted && tab === "registrations" ? (
+                          <>
+                            {can("registrations", "edit") ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="teal"
+                                  onClick={() =>
+                                    void handleRegistrationPatch(
+                                      row.id,
+                                      { status: "approved" },
+                                      "Registration approved & email queued.",
+                                    )
+                                  }
+                                >
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    void handleRegistrationPatch(
+                                      row.id,
+                                      { status: "waitlisted" },
+                                      "Moved to waitlist.",
+                                    )
+                                  }
+                                >
+                                  Waitlist
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    void handleRegistrationPatch(
+                                      row.id,
+                                      { action: "check_in", checked_in: !row.checked_in_at },
+                                      row.checked_in_at ? "Check-in cleared." : "Checked in!",
+                                    )
+                                  }
+                                >
+                                  {row.checked_in_at ? "Uncheck" : "Check-In"}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  onClick={() =>
+                                    void handleRegistrationPatch(
+                                      row.id,
+                                      { status: "rejected" },
+                                      "Registration rejected & email queued.",
+                                    )
+                                  }
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            ) : null}
+                            {can("registrations", "suspend") ? (
+                              <Button
+                                size="sm"
+                                variant="danger"
+                                onClick={() =>
+                                  void handleRegistrationPatch(
+                                    row.id,
+                                    { status: "disqualified", review_note: "Disqualified by admin" },
+                                    "Registration disqualified.",
+                                  )
+                                }
+                              >
+                                DQ
+                              </Button>
+                            ) : null}
+                          </>
+                        ) : null}
+
+                        {!isDeleted && tab === "matches" && can("rooms", "manage_rooms") ? (
+                          <Button
+                            size="sm"
+                            variant="teal"
+                            onClick={() =>
+                              setRoomTarget({
+                                kind: "match",
+                                id: row.id,
+                                label: getRowHeading(row),
+                              })
+                            }
+                          >
+                            <KeyRound className="h-3.5 w-3.5" /> Room
+                          </Button>
+                        ) : null}
+
+                        {!isDeleted && tab === "scores" && can("scores", "edit") ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Undo last score change"
+                            onClick={() => void handleScoreUndo(row.id)}
+                          >
+                            <Undo2 className="h-3.5 w-3.5" /> Undo
+                          </Button>
+                        ) : null}
+
+                        {!isDeleted && canEditTab ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingId(row.id);
+                              setEditingUpdatedAt(
+                                typeof row.updated_at === "string" ? row.updated_at : null,
+                              );
+                              setFieldErrors({});
+                              setFormDraft(sanitizeRowForEdit(tab, row));
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                          >
+                            Edit
+                          </Button>
+                        ) : null}
+
+                        {!isDeleted && canDeleteTab ? (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            aria-label={`Soft-delete ${row.id}`}
+                            onClick={() => void handleSoftDelete(row.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Always-visible floating toast so save/error messages are never missed while scrolled */}
+      {notice ? (
+        <div
+          className={`fixed bottom-4 right-4 z-50 max-w-md border px-4 py-3 text-xs shadow-lg flex items-start gap-3 ${
+            notice.kind === "ok"
+              ? "border-teal bg-success-bg text-[#0f5132]"
+              : "border-danger bg-danger-bg text-[#842029]"
+          }`}
+        >
+          <span className="leading-snug">{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="font-bold cursor-pointer shrink-0"
+            aria-label="Dismiss notification"
+          >
+            ✕
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

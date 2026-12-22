@@ -2,18 +2,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionActor } from "@/lib/auth";
 import { decryptRoomSecret } from "@/lib/crypto";
 import { isSupabaseConfigured } from "@/lib/env";
+import { checkRoomViewerAccess } from "@/lib/room-access";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/security";
 import { getServiceSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Private Room ID & Password endpoint.
- * Strictly accessible ONLY to:
- *   1) Admins, OR
- *   2) Players whose registration in that match's tournament is status === 'approved'
- *      AND the match has room_released === true.
- * Never logs or caches plaintext credentials.
+ * Private Match Room ID & Password endpoint.
+ * Strictly gated by `checkRoomViewerAccess`:
+ *   - Must be authenticated.
+ *   - Must NOT be suspended/banned.
+ *   - Must be approved for this tournament (and competing team for bracket matches),
+ *     AND match must be released & past `release_at` — OR authorized rooms staff with 2FA.
+ * Never logs, caches, or exposes credentials to anyone else.
  */
 export async function GET(
   request: NextRequest,
@@ -37,59 +39,47 @@ export async function GET(
   }
 
   const sb = getServiceSupabase();
-  const { data: match } = await sb
+  let { data: match, error: matchErr } = await sb
     .from("matches")
-    .select("id, tournament_id, room_released, room_released_at")
+    .select(
+      "id, tournament_id, room_released, room_released_at, room_release_at, room_revision, room_rules_reminder, team_a_id, team_b_id, tournament:tournaments(game_id)",
+    )
     .eq("id", id)
     .maybeSingle();
 
-  if (!match) {
+  // Fallback before migration 0005 adds room_release_at / room_revision columns
+  if (matchErr && (matchErr.code === "PGRST204" || matchErr.code === "42703")) {
+    const legacy = await sb
+      .from("matches")
+      .select("id, tournament_id, room_released, room_released_at, team_a_id, team_b_id")
+      .eq("id", id)
+      .maybeSingle();
+    match = legacy.data as typeof match;
+    matchErr = legacy.error;
+  }
+
+  if (matchErr || !match) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  if (actor.role !== "admin") {
-    if (!match.room_released) {
-      return NextResponse.json(
-        { error: "Room credentials have not been released yet." },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
-      );
-    }
+  const gameId =
+    (match as unknown as { tournament?: { game_id?: string | null } }).tournament?.game_id ?? null;
 
-    if (!actor.playerId) {
-      return NextResponse.json({ error: "Access denied." }, { status: 403 });
-    }
+  const access = await checkRoomViewerAccess({
+    actor,
+    tournamentId: String(match.tournament_id),
+    gameId,
+    roomReleased: Boolean(match.room_released),
+    releaseAt: (match as { room_release_at?: string | null }).room_release_at ?? null,
+    teamAId: match.team_a_id ? String(match.team_a_id) : null,
+    teamBId: match.team_b_id ? String(match.team_b_id) : null,
+  });
 
-    // Confirm caller belongs to an APPROVED registration in this tournament
-    const { data: regPlayer } = await sb
-      .from("registration_players")
-      .select("registration_id, registration:registrations!inner(status, tournament_id)")
-      .eq("player_id", actor.playerId)
-      .eq("tournament_id", match.tournament_id)
-      .eq("is_active", true)
-      .limit(10);
-
-    const isApproved = (regPlayer ?? []).some((row) => {
-      const reg = (row as unknown as { registration?: { status?: string } }).registration;
-      return reg?.status === "approved";
-    });
-
-    if (!isApproved) {
-      // Check if captain directly
-      const { data: capReg } = await sb
-        .from("registrations")
-        .select("id")
-        .eq("tournament_id", match.tournament_id)
-        .eq("captain_player_id", actor.playerId)
-        .eq("status", "approved")
-        .maybeSingle();
-
-      if (!capReg) {
-        return NextResponse.json(
-          { error: "Only approved participants can view room credentials." },
-          { status: 403, headers: { "Cache-Control": "no-store" } },
-        );
-      }
-    }
+  if (!access.allowed) {
+    return NextResponse.json(
+      { error: access.reason ?? "Access denied." },
+      { status: access.status, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
+    );
   }
 
   const { data: secretRow } = await sb
@@ -106,20 +96,24 @@ export async function GET(
   }
 
   try {
-    const room_id = decryptRoomSecret(secretRow.room_id_encrypted as string);
-    const room_password = decryptRoomSecret(secretRow.room_password_encrypted as string);
+    const room_id = decryptRoomSecret(String(secretRow.room_id_encrypted));
+    const room_password = decryptRoomSecret(String(secretRow.room_password_encrypted));
     return NextResponse.json(
       {
         match_id: match.id,
         room_id,
         room_password,
         released_at: match.room_released_at,
+        revision: Number((match as { room_revision?: number }).room_revision ?? 1),
+        rules_reminder: (match as { room_rules_reminder?: string | null }).room_rules_reminder ?? "",
+        updated_at: secretRow.updated_at,
       },
       {
         status: 200,
         headers: {
-          "Cache-Control": "no-store, private, max-age=0",
+          "Cache-Control": "no-store, no-cache, private, max-age=0",
           Pragma: "no-cache",
+          Vary: "Cookie",
         },
       },
     );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTournamentBySlug } from "@/lib/data";
+import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor } from "@/lib/auth";
 import { isClerkPublicConfigured, isSupabaseConfigured } from "@/lib/env";
 import { getRegistrationEligibility } from "@/lib/scoring";
@@ -16,6 +17,8 @@ export default async function RegisterTournamentPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  await checkPageFeature("registration");
+  await checkPageFeature("tournaments");
   const [{ tournament }, actor] = await Promise.all([
     getTournamentBySlug(slug),
     getSessionActor(),
@@ -40,7 +43,7 @@ export default async function RegisterTournamentPage({
       />
 
       {!eligibility.canRegister ? (
-        <div className="chamfer border border-lac/60 bg-lac/10 p-8 space-y-4">
+        <div className="chamfer border border-danger bg-danger-bg p-8 space-y-4">
           <h2 className="font-display text-2xl text-ivory">Registration Unavailable</h2>
           <p className="text-sm text-ivory-muted">{eligibility.reason}</p>
           <Button asChild variant="outline">

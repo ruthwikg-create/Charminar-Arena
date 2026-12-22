@@ -242,13 +242,13 @@ export const SAMPLE_TOURNAMENTS: Tournament[] = [
   {
     id: "50000000-0000-4000-8000-000000000001",
     slug: "hyderabad-night-crown-bgmi-s1",
-    title: "Hyderabad Night Crown — BGMI S1",
+    title: "Hyderabad Night Crown — BGMI",
     game_id: SAMPLE_GAMES[0]!.id,
     mode: "squad",
     status: "registration_open",
     format: "battle_royale",
     description:
-      "Signature 4-map Erangel, Miramar, and Sanhok showcase for Hyderabad squads. Sample data displayed until Supabase is connected.",
+      "Signature 4-map Erangel, Miramar, and Sanhok showcase for Hyderabad squads with free entry.",
     rules_md:
       "- Emulators and unauthorized scripts are strictly prohibited.\n- Check-in opens 30 minutes prior to first drop (IST).\n- Captains must field only their registered lineup.\n- Room ID & Password unlock privately inside My Matches after admin approval.",
     eligibility_md:
@@ -328,7 +328,7 @@ export const SAMPLE_TOURNAMENTS: Tournament[] = [
     mode: "duo",
     status: "registration_open",
     format: "battle_royale",
-    description: "Fast-paced Bermuda and Purgatory duo circuit. Sample tournament data.",
+    description: "Fast-paced Bermuda and Purgatory duo clash. Sample tournament data.",
     rules_md:
       "- No exploits or stream sniping.\n- Tie-breakers follow total points, Booyahs, kills, placement points.",
     eligibility_md: "- Duos of 2 verified players.\n- Free entry (₹0).",
@@ -597,11 +597,11 @@ export const SAMPLE_NEWS: NewsArticle[] = [
   {
     id: "80000000-0000-4000-8000-000000000001",
     slug: "season-1-hyderabad-circuit-announced",
-    title: "Season 1 Hyderabad Circuit Announced [Sample]",
+    title: "Deccan Vanguard Open Announced [Sample]",
     excerpt:
       "Four minarets, four titles, zero entry fee. Registration opens for Hyderabad squads this week.",
     body_md:
-      "Charminar Arena opens its inaugural community season across BGMI, Call of Duty: Mobile, Free Fire MAX, and Farlight 84.\n\nAll tournaments carry free entry (₹0) during Season 1. Approved captains unlock encrypted Room IDs and Passwords strictly inside My Matches after release.",
+      "Charminar Arena opens its flagship community split across BGMI, Call of Duty: Mobile, Free Fire MAX, and Farlight 84.\n\nAll tournaments carry free entry (₹0) across current open events. Approved captains unlock encrypted Room IDs and Passwords strictly inside My Matches after release.",
     cover_url: "/gallery/arch-night.svg",
     category: "Announcement",
     published: true,
@@ -626,12 +626,12 @@ export const SAMPLE_NEWS: NewsArticle[] = [
   },
   {
     id: "80000000-0000-4000-8000-000000000003",
-    slug: "lite-mode-low-end-android-update",
-    title: "Smooth 60fps Lite Mode for Phones [Sample]",
+    slug: "fast-mobile-arena-performance-update",
+    title: "Faster Mobile Experience for Tournaments",
     excerpt:
-      "Toggle off the 3D arena anytime while keeping live scores, brackets, and room IDs instant.",
+      "Optimized artwork, instant brackets, and clean layouts keep scores and room IDs smooth on every phone.",
     body_md:
-      "Charminar Arena detects GPU capability automatically using detect-gpu and lets any player switch into Lite mode with one tap from the header.",
+      "Charminar Arena now ships lightweight cel-shaded character artwork and responsive 16:9 / 4:5 banners so brackets, standings, and My Matches stay fast on mobile connections across Hyderabad.",
     cover_url: "/gallery/teal-drop.svg",
     category: "Platform",
     published: true,
@@ -645,7 +645,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
   {
     id: "90000000-0000-4000-8000-000000000001",
     album_slug: "season-1-launch",
-    album_title: "Season 1 Launch [Sample]",
+    album_title: "Deccan Vanguard Launch [Sample]",
     tournament_id: SAMPLE_TOURNAMENTS[0]!.id,
     title: "Night Crown Stage Concept",
     caption: "Stylised Charminar arena arch lighting study [Sample].",
@@ -658,7 +658,7 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
   {
     id: "90000000-0000-4000-8000-000000000002",
     album_slug: "season-1-launch",
-    album_title: "Season 1 Launch [Sample]",
+    album_title: "Deccan Vanguard Launch [Sample]",
     tournament_id: SAMPLE_TOURNAMENTS[1]!.id,
     title: "Crimson Minaret Beacon",
     caption: "COD:M elimination stage banner [Sample].",
@@ -671,20 +671,20 @@ export const SAMPLE_GALLERY: GalleryItem[] = [
   {
     id: "90000000-0000-4000-8000-000000000003",
     album_slug: "season-1-launch",
-    album_title: "Season 1 Launch [Sample]",
+    album_title: "Deccan Vanguard Launch [Sample]",
     tournament_id: SAMPLE_TOURNAMENTS[2]!.id,
     title: "Teal Drop Zone Poster",
     caption: "Free Fire MAX duo lobby key visual [Sample].",
     image_url: "/gallery/teal-drop.svg",
     thumb_url: "/gallery/teal-drop.svg",
-    alt_text: "Teal diagonal arch motif representing Free Fire MAX circuit",
+    alt_text: "Teal diagonal arch motif representing Free Fire MAX showcase",
     sort_order: 3,
     is_sample: true,
   },
   {
     id: "90000000-0000-4000-8000-000000000004",
     album_slug: "season-1-launch",
-    album_title: "Season 1 Launch [Sample]",
+    album_title: "Deccan Vanguard Launch [Sample]",
     tournament_id: SAMPLE_TOURNAMENTS[3]!.id,
     title: "Skyfall Vector Emblem",
     caption: "Farlight 84 solo blitz graphic [Sample].",
@@ -701,7 +701,7 @@ export const SAMPLE_PAGE_CONTENT: Record<string, PageContent> = {
     id: "a0000000-0000-4000-8000-000000000001",
     page_key: "home",
     title: "CHARMINAR ARENA",
-    subtitle: "HYDERABAD'S NIGHT CIRCUIT",
+    subtitle: "HYDERABAD'S ESPORTS ARENA",
     body: {
       tagline: "Four minarets. Four titles. Zero entry fee.",
       cta_primary: "Register Squad",

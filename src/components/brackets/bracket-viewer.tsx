@@ -61,8 +61,8 @@ export function BracketViewer({ matches }: { matches: Match[] }) {
                         </div>
 
                         <div
-                          className={`flex items-center justify-between border-b border-white/10 px-3.5 py-2.5 text-sm ${
-                            aWon ? "bg-teal/15 border-l-2 border-l-teal" : ""
+                          className={`flex items-center justify-between border-b border-line px-3.5 py-2.5 text-sm ${
+                            aWon ? "bg-success-bg border-l-2 border-l-teal" : ""
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -88,7 +88,7 @@ export function BracketViewer({ matches }: { matches: Match[] }) {
 
                         <div
                           className={`flex items-center justify-between px-3.5 py-2.5 text-sm ${
-                            bWon ? "bg-teal/15 border-l-2 border-l-teal" : ""
+                            bWon ? "bg-success-bg border-l-2 border-l-teal" : ""
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -112,7 +112,7 @@ export function BracketViewer({ matches }: { matches: Match[] }) {
                           </span>
                         </div>
 
-                        <div className="border-t border-white/5 bg-white/[0.02] px-3 py-1.5 text-[10px] text-ivory-muted">
+                        <div className="border-t border-line bg-[#f8f8f8] px-3 py-1.5 text-[10px] text-ivory-muted">
                           {formatIST(m.starts_at)}
                         </div>
                       </div>

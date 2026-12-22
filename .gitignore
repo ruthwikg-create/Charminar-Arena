@@ -54,3 +54,6 @@ backups/
 gitleaks-report*.json
 semgrep-report*.json
 zap-report*
+
+# Locally installed third-party UI/UX skill (not part of the app)
+.skills/

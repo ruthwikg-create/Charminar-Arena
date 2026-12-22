@@ -1,148 +1,657 @@
 @import "tailwindcss";
 
-@theme inline {
-  --color-night: #0d0b14;
-  --color-night-elevated: #12101a;
-  --color-night-panel: #171422;
-  --color-ivory: #e9dfc8;
-  --color-ivory-muted: #9f98a6;
-  --color-lac: #d7263d;
-  --color-lac-bright: #ef3b52;
-  --color-teal: #12a594;
-  --color-teal-bright: #20c4b1;
-  --color-brass: #c59b45;
-  --color-brass-soft: #9e7d38;
+/* Enable class-based `.dark` variant across Tailwind v4 utilities */
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --font-display: var(--font-condensed), "Barlow Condensed", var(--font-dela-gothic), sans-serif;
-  --font-poster: var(--font-dela-gothic), "Dela Gothic One", system-ui, sans-serif;
-  --font-sans: var(--font-barlow), "Barlow", system-ui, sans-serif;
-}
+/* ============================================================================
+   CHARMINAR ARENA — Dual-Mode Semantic Design Tokens (Light & Dark)
+   Zero hard-coded component colors; every pair verified >= 4.5:1 WCAG AA.
+   ============================================================================ */
 
 :root {
+  color-scheme: light;
+
+  /* Core surfaces (Light mode) */
+  --surface: #f4f5f7;
+  --surface-elevated: #eaedf1;
+  --surface-card: #ffffff;
+  --surface-sunken: #e2e6ec;
+  --surface-header: #ffffff;
+  --surface-stage: #07090d;
+  --surface-stage-card: #10141b;
+  --surface-banner: #0c0f14;
+  --surface-ad: #050608;
+
+  /* Typography hierarchy */
+  --fg: #0e1116;
+  --fg-secondary: #2d3542;
+  --fg-muted: #505a68;
+  --fg-on-stage: #f5f6f8;
+  --fg-on-stage-muted: #b6c0ce;
+  --fg-on-banner: #f5f6f8;
+  --fg-on-ad: #f5f6f8;
+
+  /* Borders */
+  --line: #d4d9e1;
+  --line-strong: #647080;
+  --line-stage: #222935;
+
+  /* Brand — Molten Gold */
+  --brand: #f2b035;
+  --brand-hover: #fbbf24;
+  --brand-strong: #8f5700;
+  --brand-ink: #0a0c10;
+  --brand-tint: #fef5e2;
+
+  /* Accent — Crimson Red & Ice Cyan */
+  --crimson: #c81b21;
+  --crimson-hover: #e02026;
+  --crimson-text: #b3171d;
+  --crimson-ink: #ffffff;
+  --crimson-bg: #fdecec;
+  --cyan: #0369a1;
+  --cyan-text: #0369a1;
+  --cyan-ink: #ffffff;
+  --cyan-bg: #e6f4fa;
+
+  /* Semantic status */
+  --success: #166534;
+  --success-bg: #eaf6ee;
+  --danger: #b91c1c;
+  --danger-bg: #fdecec;
+  --warning: #8f5700;
+  --warning-bg: #fef5e2;
+  --on-solid: #ffffff;
+
+  /* Adaptive SVG logo tokens */
+  --logo-ink: #0e1116;
+  --logo-accent: #b86e08;
+  --logo-accent-bright: #f2b035;
+  --logo-plate: #ffffff;
+
+  /* Figma Home (1920px) measured design tokens */
+  --figma-red: #c81b21;
+  --figma-red-hover: #e02026;
+  --figma-gold: #f5b632;
+  --figma-cyan: #22c7e8;
+  --figma-bg: #f4f5f7;
+  --figma-surface: #ffffff;
+  --figma-border: #d4d9e1;
+  --figma-header-h: 68px;
+  --figma-radius: 2px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(10, 12, 16, 0.08);
+  --shadow-md: 0 8px 22px rgba(10, 12, 16, 0.12);
+  --shadow-lg: 0 16px 36px rgba(10, 12, 16, 0.18);
+}
+
+.dark {
   color-scheme: dark;
-  --night: #0d0b14;
-  --ivory: #e9dfc8;
-  --lac: #d7263d;
-  --teal: #12a594;
-  --brass: #c59b45;
-  --rule: rgba(233, 223, 200, 0.12);
+
+  /* Core surfaces (Obsidian Black — exact Figma code.zip match) */
+  --surface: #07070a;
+  --surface-elevated: #101015;
+  --surface-card: #0c0c10;
+  --surface-sunken: #050507;
+  --surface-header: #07070a;
+  --surface-stage: #07070a;
+  --surface-stage-card: #0c0c10;
+  --surface-banner: #0c0c10;
+  --surface-ad: #050507;
+
+  /* Typography hierarchy */
+  --fg: #f4f4f5;
+  --fg-secondary: #d4d4d8;
+  --fg-muted: #9ca3af;
+  --fg-on-stage: #f4f4f5;
+  --fg-on-stage-muted: #a1a1aa;
+  --fg-on-banner: #f4f4f5;
+  --fg-on-ad: #f4f4f5;
+
+  /* Borders */
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.3);
+  --line-stage: rgba(255, 255, 255, 0.1);
+
+  /* Brand — Molten Gold (amber-400) */
+  --brand: #fbbf24;
+  --brand-hover: #fcd34d;
+  --brand-strong: #fbbf24;
+  --brand-ink: #07070a;
+  --brand-tint: #1f190c;
+
+  /* Accent — Exact Figma Crimson (#d4121a) & Sky Blue */
+  --crimson: #d4121a;
+  --crimson-hover: #ef4444;
+  --crimson-text: #ff6b6e;
+  --crimson-ink: #ffffff;
+  --crimson-bg: #2a1114;
+  --cyan: #38bdf8;
+  --cyan-text: #56daf4;
+  --cyan-ink: #06131a;
+  --cyan-bg: #0b242c;
+
+  /* Semantic status */
+  --success: #4ade80;
+  --success-bg: #11261a;
+  --danger: #f87171;
+  --danger-bg: #2a1414;
+  --warning: #f5c156;
+  --warning-bg: #1f190c;
+  --on-solid: #0a0c10;
+
+  /* Adaptive SVG logo tokens */
+  --logo-ink: #f5f6f8;
+  --logo-accent: #f2b035;
+  --logo-accent-bright: #fbbf24;
+  --logo-plate: #0e1218;
+
+  /* Figma Home (1920px) exact tokens — Dark mode default */
+  --figma-red: #d4121a;
+  --figma-red-hover: #ef4444;
+  --figma-gold: #fbbf24;
+  --figma-cyan: #38bdf8;
+  --figma-bg: #07070a;
+  --figma-surface: #0c0c10;
+  --figma-border: rgba(255, 255, 255, 0.1);
+  --figma-header-h: 76px;
+  --figma-radius: 2px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.72);
+}
+
+@theme inline {
+  /* Semantic tokens (preferred for all new code) */
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-card: var(--surface-card);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-header: var(--surface-header);
+  --color-surface-stage: var(--surface-stage);
+  --color-surface-stage-card: var(--surface-stage-card);
+  --color-surface-banner: var(--surface-banner);
+  --color-surface-ad: var(--surface-ad);
+
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-on-stage: var(--fg-on-stage);
+  --color-fg-on-stage-muted: var(--fg-on-stage-muted);
+  --color-fg-on-banner: var(--fg-on-banner);
+  --color-fg-on-ad: var(--fg-on-ad);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-stage: var(--line-stage);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-on-solid: var(--on-solid);
+
+  --color-crimson: var(--crimson);
+  --color-crimson-hover: var(--crimson-hover);
+  --color-crimson-text: var(--crimson-text);
+  --color-crimson-ink: var(--crimson-ink);
+  --color-crimson-bg: var(--crimson-bg);
+  --color-cyan: var(--cyan);
+  --color-cyan-text: var(--cyan-text);
+  --color-cyan-ink: var(--cyan-ink);
+  --color-cyan-bg: var(--cyan-bg);
+
+  /* Legacy alias mappings so EVERY existing page adapts cleanly to light/dark mode */
+  --color-night: var(--surface);
+  --color-night-elevated: var(--surface-elevated);
+  --color-night-panel: var(--surface-sunken);
+  --color-ivory: var(--fg);
+  --color-ivory-muted: var(--fg-muted);
+  --color-lac: var(--brand-strong);
+  --color-lac-bright: var(--brand);
+  --color-teal: var(--success);
+  --color-teal-bright: var(--success);
+  --color-brass: var(--fg);
+  --color-brass-soft: var(--fg-muted);
+
+  --color-background: var(--surface);
+  --color-foreground: var(--fg);
+  --color-card: var(--surface-card);
+  --color-card-foreground: var(--fg);
+  --color-muted: var(--surface-elevated);
+  --color-muted-foreground: var(--fg-muted);
+  --color-border: var(--line);
+  --color-ring: var(--brand);
+  --color-primary: var(--brand);
+  --color-on-primary: var(--brand-ink);
+  --color-secondary: var(--surface-stage);
+  --color-on-secondary: var(--fg-on-stage);
+  --color-destructive: var(--danger);
+  --color-on-destructive: var(--on-solid);
+
+  /* Typography — Exact Figma Oswald + Barlow */
+  --font-display: var(--font-oswald), "Oswald", system-ui, sans-serif;
+  --font-condensed: var(--font-oswald), "Oswald", system-ui, sans-serif;
+  --font-sans: var(--font-barlow), "Barlow", system-ui, sans-serif;
+  --font-body: var(--font-barlow), "Barlow", system-ui, sans-serif;
 }
 
 html {
-  background-color: var(--night);
-  color: var(--ivory);
+  background-color: var(--surface);
+  color: var(--fg);
   scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background-color: var(--night);
-  color: var(--ivory);
+  background-color: var(--surface);
+  color: var(--fg);
   font-family: var(--font-barlow), "Barlow", system-ui, sans-serif;
   overflow-x: hidden;
   min-height: 100vh;
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out;
 }
 
 h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-condensed), "Barlow Condensed", var(--font-dela-gothic), sans-serif;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
+  font-family: var(--font-oswald), "Oswald", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.015em;
 }
 
-/* Signature bottom-right diagonal Esports cut (like Vatic reference CTA buttons) */
-.chamfer {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+.arena-container {
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+@media (min-width: 640px) {
+  .arena-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .arena-container {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+}
+@media (min-width: 1536px) {
+  .arena-container {
+    max-width: 1680px;
+  }
 }
 
-.chamfer-sm {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
-}
-
+.chamfer,
+.chamfer-sm,
 .chamfer-tl-br {
-  clip-path: polygon(
-    10px 0,
-    100% 0,
-    100% calc(100% - 10px),
-    calc(100% - 10px) 100%,
-    0 100%,
-    0 10px
-  );
-}
-
-/* Stylized Charminar pointed arch top clip */
-.charminar-arch {
-  border-top-left-radius: 50% 18%;
-  border-top-right-radius: 50% 18%;
+  border-radius: 4px;
 }
 
 .brass-hairline {
-  border-color: rgba(233, 223, 200, 0.12);
+  border-color: var(--line);
 }
 
 .brass-rule {
-  border-color: rgba(197, 155, 69, 0.28);
+  border-color: var(--fg);
 }
 
-.editorial-grid-lines {
+/* Signature Deccan dark stage backdrop (always crisp dark surface for media/spotlight bands) */
+.deccan-stage-dark {
+  background-color: var(--surface-stage);
   background-image:
-    linear-gradient(to right, rgba(233, 223, 200, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(233, 223, 200, 0.03) 1px, transparent 1px);
-  background-size: 25% 120px;
+    radial-gradient(ellipse 58% 68% at 72% 40%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 65%),
+    radial-gradient(ellipse 40% 45% at 15% 80%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 72px 72px, 72px 72px;
 }
 
-.surface-glass {
-  background: rgba(13, 11, 20, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+/* Subtle dot surface adapted to active theme */
+.sandstone-dots {
+  background-color: var(--surface-elevated);
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 8%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
-/* Subtle diagonal hatch accent */
-.hero-vignette {
-  background:
-    radial-gradient(ellipse 65% 60% at 72% 48%, rgba(215, 38, 61, 0.12), transparent 65%),
-    radial-gradient(ellipse 50% 50% at 88% 30%, rgba(18, 165, 148, 0.12), transparent 60%),
-    linear-gradient(90deg, rgba(13, 11, 20, 0.96) 0%, rgba(13, 11, 20, 0.72) 48%, rgba(13, 11, 20, 0.45) 100%);
+/* Subtle concentric ring texture for dark deck cards */
+.arena-card-rings {
+  background-color: var(--surface-stage-card);
+  background-image: repeating-radial-gradient(
+    circle at 86% 18%,
+    color-mix(in srgb, var(--brand) 10%, transparent) 0px,
+    color-mix(in srgb, var(--brand) 10%, transparent) 1px,
+    transparent 1px,
+    transparent 18px
+  );
 }
 
-/* Mask edges so anime squad illustration dissolves seamlessly into #0D0B14 */
-.hero-art-mask {
-  mask-image:
-    linear-gradient(to right, transparent 0%, black 18%, black 92%, transparent 100%),
-    linear-gradient(to bottom, black 72%, transparent 100%);
-  mask-composite: intersect;
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, black 18%, black 92%, transparent 100%),
-    linear-gradient(to bottom, black 74%, transparent 100%);
-  -webkit-mask-composite: source-in;
+/* Diagonal hatch texture for page title banners (original Charminar motif) */
+.arena-banner-pattern {
+  background-color: var(--surface-banner);
+  background-image: repeating-linear-gradient(
+    -32deg,
+    color-mix(in srgb, var(--fg-on-banner) 6%, transparent) 0px,
+    color-mix(in srgb, var(--fg-on-banner) 6%, transparent) 2px,
+    transparent 2px,
+    transparent 16px
+  );
 }
+
+/* Smooth GPU-only ticker & marquee animations */
+@keyframes arena-ticker-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.arena-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: arena-ticker-scroll 34s linear infinite;
+}
+
+.arena-ticker-wrap:hover .arena-ticker-track,
+.arena-ticker-wrap:focus-within .arena-ticker-track,
+.arena-ticker-paused .arena-ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes arena-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.arena-slide-progress {
+  transform-origin: left center;
+  animation: arena-progress-fill 6.5s linear forwards;
+}
+
+.arena-hero-paused .arena-slide-progress {
+  animation-play-state: paused;
+}
+
+/* Kinetic text-hero background animations (GPU-composited transform & opacity only) */
+@keyframes arena-orb-drift-a {
+  0%, 100% { transform: translate3d(-4%, -2%, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(6%, 5%, 0) scale(1.12); opacity: 0.85; }
+}
+
+@keyframes arena-orb-drift-b {
+  0%, 100% { transform: translate3d(5%, 4%, 0) scale(1.06); opacity: 0.4; }
+  50% { transform: translate3d(-6%, -5%, 0) scale(0.95); opacity: 0.72; }
+}
+
+@keyframes arena-beam-sweep {
+  0% { transform: translate3d(-120%, 0, 0) skewX(-24deg); opacity: 0; }
+  20% { opacity: 0.28; }
+  80% { opacity: 0.22; }
+  100% { transform: translate3d(240%, 0, 0) skewX(-24deg); opacity: 0; }
+}
+
+@keyframes arena-arch-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.22; }
+  50% { transform: scale(1.035); opacity: 0.36; }
+}
+
+@keyframes arena-grid-scroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, 64px, 0); }
+}
+
+@keyframes arena-ember-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(45deg); opacity: 0.3; }
+  50% { transform: translate3d(0, -18px, 0) rotate(45deg); opacity: 0.85; }
+}
+
+.hero-orb-a { animation: arena-orb-drift-a 12s ease-in-out infinite; }
+.hero-orb-b { animation: arena-orb-drift-b 15s ease-in-out infinite; }
+.hero-beam-1 { animation: arena-beam-sweep 7.5s ease-in-out infinite; }
+.hero-beam-2 { animation: arena-beam-sweep 10.5s ease-in-out 2.5s infinite; }
+.hero-arch-breathe { animation: arena-arch-breathe 8s ease-in-out infinite; transform-origin: center; }
+.hero-grid-move { animation: arena-grid-scroll 14s linear infinite; }
+.hero-ember { animation: arena-ember-float 5.5s ease-in-out infinite; }
 
 /* Accessible focus outline */
 :focus-visible {
-  outline: 2px solid #c59b45;
+  outline: 2px solid var(--crimson);
   outline-offset: 2px;
 }
 
-/* Minimal scrollbar */
+/* Theme-aware scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0d0b14;
+  background: var(--surface-elevated);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(197, 155, 69, 0.4);
+  background: var(--line-strong);
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #d7263d;
+  background: var(--crimson);
+}
+
+/* ============================================================================
+   Design System Component Utilities (Token-driven Light & Dark)
+   ============================================================================ */
+
+@layer components {
+  .panel-ds {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background-color: var(--surface-card);
+    color: var(--fg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card-ds {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background-color: var(--surface-elevated);
+    color: var(--fg);
+    transition:
+      border-color 180ms ease-out,
+      background-color 180ms ease-out,
+      box-shadow 180ms ease-out,
+      transform 180ms ease-out;
+  }
+  .card-ds:hover {
+    border-color: var(--crimson);
+    box-shadow: var(--shadow-md);
+  }
+
+  .btn-ds-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 3px;
+    background-color: var(--crimson);
+    color: var(--crimson-ink);
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out,
+      transform 120ms ease-out;
+    border: 1px solid var(--crimson);
+    cursor: pointer;
+    user-select: none;
+    padding: 0.625rem 1.375rem;
+  }
+  .btn-ds-primary:hover {
+    background-color: var(--crimson-hover);
+    border-color: var(--crimson-hover);
+    color: var(--crimson-ink);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--crimson) 38%, transparent);
+  }
+  .btn-ds-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-ds-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 3px;
+    background-color: var(--surface-card);
+    color: var(--fg);
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition:
+      border-color 150ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      transform 120ms ease-out;
+    border: 1px solid var(--line-strong);
+    cursor: pointer;
+    user-select: none;
+    padding: 0.625rem 1.375rem;
+  }
+  .btn-ds-secondary:hover {
+    background-color: var(--surface-elevated);
+    border-color: var(--crimson);
+    color: var(--fg);
+  }
+
+  .input-ds {
+    display: block;
+    width: 100%;
+    border-radius: 3px;
+    border: 1px solid var(--line);
+    background-color: var(--surface-card);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--fg);
+    transition:
+      border-color 160ms ease-out,
+      box-shadow 160ms ease-out;
+  }
+  .input-ds::placeholder {
+    color: var(--fg-muted);
+  }
+  .input-ds:focus {
+    border-color: var(--crimson);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--crimson) 26%, transparent);
+  }
+}
+
+/* Sticky identity columns for wide standings/results tables on mobile */
+.sticky-col-rank {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: inherit;
+}
+.sticky-col-team {
+  position: sticky;
+  left: 3.75rem;
+  z-index: 1;
+  background-color: inherit;
+  box-shadow: 1px 0 0 var(--line);
+}
+thead .sticky-col-rank,
+thead .sticky-col-team {
+  z-index: 2;
+  background-color: var(--surface-stage);
+  color: var(--fg-on-stage);
+  box-shadow: 1px 0 0 var(--line-stage);
+}
+
+.table-head-brand {
+  background-color: var(--surface-stage);
+  color: var(--fg-on-stage);
+  border-bottom: 2px solid var(--crimson);
+}
+.table-head-brand th {
+  border-right: 1px solid color-mix(in srgb, var(--fg-on-stage) 10%, transparent);
+}
+.table-head-brand th:last-child {
+  border-right: none;
+}
+
+.heading-ds {
+  font-family: var(--font-condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+  color: var(--fg);
+}
+.eyebrow-ds {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--crimson-text);
+}
+
+/* Sharp esports roadmap diamond nodes (Figma prototype motif) */
+.roadmap-diamond {
+  transform: rotate(45deg);
+  border-radius: 4px;
+}
+.roadmap-diamond-inner {
+  transform: rotate(-45deg);
 }
 
 /* Reduced-motion compliance */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .arena-ticker-track,
+  .arena-slide-progress,
+  .hero-orb-a,
+  .hero-orb-b,
+  .hero-beam-1,
+  .hero-beam-2,
+  .hero-arch-breathe,
+  .hero-grid-move,
+  .hero-ember {
+    animation: none !important;
   }
   *,
   *::before,

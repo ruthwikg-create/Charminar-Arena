@@ -63,7 +63,7 @@ export const useArenaStore = create<ArenaState>()(
       show3DArena: false,
       hasAutoDetectedGpu: false,
       musicMuted: true,
-      sfxMuted: false,
+      sfxMuted: true,
       audioUnlocked: false,
       sceneReady: false,
       sceneProgress: 0,

@@ -12,22 +12,21 @@ export function ArchFrame({
 }) {
   const borderClass =
     accent === "lac"
-      ? "border-lac/55"
+      ? "border-t-crimson"
       : accent === "teal"
-        ? "border-teal/55"
+        ? "border-t-success"
         : accent === "ivory"
-          ? "border-ivory/40"
-          : "border-brass/45";
+          ? "border-t-fg"
+          : "border-t-brand";
 
   return (
     <div
       className={cn(
-        "relative charminar-arch border bg-night-elevated/90 p-5 sm:p-6 transition-colors",
+        "relative rounded-[4px] border border-line border-t-[3px] bg-surface-card p-5 sm:p-6 text-fg shadow-[var(--shadow-sm)]",
         borderClass,
         className,
       )}
     >
-      <div className="pointer-events-none absolute top-2 left-1/2 h-1.5 w-10 -translate-x-1/2 bg-brass/50" />
       {children}
     </div>
   );
@@ -39,24 +38,32 @@ export function SectionHeading({
   description,
   action,
   className,
+  as = "h2",
 }: {
   eyebrow: string;
   title: string;
   description?: string;
   action?: ReactNode;
   className?: string;
+  as?: "h1" | "h2";
 }) {
+  const Heading = as;
   return (
-    <div className={cn("flex flex-col gap-4 md:flex-row md:items-end md:justify-between", className)}>
-      <div className="space-y-2 max-w-2xl">
-        <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.26em] text-brass">
-          <span className="inline-block h-[1px] w-7 bg-brass" />
+    <div
+      className={cn(
+        "flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-line pb-4",
+        className,
+      )}
+    >
+      <div className="space-y-1.5 max-w-2xl">
+        <div className="eyebrow-ds">
+          <span className="inline-block h-[2px] w-5 bg-crimson" />
           <span>{eyebrow}</span>
         </div>
-        <h2 className="font-display text-2xl sm:text-3xl md:text-4xl text-ivory tracking-tight">
+        <Heading className="font-condensed font-extrabold text-2xl sm:text-3xl md:text-4xl text-fg tracking-tight uppercase">
           {title}
-        </h2>
-        {description ? <p className="text-sm sm:text-base text-ivory-muted">{description}</p> : null}
+        </Heading>
+        {description ? <p className="text-sm sm:text-base text-fg-muted">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -72,24 +79,26 @@ export function StatusBadge({
 }) {
   const normalized = status.toLowerCase();
   const styles =
-    normalized === "registration_open" || normalized === "approved" || normalized === "completed"
-      ? "border-teal/60 bg-teal/15 text-teal-bright"
-      : normalized === "live"
-        ? "border-lac/70 bg-lac/20 text-[#ff8796]"
+    normalized === "live"
+      ? "bg-crimson text-crimson-ink border-crimson"
+      : normalized === "registration_open" || normalized === "approved" || normalized === "upcoming"
+        ? "bg-brand text-brand-ink border-brand"
         : normalized === "pending" || normalized === "waitlisted"
-          ? "border-brass/70 bg-brass/15 text-[#efd08a]"
-          : "border-ivory/25 bg-white/5 text-ivory-muted";
+          ? "bg-warning-bg text-warning border-brand"
+          : normalized === "completed"
+            ? "bg-success text-on-solid border-success"
+            : "bg-surface-sunken text-fg-secondary border-line";
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em]",
+        "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-[10px] font-condensed font-extrabold uppercase tracking-[0.12em]",
         styles,
         className,
       )}
     >
       {normalized === "live" ? (
-        <span className="h-1.5 w-1.5 rounded-full bg-lac animate-pulse" />
+        <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
       ) : null}
       {status.replaceAll("_", " ")}
     </span>

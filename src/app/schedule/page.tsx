@@ -1,70 +1,87 @@
-import Link from "next/link";
 import { getMatches } from "@/lib/data";
-import { formatIST } from "@/lib/utils";
-import { SectionHeading, StatusBadge } from "@/components/ui/arch-frame";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { checkPageFeature } from "@/lib/feature-guard";
+import {
+  getLatestMatchResultsData,
+  getMediaVideos,
+  getPublicParticipantsByTournament,
+} from "@/lib/portal-data";
+import { PageBanner } from "@/components/ui/page-banner";
+import { ScheduleClient } from "@/components/schedule/schedule-client";
 
 export const metadata = { title: "Schedule" };
 export const dynamic = "force-dynamic";
 
 export default async function SchedulePage() {
-  const { data: matches, meta } = await getMatches();
-  const live = matches.filter((m) => m.status === "live");
-  const upcoming = matches.filter((m) => m.status === "scheduled");
-  const finished = matches.filter((m) => m.status === "completed");
+  const { features } = await checkPageFeature("schedule");
+  const [matchesRes, resultsData, participantsMap, videosRes] = await Promise.all([
+    getMatches(),
+    getLatestMatchResultsData(),
+    getPublicParticipantsByTournament(),
+    features.media ? getMediaVideos() : Promise.resolve({ data: [], needsMigration: false }),
+  ]);
 
-  const renderGroup = (title: string, items: typeof matches, emptyText: string) => (
-    <section className="space-y-4">
-      <h2 className="font-display text-xl text-ivory">{title}</h2>
-      {items.length === 0 ? (
-        <p className="border brass-hairline bg-night-elevated/70 p-6 text-sm text-ivory-muted">
-          {emptyText}
-        </p>
-      ) : (
-        <div className="divide-y divide-white/10 border brass-hairline bg-night-elevated/90">
-          {items.map((m) => (
-            <div
-              key={m.id}
-              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-brass">
-                  <span className="uppercase tracking-wider">{m.stage}</span>
-                  {m.map_name ? <span>· {m.map_name}</span> : null}
-                  <span>· {m.mode.toUpperCase()}</span>
-                </div>
-                <div className="font-semibold text-ivory">{m.title}</div>
-                {m.tournament ? (
-                  <Link
-                    href={`/tournaments/${m.tournament.slug}`}
-                    className="text-xs text-teal-bright hover:underline"
-                  >
-                    {m.tournament.title}
-                  </Link>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs text-ivory-muted">{formatIST(m.starts_at)}</span>
-                <StatusBadge status={m.status} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
+  const scoresByMatch: Record<
+    string,
+    Array<{
+      id: string;
+      tournament_id: string;
+      match_id: string;
+      placement: number;
+      kills: number;
+      placement_points: number;
+      total_points: number;
+      team?: { id: string; name: string; tag: string } | null;
+    }>
+  > = {};
+
+  for (const raw of resultsData.scores as Array<Record<string, unknown>>) {
+    const mid = String(raw.match_id ?? "");
+    if (!mid) continue;
+    const arr = scoresByMatch[mid] ?? [];
+    arr.push({
+      id: String(raw.id),
+      tournament_id: String(raw.tournament_id),
+      match_id: mid,
+      placement: Number(raw.placement),
+      kills: Number(raw.kills),
+      placement_points: Number(raw.placement_points),
+      total_points: Number(raw.total_points),
+      team: (raw.team as { id: string; name: string; tag: string } | null) ?? null,
+    });
+    scoresByMatch[mid] = arr;
+  }
+  for (const list of Object.values(scoresByMatch)) {
+    list.sort((a, b) => b.total_points - a.total_points || a.placement - b.placement);
+  }
+
+  const participantsObj: Record<string, Array<{ id: string; team_name: string; status: string }>> =
+    {};
+  for (const [tid, list] of participantsMap.entries()) {
+    participantsObj[tid] = list;
+  }
+
+  const vodByTournament: Record<string, string> = {};
+  for (const v of videosRes.data) {
+    if (v.tournament_id && !vodByTournament[v.tournament_id]) {
+      vodByTournament[v.tournament_id] = v.youtube_video_id;
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6">
-      <SectionHeading
+    <div className="w-full">
+      <PageBanner
         eyebrow="India Standard Time (IST)"
         title="Match Schedule"
-        description="Live, upcoming, and completed matches across all Hyderabad circuits."
+        description="Filter by status, month, or keyword. Inspect match scoreboards, registered squads, and linked YouTube VODs."
       />
-      <SampleBanner show={meta.isSampleMode} />
-      {renderGroup("Live Now", live, "No live lobbies right now.")}
-      {renderGroup("Upcoming", upcoming, "No upcoming matches scheduled yet.")}
-      {renderGroup("Completed", finished, "No completed matches logged yet.")}
+      <div className="arena-container py-10">
+      <ScheduleClient
+        matches={matchesRes.data}
+        scoresByMatch={scoresByMatch}
+        participantsByTournament={participantsObj}
+        vodByTournament={vodByTournament}
+      />
+      </div>
     </div>
   );
 }

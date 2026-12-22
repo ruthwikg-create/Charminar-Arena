@@ -44,11 +44,52 @@ Every installed package's licence was checked from its `node_modules/<pkg>/packa
 | `@playwright/test` | 1.66.1 | Apache-2.0 | End-to-end browser tests |
 
 ## Fonts
-- **Barlow Condensed** — Google Fonts (SIL Open Font License 1.1) — ultra-bold editorial esports display headlines
-- **Dela Gothic One** — Google Fonts (SIL Open Font License 1.1)
-- **Barlow** — Google Fonts (SIL Open Font License 1.1)
+- **Oxanium** — Google Fonts (SIL Open Font License 1.1) — geometric esports display headlines & buttons
+- **Plus Jakarta Sans** — Google Fonts (SIL Open Font License 1.1) — body copy & tabular interface data
 
-## Visual & 3D Assets
+## Original Character & Key Art Assets
+All character illustrations below are 100% original cel-shaded anime key art created specifically for Charminar Arena — zero publisher characters, skins, trademarks, or logos, cleared for commercial platform use under the Charminar Arena repository terms (and replaceable anytime in Admin → Banners / Games):
+
+| File | Role | Dimensions | Origin & Licence |
+| --- | --- | --- | --- |
+| `public/art/char-bgmi.jpg` / `public/art/char-bgmi.webp` | Original BGMI tactical strategist character (hero slide & game card) | 1344×756 (16:9) | Original AI-generated cel-shaded illustration authored for Charminar Arena (commercial-use safe; no third-party IP/characters/logos) |
+| `public/art/char-codm.jpg` / `public/art/char-codm.webp` | Original COD:M close-quarters esports operator character (hero slide & game card) | 1344×756 (16:9) | Original AI-generated cel-shaded illustration authored for Charminar Arena (commercial-use safe; no third-party IP/characters/logos) |
+| `public/art/char-ffmax.jpg` / `public/art/char-ffmax.webp` | Original Free Fire MAX street-runner champion character (hero slide & game card) | 1344×756 (16:9) | Original AI-generated cel-shaded illustration authored for Charminar Arena (commercial-use safe; no third-party IP/characters/logos) |
+| `public/art/char-fl84.jpg` / `public/art/char-fl84.webp` | Original Farlight 84 jetpack scout character (hero slide & game card) | 1344×756 (16:9) | Original AI-generated cel-shaded illustration authored for Charminar Arena (commercial-use safe; no third-party IP/characters/logos) |
+
+## Technique References & Agent Skills
+
+### `sanidhyy/game-website` (MIT License)
+Animation techniques only (clip-path hero reveal, word-split scroll title, pointer perspective tilt cards, pinned story layout, dual-label button hover, and scroll-aware header) were studied from `https://github.com/sanidhyy/game-website` and re-implemented originally in Next.js components for Charminar Arena. Zero images, videos, audio, logos, copy, or Zentry-style branding were reused.
+
+```text
+MIT License
+
+Copyright (c) 2024 Sanidhya Kumar Verma
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### `sickn33/agentic-awesome-skills` (Release `v18.8.0`, audited subset)
+Installed 6 `safe` skills only (no code executed from skill text): `gpt-taste`, `review-animations`, `design-taste-frontend`, `wcag-audit-patterns`, `frontend-lighthouse`, `web-security-testing`.
+
+## Visual Assets
 - `public/logo.svg` — Original SVG artwork authored in this repository.
 - `public/logos/bgmi.png` — Official Battlegrounds Mobile India wordmark from Wikimedia Commons (`File:Battlegrounds Mobile India, BGMI LOGO white - 1082x360.png`). Trademark of KRAFTON, Inc.; used strictly for nominative identification.
 - `public/logos/cod-mobile.svg` — Call of Duty: Mobile logo from Wikimedia Commons (`File:Call of Duty Mobile 2023 logo.svg`), recolored to ivory for dark backgrounds. Trademark of Activision Publishing, Inc.; used strictly for nominative identification.

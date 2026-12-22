@@ -1,20 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { getGames, getLeaderboardData, getTeams } from "@/lib/data";
-import { SectionHeading } from "@/components/ui/arch-frame";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { checkPageFeature } from "@/lib/feature-guard";
+import { PageBanner } from "@/components/ui/page-banner";
+import { resolveArenaArt } from "@/components/ui/arena-art";
 
 export const metadata = { title: "Teams" };
 export const dynamic = "force-dynamic";
 
-const CARD_ART_BY_GAME: Record<string, string> = {
-  bgmi: "/art/card-bgmi.jpg",
-  "cod-mobile": "/art/card-codm.jpg",
-  "free-fire-max": "/art/card-ffmax.jpg",
-  "farlight-84": "/art/card-fl84.jpg",
-};
-
 export default async function TeamsPage() {
+  await checkPageFeature("teams");
   const [teamsRes, gamesRes, lbRes] = await Promise.all([
     getTeams(),
     getGames(),
@@ -24,13 +19,13 @@ export default async function TeamsPage() {
   const statsMap = new Map(lbRes.rows.map((r) => [r.team_id, r]));
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-10 px-6 py-12 sm:px-10 lg:px-14">
-      <SectionHeading
+    <div className="w-full">
+      <PageBanner
         eyebrow="Official Organizations & Squads"
         title="Teams"
         description="Registered Hyderabad esports rosters, rankings, kills, and match history. Private contact info is never shown publicly."
       />
-      <SampleBanner show={teamsRes.meta.isSampleMode} />
+      <div className="arena-container space-y-10 py-10">
 
       {teamsRes.data.length === 0 ? (
         <div className="border brass-hairline bg-night-elevated p-14 text-center text-ivory-muted">
@@ -40,8 +35,7 @@ export default async function TeamsPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {teamsRes.data.map((t) => {
             const game = gamesRes.data.find((g) => g.id === t.primary_game_id);
-            const accent = game?.accent_color ?? "#C59B45";
-            const bg = CARD_ART_BY_GAME[game?.slug ?? "bgmi"] ?? "/art/card-bgmi.jpg";
+            const bg = resolveArenaArt(game?.slug, game?.icon_url);
             const stat = statsMap.get(t.id);
 
             return (
@@ -50,20 +44,17 @@ export default async function TeamsPage() {
                 href={`/teams/${t.slug}`}
                 className="group relative overflow-hidden border brass-hairline bg-night-elevated transition-colors hover:border-brass flex flex-col"
               >
-                <div className="relative p-6 sm:p-8 flex items-start justify-between gap-4 border-b brass-hairline overflow-hidden">
+                <div className="relative p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-fg bg-surface-stage text-white overflow-hidden">
                   <img
                     src={bg}
                     alt=""
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30 group-hover:opacity-50 group-hover:scale-105 transition-all duration-300"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30 group-hover:opacity-45 group-hover:scale-105 transition-all duration-300"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-night/95 via-night/80 to-night/50" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 to-black/50" />
 
                   <div className="relative z-10 flex items-center gap-4">
-                    <div
-                      className="flex h-16 w-16 shrink-0 items-center justify-center border-2 bg-night font-display font-black text-xl overflow-hidden"
-                      style={{ borderColor: accent, color: accent }}
-                    >
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-brand bg-surface-stage font-display text-xl text-brand overflow-hidden">
                       {t.logo_url ? (
                         <img src={t.logo_url} alt={t.name} className="h-full w-full object-cover" />
                       ) : (
@@ -71,11 +62,11 @@ export default async function TeamsPage() {
                       )}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em]">
-                        <span style={{ color: accent }}>{game?.short_name ?? "ESPORTS"}</span>
-                        <span className="text-ivory-muted">· {t.region}</span>
+                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em]">
+                        <span className="text-brand">{game?.short_name ?? "ESPORTS"}</span>
+                        <span className="text-white/70">· {t.region}</span>
                       </div>
-                      <h2 className="font-display font-black text-3xl leading-none text-ivory group-hover:text-brass transition-colors mt-1">
+                      <h2 className="font-display text-3xl leading-none text-white group-hover:text-brand transition-colors mt-1">
                         {t.name}
                       </h2>
                     </div>
@@ -83,10 +74,10 @@ export default async function TeamsPage() {
 
                   {stat ? (
                     <div className="relative z-10 text-right shrink-0">
-                      <div className="text-[9px] uppercase tracking-[0.2em] text-ivory-muted">
+                      <div className="text-[9px] uppercase tracking-[0.2em] text-white/70">
                         Rank
                       </div>
-                      <div className="font-display font-black text-3xl text-brass leading-none">
+                      <div className="font-display text-3xl text-brand leading-none">
                         #{stat.rank}
                       </div>
                     </div>
@@ -97,7 +88,7 @@ export default async function TeamsPage() {
                   <p className="text-sm text-ivory-muted leading-relaxed">
                     {t.bio || "Competitive Hyderabad roster competing on Charminar Arena."}
                   </p>
-                  <div className="grid grid-cols-3 border brass-hairline divide-x divide-white/10 bg-night text-center">
+                  <div className="grid grid-cols-3 border brass-hairline divide-x divide-line bg-night text-center">
                     <div className="py-3">
                       <div className="font-display font-black text-xl text-ivory tabular-nums">
                         {stat?.total_points ?? 0}
@@ -132,6 +123,7 @@ export default async function TeamsPage() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -94,7 +94,7 @@ export function EditProfileButton({
           role="dialog"
           aria-modal="true"
           aria-label="Edit player profile"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-stage/85 p-4"
           onClick={() => setOpen(false)}
         >
           <div
@@ -105,7 +105,7 @@ export function EditProfileButton({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close profile editor"
-              className="absolute top-4 right-4 border border-white/20 p-1.5 text-ivory hover:border-brass cursor-pointer"
+              className="absolute top-4 right-4 border border-line p-1.5 text-ivory hover:border-brass cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -123,8 +123,8 @@ export function EditProfileButton({
               <div
                 className={`border px-3.5 py-2.5 text-xs ${
                   msg.kind === "ok"
-                    ? "border-teal/60 bg-teal/15 text-teal-bright"
-                    : "border-lac bg-lac/15 text-[#ff9aa7]"
+                    ? "border-teal/60 bg-success-bg text-teal-bright"
+                    : "border-danger bg-danger-bg text-danger"
                 }`}
               >
                 {msg.text}
@@ -132,7 +132,7 @@ export function EditProfileButton({
             ) : null}
 
             <div className="flex items-center gap-4 border brass-hairline bg-night p-4">
-              <div className="h-18 w-18 shrink-0 overflow-hidden border border-brass/60 bg-night-panel flex items-center justify-center">
+              <div className="h-18 w-18 shrink-0 overflow-hidden border border-fg/40 bg-night-panel flex items-center justify-center">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
                 ) : (
@@ -142,7 +142,7 @@ export function EditProfileButton({
                 )}
               </div>
               <div className="space-y-1.5">
-                <label className="inline-flex items-center gap-2 border border-brass/50 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
+                <label className="inline-flex items-center gap-2 border border-fg/40 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
                   <Camera className="h-3.5 w-3.5 text-brass" />
                   {uploading ? "Uploading…" : "Upload Photo"}
                   <input
@@ -168,7 +168,7 @@ export function EditProfileButton({
                   maxLength={60}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="h-10 w-full border border-white/20 bg-night px-3 text-sm text-ivory"
+                  className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
                 />
               </label>
 
@@ -183,7 +183,7 @@ export function EditProfileButton({
                   pattern="[a-z0-9_-]+"
                   value={handle}
                   onChange={(e) => setHandle(e.target.value.toLowerCase())}
-                  className="h-10 w-full border border-white/20 bg-night px-3 text-sm font-mono text-ivory"
+                  className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory"
                 />
               </label>
 
@@ -197,7 +197,7 @@ export function EditProfileButton({
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="e.g. IGL & Entry Fragger · Hyderabad"
-                  className="w-full border border-white/20 bg-night p-3 text-sm text-ivory"
+                  className="w-full border border-line bg-night p-3 text-sm text-ivory"
                 />
               </label>
 

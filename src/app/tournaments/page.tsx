@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getGames, getTournaments } from "@/lib/data";
-import { SectionHeading } from "@/components/ui/arch-frame";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { checkPageFeature } from "@/lib/feature-guard";
+import { PageBanner } from "@/components/ui/page-banner";
 import { TournamentCard } from "@/components/tournaments/tournament-card";
 import { TournamentFilters } from "@/components/tournaments/tournament-filters";
 
@@ -14,6 +14,7 @@ export default async function TournamentsPage({
   searchParams: Promise<{ game?: string; mode?: string; status?: string; q?: string }>;
 }) {
   const sp = await searchParams;
+  await checkPageFeature("tournaments");
   const [gamesRes, tournamentsRes] = await Promise.all([
     getGames(),
     getTournaments({
@@ -25,13 +26,13 @@ export default async function TournamentsPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-12 sm:px-6">
-      <SectionHeading
-        eyebrow="Circuits & Lobbies"
+    <div className="w-full">
+      <PageBanner
+        eyebrow="Active Brackets & Lobbies"
         title="Tournaments"
-        description="Filter by title, squad mode, and status. All Season 1 events have free entry (₹0)."
+        description="Filter by title, squad mode, and status. All current events carry free entry (₹0)."
       />
-      <SampleBanner show={tournamentsRes.meta.isSampleMode} />
+      <div className="arena-container space-y-8 py-10">
 
       <Suspense fallback={<div className="h-20 border brass-hairline bg-night-elevated/70" />}>
         <TournamentFilters games={gamesRes.data} />
@@ -51,6 +52,7 @@ export default async function TournamentsPage({
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

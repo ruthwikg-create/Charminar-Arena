@@ -1,10 +1,11 @@
 import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { logAdminAudit, requireAdminActor } from "@/lib/auth";
+import { authorizeAdminApi, logAdminAudit } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import {
   checkRateLimit,
   getClientIp,
+  getUserAgent,
   rateLimitResponse,
   validateImageUploadBytes,
   verifyCsrfOrigin,
@@ -12,6 +13,8 @@ import {
 import { getServiceSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+
+const ALLOWED_FOLDERS = new Set(["gallery", "banners", "logos", "news", "tournaments"]);
 
 export async function POST(request: NextRequest) {
   if (!verifyCsrfOrigin(request)) {
@@ -21,8 +24,10 @@ export async function POST(request: NextRequest) {
   const rl = await checkRateLimit({ key: `api:admin:upload:${ip}`, limit: 15, windowSeconds: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.resetAt);
 
-  const actor = await requireAdminActor();
-  if (!actor) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const authRes = await authorizeAdminApi({ area: "content", action: "edit" });
+  if (!authRes.ok) return authRes.response;
+  const { actor } = authRes;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ error: "Supabase Storage is not configured." }, { status: 503 });
   }
@@ -39,6 +44,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing image file." }, { status: 400 });
   }
 
+  const rawFolder = String(formData.get("folder") ?? "gallery").trim().toLowerCase();
+  const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : "gallery";
+
   const bytes = new Uint8Array(await file.arrayBuffer());
   const checked = validateImageUploadBytes(bytes, 5 * 1024 * 1024);
   if (!checked.ok) {
@@ -46,7 +54,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Always rename files randomly to prevent path traversal or name collisions
-  const objectPath = `gallery/${crypto.randomUUID()}.${checked.ext}`;
+  const objectPath = `${folder}/${crypto.randomUUID()}.${checked.ext}`;
   const sb = getServiceSupabase();
   const { error } = await sb.storage.from("arena-media").upload(objectPath, bytes, {
     contentType: checked.mime,
@@ -66,9 +74,12 @@ export async function POST(request: NextRequest) {
   await logAdminAudit({
     actor,
     action: "upload_media",
-    entityType: "gallery",
+    entityType: folder,
     entityId: objectPath,
     afterState: { mime: checked.mime, size: bytes.byteLength },
+    ipAddress: ip,
+    userAgent: getUserAgent(request),
+    summary: `Uploaded ${checked.mime} (${bytes.byteLength} bytes) to ${folder}/`,
   });
 
   return NextResponse.json(

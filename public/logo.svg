@@ -1,22 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Charminar Arena logo">
-  <rect width="128" height="128" rx="8" fill="#0D0B14"/>
-  <!-- Thin brass outer frame with diagonal cut corners -->
-  <path d="M16 8H112L120 16V112L112 120H16L8 112V16L16 8Z" stroke="#C59B45" stroke-width="1.5" stroke-opacity="0.7"/>
-  <!-- Four minarets -->
-  <path d="M26 102V40L32 28L38 40V102" stroke="#E9DFC8" stroke-width="2.5" stroke-linejoin="miter"/>
-  <path d="M90 102V40L96 28L102 40V102" stroke="#E9DFC8" stroke-width="2.5" stroke-linejoin="miter"/>
-  <!-- Minaret tips -->
-  <circle cx="32" cy="22" r="2.5" fill="#C59B45"/>
-  <circle cx="96" cy="22" r="2.5" fill="#12A594"/>
-  <!-- Upper cornice & central arch frame -->
-  <path d="M20 48H108" stroke="#C59B45" stroke-width="1.5"/>
-  <path d="M38 102V54H90V102" stroke="#E9DFC8" stroke-width="2.5"/>
-  <!-- Pointed Deccan arch -->
-  <path d="M47 102V78C47 64 56 58 64 52C72 58 81 64 81 78V102" stroke="#D7263D" stroke-width="3" fill="#D7263D" fill-opacity="0.14"/>
-  <!-- Core arena diamond emblem -->
-  <path d="M64 68L72 80L64 92L56 80L64 68Z" fill="#C59B45"/>
-  <path d="M64 74L68 80L64 86L60 80L64 74Z" fill="#0D0B14"/>
-  <!-- Ground baseline -->
-  <path d="M18 102H110" stroke="#C59B45" stroke-width="2"/>
-  <path d="M48 109H80" stroke="#12A594" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 116" fill="none" role="img" aria-label="Charminar Arena logo">
+  <style>
+    .ink { fill: #14181D; }
+    .accent { fill: #DC8424; }
+    .bright { fill: #F0A02C; }
+    .arch-stroke { stroke: #F0A02C; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #F5F4EF; }
+      .accent { fill: #F0A02C; }
+      .bright { fill: #F8BF59; }
+      .arch-stroke { stroke: #F0A02C; }
+    }
+  </style>
+  <polygon class="ink" points="4,40 24,50 30,86 14,74" />
+  <polygon class="bright" points="10,60 22,67 26,88 16,80" />
+  <polygon class="ink" points="124,40 104,50 98,86 114,74" />
+  <polygon class="bright" points="118,60 106,67 102,88 112,80" />
+  <polygon class="ink" points="20,24 38,38 50,24 64,8 78,24 90,38 108,24 96,68 64,54 32,68" />
+  <polygon class="bright" points="32,45 50,53 64,34 78,53 96,45 90,62 64,50 38,62" />
+  <polygon class="bright" points="64,17 70,27 64,36 58,27" />
+  <polygon class="ink" points="64,42 70,50 64,58 58,50" />
+  <path class="ink" d="M31,74 L64,58 L97,74 L92,102 L74,110 L74,88 C74,80 69,75 64,72 C59,75 54,80 54,88 L54,110 L36,102 Z" />
+  <path class="arch-stroke" d="M50,108 L50,86 C50,77 56,70 64,66 C72,70 78,77 78,86 L78,108" stroke-width="4.5" stroke-linecap="square" />
+  <polygon class="accent" points="39,80 45,83 45,98 39,95" />
+  <polygon class="accent" points="89,80 83,83 83,98 89,95" />
 </svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 116" fill="none" role="img" aria-label="Charminar Arena logo light">
+  <polygon fill="#14181D" points="4,40 24,50 30,86 14,74" />
+  <polygon fill="#F0A02C" points="10,60 22,67 26,88 16,80" />
+  <polygon fill="#14181D" points="124,40 104,50 98,86 114,74" />
+  <polygon fill="#F0A02C" points="118,60 106,67 102,88 112,80" />
+  <polygon fill="#14181D" points="20,24 38,38 50,24 64,8 78,24 90,38 108,24 96,68 64,54 32,68" />
+  <polygon fill="#F0A02C" points="32,45 50,53 64,34 78,53 96,45 90,62 64,50 38,62" />
+  <polygon fill="#F0A02C" points="64,17 70,27 64,36 58,27" />
+  <polygon fill="#14181D" points="64,42 70,50 64,58 58,50" />
+  <path fill="#14181D" d="M31,74 L64,58 L97,74 L92,102 L74,110 L74,88 C74,80 69,75 64,72 C59,75 54,80 54,88 L54,110 L36,102 Z" />
+  <path stroke="#F0A02C" d="M50,108 L50,86 C50,77 56,70 64,66 C72,70 78,77 78,86 L78,108" stroke-width="4.5" stroke-linecap="square" />
+  <polygon fill="#DC8424" points="39,80 45,83 45,98 39,95" />
+  <polygon fill="#DC8424" points="89,80 83,83 83,98 89,95" />
+</svg>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { getGames, getTeamBySlug } from "@/lib/data";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { checkPageFeature } from "@/lib/feature-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,8 @@ export default async function TeamDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [{ team, members, scores, meta }, gamesRes] = await Promise.all([
+  await checkPageFeature("teams");
+  const [{ team, members, scores }, gamesRes] = await Promise.all([
     getTeamBySlug(slug),
     getGames(),
   ]);
@@ -32,7 +33,6 @@ export default async function TeamDetailPage({
       >
         ← All Teams
       </Link>
-      <SampleBanner show={meta.isSampleMode} />
 
       {/* Official Team Organization Banner */}
       <div className="border brass-hairline bg-night-elevated overflow-hidden">
@@ -61,7 +61,7 @@ export default async function TeamDetailPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-night text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line bg-night text-center">
           <div className="p-5">
             <div className="font-display font-black text-3xl text-ivory tabular-nums">
               {totalPts}
@@ -165,7 +165,7 @@ export default async function TeamDetailPage({
                   <th className="px-5 py-3.5 text-right">Total Points</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-line">
                 {scores.map((s) => (
                   <tr key={s.id}>
                     <td className="px-5 py-4 font-display text-lg font-black text-ivory">

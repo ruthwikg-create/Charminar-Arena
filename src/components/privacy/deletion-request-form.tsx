@@ -46,12 +46,12 @@ export function DeletionRequestForm({ signedIn }: { signedIn: boolean }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       {msg ? (
-        <div className="border border-teal/60 bg-teal/15 px-4 py-3 text-sm text-teal-bright">
+        <div className="border border-teal/60 bg-success-bg px-4 py-3 text-sm text-teal-bright">
           {msg}
         </div>
       ) : null}
       {err ? (
-        <div className="border border-lac bg-lac/15 px-4 py-3 text-sm text-[#ff9aa7]">{err}</div>
+        <div className="border border-danger bg-danger-bg px-4 py-3 text-sm text-danger">{err}</div>
       ) : null}
       <label className="block space-y-1">
         <span className="text-xs uppercase tracking-wider text-brass">Reason (Optional)</span>
@@ -60,7 +60,7 @@ export function DeletionRequestForm({ signedIn }: { signedIn: boolean }) {
           maxLength={500}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="w-full border border-brass/30 bg-night p-3 text-sm text-ivory"
+          className="w-full border border-fg/40 bg-night p-3 text-sm text-ivory"
         />
       </label>
       <label className="flex items-start gap-2.5 text-sm cursor-pointer">

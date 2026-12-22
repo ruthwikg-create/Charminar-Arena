@@ -1,4 +1,18 @@
-export type PlayerRole = "player" | "admin";
+export type PlayerRole = "player" | "sub_admin" | "admin";
+
+export interface StaffMember {
+  id: string;
+  email: string;
+  displayName: string;
+  username: string | null;
+  imageUrl: string | null;
+  role: PlayerRole;
+  isEnvAdmin: boolean;
+  emailVerified: boolean;
+  twoFactorEnabled: boolean;
+  lastSignInAt: number | null;
+  createdAt: number;
+}
 export type GameMode = "solo" | "duo" | "squad";
 export type TournamentStatus =
   | "draft"
@@ -108,6 +122,11 @@ export interface Tournament {
   custom_kill_points: number | null;
   custom_tie_break_order: string[] | null;
   closed_reason: string | null;
+  season_id?: string | null;
+  series_name?: string;
+  stage_label?: string;
+  is_featured?: boolean;
+  sort_order?: number;
   is_sample: boolean;
   game?: Game;
   points_rule?: PointsRule | null;
@@ -200,6 +219,11 @@ export interface NewsArticle {
   published: boolean;
   published_at: string | null;
   author_name: string;
+  is_featured?: boolean;
+  is_visible?: boolean;
+  sort_order?: number;
+  publish_status?: PublishStatus;
+  related_tags?: string[];
   is_sample: boolean;
 }
 
@@ -247,4 +271,164 @@ export interface ContactMessage {
   message: string;
   status: "new" | "read" | "replied" | "archived";
   created_at: string;
+}
+
+export type PublishStatus = "draft" | "published";
+
+export interface Season {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  start_date: string | null;
+  end_date: string | null;
+  is_active: boolean;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+}
+
+export interface HomeBanner {
+  id: string;
+  eyebrow: string;
+  headline: string;
+  subheadline: string;
+  image_url: string;
+  link_url: string | null;
+  cta_label: string;
+  cta_url: string;
+  secondary_cta_label: string | null;
+  secondary_cta_url: string | null;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+}
+
+export interface HomeSection {
+  id: string;
+  section_key: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  cta_label: string | null;
+  cta_href: string | null;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  config: Record<string, unknown>;
+}
+
+export interface PartnerItem {
+  id: string;
+  name: string;
+  kind: "partner_team" | "sponsor";
+  logo_url: string | null;
+  badge_text: string;
+  link_url: string | null;
+  team_id: string | null;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+}
+
+export interface SeasonStanding {
+  id: string;
+  season_id: string | null;
+  game_id: string | null;
+  series_name: string;
+  team_id: string | null;
+  team_name: string;
+  team_tag: string;
+  season_points: number;
+  matches_played: number;
+  wins: number;
+  kills: number;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+}
+
+export interface MediaVideo {
+  id: string;
+  title: string;
+  description: string;
+  youtube_url: string;
+  youtube_video_id: string;
+  game_id: string | null;
+  tournament_id: string | null;
+  category: string;
+  published_at: string;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+}
+
+export interface SocialLink {
+  id: string;
+  platform: string;
+  label: string;
+  handle: string;
+  url: string;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+}
+
+export interface SocialPost {
+  id: string;
+  platform: string;
+  author_handle: string;
+  caption: string;
+  image_url: string | null;
+  post_url: string;
+  posted_at: string;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+}
+
+export interface SiteNavItem {
+  id: string;
+  location: "header" | "footer_arena" | "footer_legal" | "header_cta";
+  label: string;
+  href: string;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+}
+
+export interface LegalPage {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  body_md: string;
+  effective_date: string;
+  sort_order: number;
+  is_visible: boolean;
+  publish_status: PublishStatus;
+}
+
+export interface SponsorAd {
+  id: string;
+  title: string;
+  label: "Sponsored" | "Ad";
+  copy_text: string;
+  link_url: string;
+  image_url: string | null;
+  cta_text: string;
+  placement: "marquee" | "banner";
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  sort_order: number;
+  impressions: number;
+  clicks: number;
+  deleted_at?: string | null;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getGames, getLeaderboardData, getTournaments } from "@/lib/data";
-import { SectionHeading } from "@/components/ui/arch-frame";
-import { SampleBanner } from "@/components/ui/sample-banner";
+import { checkPageFeature } from "@/lib/feature-guard";
+import { PageBanner } from "@/components/ui/page-banner";
 import { LeaderboardClient } from "@/components/leaderboards/leaderboard-client";
 
 export const metadata = { title: "Leaderboards" };
@@ -13,6 +13,7 @@ export default async function LeaderboardsPage({
   searchParams: Promise<{ tournament?: string; game?: string }>;
 }) {
   const sp = await searchParams;
+  await checkPageFeature("leaderboards");
   const [gamesRes, tournamentsRes, lbRes] = await Promise.all([
     getGames(),
     getTournaments(),
@@ -23,21 +24,21 @@ export default async function LeaderboardsPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-12 sm:px-6">
-      <SectionHeading
+    <div className="w-full">
+      <PageBanner
         eyebrow="Standings & Podium"
         title="Leaderboards"
         description="Per-tournament and per-game rankings calculated automatically from match scores."
       />
-      <SampleBanner show={lbRes.meta.isSampleMode} />
+      <div className="arena-container space-y-8 py-10">
 
       <div className="flex flex-wrap gap-2">
         <Link
           href="/leaderboards"
           className={`border px-3 py-1.5 text-xs uppercase tracking-wider ${
             !sp.game && !sp.tournament
-              ? "border-brass bg-brass/20 text-ivory"
-              : "border-brass/30 text-ivory-muted hover:border-brass"
+              ? "border-brass bg-[#f0a02c]/35 text-ivory"
+              : "border-fg/40 text-ivory-muted hover:border-brass"
           }`}
         >
           Overall
@@ -48,8 +49,8 @@ export default async function LeaderboardsPage({
             href={`/leaderboards?game=${g.slug}`}
             className={`border px-3 py-1.5 text-xs uppercase tracking-wider ${
               sp.game === g.slug
-                ? "border-brass bg-brass/20 text-ivory"
-                : "border-brass/30 text-ivory-muted hover:border-brass"
+                ? "border-brass bg-[#f0a02c]/35 text-ivory"
+                : "border-fg/40 text-ivory-muted hover:border-brass"
             }`}
           >
             {g.short_name}
@@ -61,8 +62,8 @@ export default async function LeaderboardsPage({
             href={`/leaderboards?tournament=${t.id}`}
             className={`border px-3 py-1.5 text-xs ${
               sp.tournament === t.id
-                ? "border-teal bg-teal/20 text-ivory"
-                : "border-white/15 text-ivory-muted hover:border-teal/60"
+                ? "border-teal bg-success-bg text-ivory"
+                : "border-line text-ivory-muted hover:border-teal/60"
             }`}
           >
             {t.title}
@@ -71,6 +72,7 @@ export default async function LeaderboardsPage({
       </div>
 
       <LeaderboardClient rows={lbRes.rows} initialTieBreak={lbRes.tieBreakOrder} />
+      </div>
     </div>
   );
 }
