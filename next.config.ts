@@ -13,7 +13,9 @@ function getSiteOrigin(): string {
 
 const siteOrigin = getSiteOrigin();
 const scriptExtras = isProd ? "" : " 'unsafe-eval'";
-const connectExtras = isProd ? "" : " ws://localhost:* http://localhost:*";
+const connectExtras = isProd
+  ? ""
+  : " ws://localhost:* http://localhost:* ws://127.0.0.1:* http://127.0.0.1:*";
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -50,6 +52,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  // Allow the sandbox preview host to load dev HMR resources in development.
+  ...(isProd ? {} : { allowedDevOrigins: ["127.0.0.1", "localhost"] }),
   images: {
     unoptimized: false,
     remotePatterns: [
