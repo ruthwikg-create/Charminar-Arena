@@ -988,7 +988,7 @@ export function AdminDashboard({
   return (
     <div className="space-y-5 pb-16">
       {/* Top Bar */}
-      <div className="panel-ds p-4 sm:p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-t-[3px] border-t-crimson">
+      <div className="panel-ds flex flex-col gap-4 border-t-2 border-t-crimson p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3.5 min-w-0">
           <CharminarLogo size={38} className="hidden sm:inline-flex" />
           <div className="min-w-0">
@@ -1157,10 +1157,10 @@ export function AdminDashboard({
           {roomTarget ? (
             <form
               onSubmit={(e) => void handleSaveRoom(e)}
-              className="border-2 border-teal bg-night-elevated p-5 space-y-3"
+              className="panel-ds space-y-4 border-t-2 border-t-teal p-5"
             >
-              <div className="flex items-center gap-2 font-display text-lg text-ivory">
-                <KeyRound className="h-5 w-5 text-teal-bright" />
+              <div className="flex items-center gap-2 border-b border-line pb-3 font-display text-base uppercase tracking-wide text-fg">
+                <KeyRound className="h-4 w-4 text-teal" />
                 Release Encrypted Room — {roomTarget.label} ({roomTarget.kind})
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1182,7 +1182,7 @@ export function AdminDashboard({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
                     Schedule Release Time (optional — blank = immediate)
                   </label>
                   <input
@@ -1193,7 +1193,7 @@ export function AdminDashboard({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
                     Email Delivery Mode
                   </label>
                   <select
@@ -1268,10 +1268,10 @@ export function AdminDashboard({
           {suspendPlayer ? (
             <form
               onSubmit={(e) => void handleSuspendSubmit(e)}
-              className="border-2 border-danger bg-danger-bg/50 p-5 space-y-3"
+              className="panel-ds space-y-4 border-t-2 border-t-danger p-5"
             >
-              <div className="flex items-center gap-2 font-display text-lg text-danger">
-                <Ban className="h-5 w-5" /> Suspend / Ban Player: {suspendPlayer.name}
+              <div className="flex items-center gap-2 border-b border-line pb-3 font-display text-base uppercase tracking-wide text-danger">
+                <Ban className="h-4 w-4" /> Suspend / Ban Player: {suspendPlayer.name}
               </div>
               <input
                 required
@@ -1286,7 +1286,7 @@ export function AdminDashboard({
                     type="checkbox"
                     checked={suspendPermanent}
                     onChange={(e) => setSuspendPermanent(e.target.checked)}
-                    className="h-4 w-4 accent-[#b91c1c]"
+                    className="h-4 w-4 accent-danger"
                   />
                   Permanent Ban (triggers security alert)
                 </label>
@@ -1326,8 +1326,8 @@ export function AdminDashboard({
 
           {/* Tournament Cancel / Postpone Modal */}
           {tActionModal ? (
-            <div className="border-2 border-brass bg-[#faf6ec] p-5 space-y-3">
-              <div className="font-display text-lg text-ivory">
+            <div className="panel-ds space-y-4 border-t-2 border-t-brand p-5">
+              <div className="border-b border-line pb-3 font-display text-base uppercase tracking-wide text-fg">
                 {tActionModal.kind === "cancel" ? "Cancel" : "Postpone"} Tournament:{" "}
                 {tActionModal.title}
               </div>
@@ -1400,10 +1400,10 @@ export function AdminDashboard({
 
           {/* Team Roster Manager */}
           {rosterTeamId ? (
-            <div className="panel-ds border-2 border-teal p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-display text-base text-ivory">
-                  <Users className="h-4 w-4 text-teal-bright" /> Manage Team Roster &amp; Captain
+            <div className="panel-ds space-y-4 border-t-2 border-t-teal p-5">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <div className="flex items-center gap-2 font-display text-base uppercase tracking-wide text-fg">
+                  <Users className="h-4 w-4 text-teal" /> Manage Team Roster &amp; Captain
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setRosterTeamId(null)}>
                   Close
@@ -1411,16 +1411,16 @@ export function AdminDashboard({
               </div>
               <div className="space-y-2">
                 {rosterMembers.length === 0 ? (
-                  <p className="text-xs text-ivory-muted">No members linked yet.</p>
+                  <p className="text-xs text-fg-muted">No members linked yet.</p>
                 ) : (
                   rosterMembers.map((m) => (
                     <div
                       key={String(m.id)}
-                      className="flex flex-wrap items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-line bg-surface px-3 py-2 text-xs"
                     >
                       <span>
                         <strong>{String(m.in_game_name)}</strong> ({String(m.in_game_id)}) —{" "}
-                        <span className="uppercase text-brass">{String(m.role)}</span>
+                        <span className="uppercase text-brand-strong">{String(m.role)}</span>
                       </span>
                       <Button
                         size="sm"
@@ -1506,7 +1506,7 @@ export function AdminDashboard({
           {tab === "teams" && can("teams", "delete") ? (
             <div className="panel-ds p-4 flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
                   Duplicate Team (Will Be Soft-Deleted)
                 </label>
                 <select
@@ -1523,7 +1523,7 @@ export function AdminDashboard({
                 </select>
               </div>
               <div className="flex-1 space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-teal-bright">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">
                   Keep Target Team
                 </label>
                 <select
@@ -1547,8 +1547,8 @@ export function AdminDashboard({
 
           {/* Bracket generator on Tournaments */}
           {tab === "tournaments" && can("matches", "add") ? (
-            <div className="panel-ds p-5 space-y-3">
-              <h2 className="font-display text-base text-ivory">
+            <div className="panel-ds space-y-3 border-t-2 border-t-brand p-5">
+              <h2 className="font-display text-base uppercase tracking-wide text-fg">
                 Generate Single-Elimination Bracket
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1564,8 +1564,8 @@ export function AdminDashboard({
                     </option>
                   ))}
                 </select>
-                <div className="text-xs text-ivory-muted flex items-center">
-                  Selected teams: <strong className="ml-1 text-brass">{bracketTeamIds.length}</strong>
+                <div className="flex items-center text-xs text-fg-muted">
+                  Selected teams: <strong className="ml-1 text-brand-strong">{bracketTeamIds.length}</strong>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1574,8 +1574,8 @@ export function AdminDashboard({
                   return (
                     <label
                       key={tm.id}
-                      className={`inline-flex items-center gap-1.5 border px-2 py-1 text-xs cursor-pointer ${
-                        checked ? "border-teal bg-success-bg text-teal-bright" : "border-line-strong"
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border px-2 py-1 text-xs ${
+                        checked ? "border-teal bg-success-bg text-success" : "border-line-strong text-fg-secondary"
                       }`}
                     >
                       <input
@@ -1612,7 +1612,7 @@ export function AdminDashboard({
                 className="input-ds h-9 w-56 text-xs"
               />
               {SOFT_DELETABLE.has(tab) ? (
-                <label className="inline-flex items-center gap-1.5 border border-line-strong bg-surface-card px-2.5 py-1.5 text-xs cursor-pointer">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-line-strong bg-surface-card px-2.5 py-1.5 text-xs">
                   <input
                     type="checkbox"
                     checked={showDeleted}
@@ -1623,12 +1623,12 @@ export function AdminDashboard({
                 </label>
               ) : null}
               {tab === "players" ? (
-                <label className="inline-flex items-center gap-1.5 border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger cursor-pointer">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">
                   <input
                     type="checkbox"
                     checked={bannedOnly}
                     onChange={(e) => setBannedOnly(e.target.checked)}
-                    className="accent-[#b91c1c]"
+                    className="accent-danger"
                   />
                   Ban List Only
                 </label>
@@ -1646,7 +1646,7 @@ export function AdminDashboard({
             {loading ? (
               <div className="h-28 panel-ds animate-pulse" />
             ) : rows.length === 0 ? (
-              <div className="panel-ds p-8 text-center text-sm text-ivory-muted">
+              <div className="panel-ds p-8 text-center text-sm text-fg-muted">
                 No records found in {tab.replaceAll("_", " ")}.
               </div>
             ) : (
@@ -1664,11 +1664,11 @@ export function AdminDashboard({
                   return (
                     <div
                       key={row.id}
-                      className={`panel-ds p-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
-                        isDeleted ? "opacity-70 border-dashed border-danger" : ""
+                      className={`panel-ds flex flex-col gap-3 p-4 transition-colors hover:border-line-strong sm:flex-row sm:items-start sm:justify-between ${
+                        isDeleted ? "border-dashed border-danger opacity-70" : ""
                       }`}
                     >
-                      <div className="flex gap-3 min-w-0">
+                      <div className="flex min-w-0 gap-3">
                         {canDeleteTab && !isDeleted ? (
                           <input
                             type="checkbox"
@@ -1687,77 +1687,77 @@ export function AdminDashboard({
                         <div className="min-w-0 space-y-1 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             {REORDERABLE.has(tab) && typeof row.sort_order === "number" ? (
-                              <span className="border border-line bg-night px-1.5 py-0.5 font-mono text-[10px] text-brass tabular-nums">
+                              <span className="rounded-[2px] border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-fg-secondary">
                                 #{row.sort_order}
                               </span>
                             ) : null}
-                            <span className="font-semibold text-sm text-ivory break-all">
+                            <span className="break-all text-sm font-semibold text-fg">
                               {getRowHeading(row)}
                             </span>
                             {row.status ? <StatusBadge status={String(row.status)} /> : null}
                             {isDeleted ? (
-                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                              <span className="rounded-[2px] border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
                                 Deleted
                               </span>
                             ) : null}
                             {row.is_sensitive === true ? (
-                              <span className="inline-flex items-center gap-1 border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                              <span className="inline-flex items-center gap-1 rounded-[2px] border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
                                 <ShieldAlert className="h-3 w-3" /> Sensitive
                               </span>
                             ) : null}
                             {isSuspended ? (
-                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                              <span className="rounded-[2px] border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
                                 {row.is_permanent_ban ? "Permanently Banned" : "Suspended"}
                               </span>
                             ) : null}
                             {row.results_locked === true || row.is_locked === true ? (
-                              <span className="inline-flex items-center gap-1 border border-brass bg-[#f0a02c]/25 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brass">
+                              <span className="inline-flex items-center gap-1 rounded-[2px] border border-brand/50 bg-warning-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">
                                 <Lock className="h-3 w-3" /> Locked
                               </span>
                             ) : null}
                             {row.checked_in_at ? (
-                              <span className="inline-flex items-center gap-1 border border-teal bg-success-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-bright">
+                              <span className="inline-flex items-center gap-1 rounded-[2px] border border-teal bg-success-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-success">
                                 <CheckCircle2 className="h-3 w-3" /> Checked In
                               </span>
                             ) : null}
                             {tab === "sponsor_ads" ? (
                               <>
-                                <span className="border border-brand/70 bg-brand-tint px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-strong">
+                                <span className="rounded-[2px] border border-brand/70 bg-brand-tint px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-strong">
                                   {String(row.label ?? "Sponsored")} · {String(row.placement ?? "marquee")}
                                 </span>
                                 <span
-                                  className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                  className={`rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                                     row.is_active === false
                                       ? "border-danger bg-danger-bg text-danger"
-                                      : "border-teal/50 bg-success-bg text-teal-bright"
+                                      : "border-teal/50 bg-success-bg text-success"
                                   }`}
                                 >
                                   {row.is_active === false ? "OFF" : "ON"}
                                 </span>
-                                <span className="border border-line bg-night px-1.5 py-0.5 font-mono text-[10px] text-ivory tabular-nums">
+                                <span className="rounded-[2px] border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-fg-secondary">
                                   {Number(row.impressions ?? 0).toLocaleString()} views · {Number(row.clicks ?? 0).toLocaleString()} clicks
                                 </span>
                               </>
                             ) : null}
                             {PUBLISHABLE_CMS.has(tab) ? (
                               <span
-                                className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                className={`rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                                   isPublished
-                                    ? "border-teal/50 bg-success-bg text-teal-bright"
-                                    : "border-fg/40 bg-[#f0a02c]/35 text-brass"
+                                    ? "border-teal/50 bg-success-bg text-success"
+                                    : "border-brand/50 bg-warning-bg text-warning"
                                 }`}
                               >
                                 {isPublished ? "Published" : "Draft"}
                               </span>
                             ) : null}
                             {PUBLISHABLE_CMS.has(tab) && !isVisible ? (
-                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                              <span className="rounded-[2px] border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
                                 Hidden
                               </span>
                             ) : null}
                           </div>
 
-                          <div className="font-mono text-[11px] text-ivory-muted break-all">
+                          <div className="break-all font-mono text-[11px] text-fg-muted">
                             {row.location ? `${String(row.location)} · ` : ""}
                             {row.youtube_video_id ? `YT:${String(row.youtube_video_id)} · ` : ""}
                             {tab === "players" && row.handle ? `@${String(row.handle)} · ` : ""}
@@ -1774,23 +1774,23 @@ export function AdminDashboard({
                             </div>
                           ) : null}
                           {tab === "registrations" ? (
-                            <div className="text-ivory-muted">
+                            <div className="text-fg-muted">
                               Captain: {String(row.captain_ign ?? "")} (
                               {String(row.captain_in_game_id ?? "")})
                             </div>
                           ) : null}
                           {tab === "audit_logs" ? (
-                            <div className="text-ivory-muted space-y-0.5">
+                            <div className="space-y-0.5 text-fg-muted">
                               <div>
                                 {String(row.entity_type)} · actor {String(row.actor_clerk_id)}{" "}
                                 {row.actor_role ? `(${String(row.actor_role)})` : ""} · IP{" "}
                                 {String(row.ip_address ?? "—")}
                               </div>
-                              {row.summary ? <div className="text-ivory">{String(row.summary)}</div> : null}
+                              {row.summary ? <div className="text-fg-secondary">{String(row.summary)}</div> : null}
                             </div>
                           ) : null}
                           {tab === "contact_messages" ? (
-                            <p className="text-ivory/85 pt-1">{String(row.message ?? "")}</p>
+                            <p className="pt-1 text-fg-secondary">{String(row.message ?? "")}</p>
                           ) : null}
                         </div>
                       </div>
@@ -2115,21 +2115,30 @@ export function AdminDashboard({
           </div>
         </>
       )}
+        </div>
+      </div>
 
       {/* Always-visible floating toast so save/error messages are never missed while scrolled */}
       {notice ? (
         <div
-          className={`fixed bottom-4 right-4 z-50 max-w-md border px-4 py-3 text-xs shadow-lg flex items-start gap-3 ${
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-3 rounded-[2px] border bg-surface-card px-4 py-3 text-xs shadow-xl ${
             notice.kind === "ok"
-              ? "border-teal bg-success-bg text-[#0f5132]"
-              : "border-danger bg-danger-bg text-[#842029]"
+              ? "border-teal text-success"
+              : "border-danger text-danger"
           }`}
         >
+          {notice.kind === "ok" ? (
+            <CheckCircle2 className="mt-px h-4 w-4 shrink-0" />
+          ) : (
+            <ShieldAlert className="mt-px h-4 w-4 shrink-0" />
+          )}
           <span className="leading-snug">{notice.text}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="font-bold cursor-pointer shrink-0"
+            className="shrink-0 cursor-pointer font-bold"
             aria-label="Dismiss notification"
           >
             ✕

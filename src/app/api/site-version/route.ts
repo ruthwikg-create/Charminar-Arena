@@ -19,7 +19,25 @@ export async function GET() {
 
   try {
     const sb = getServiceSupabase();
-    const tables = ["page_content", "tournaments", "news", "games", "home_banners"];
+    // Every admin-editable table with an `updated_at` column, so any saved change
+    // (content, CMS, competition) propagates cross-device within one poll interval.
+    const tables = [
+      "page_content",
+      "tournaments",
+      "news",
+      "games",
+      "home_banners",
+      "home_sections",
+      "seasons",
+      "partners",
+      "sponsor_ads",
+      "season_standings",
+      "media_videos",
+      "social_links",
+      "social_posts",
+      "site_navigation",
+      "legal_pages",
+    ];
     const stamps = await Promise.all(
       tables.map(async (t) => {
         const { data, error } = await sb

@@ -118,6 +118,29 @@ if (!initSql.includes("uq_reg_player_active_per_tournament")) {
   missing += 1;
 }
 
+// The Admin -> Database Setup panel serves ALL_IN_ONE_SETUP.sql verbatim, so it
+// MUST stay in sync with every migration (regenerate with `npm run db:build`).
+// It previously omitted 0001_init.sql, which made every admin save fail with SQL errors.
+const allInOneSql = fs.existsSync(path.join(dir, "ALL_IN_ONE_SETUP.sql"))
+  ? fs.readFileSync(path.join(dir, "ALL_IN_ONE_SETUP.sql"), "utf8")
+  : "";
+
+if (!allInOneSql) {
+  console.error("ALL_IN_ONE_SETUP.sql is missing (run `npm run db:build`).");
+  missing += 1;
+} else {
+  for (const table of [...requiredTables, ...portalTables, ...rbacTables, "sponsor_ads"]) {
+    if (!allInOneSql.includes(`create table if not exists public.${table}`)) {
+      console.error(`ALL_IN_ONE_SETUP.sql is missing table '${table}' (run \`npm run db:build\`).`);
+      missing += 1;
+    }
+  }
+  if (!allInOneSql.includes("notify pgrst, 'reload schema'")) {
+    console.error("ALL_IN_ONE_SETUP.sql must end with a PostgREST schema reload (run `npm run db:build`).");
+    missing += 1;
+  }
+}
+
 if (missing > 0) {
   process.exit(1);
 }
