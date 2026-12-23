@@ -17,6 +17,7 @@ import {
 import { getServiceSupabase } from "@/lib/supabase";
 import { parseYouTubeVideoId } from "@/lib/youtube";
 import {
+  badgeSchema,
   gallerySchema,
   gameSchema,
   homeBannerSchema,
@@ -28,6 +29,7 @@ import {
   pageContentSchema,
   partnerSchema,
   playerAdminSchema,
+  playerBadgeSchema,
   pointsRuleSchema,
   scoreSchema,
   seasonSchema,
@@ -38,6 +40,7 @@ import {
   sponsorAdSchema,
   teamSchema,
   tournamentSchema,
+  trophySchema,
 } from "@/lib/validation";
 import type { ZodTypeAny } from "zod";
 
@@ -70,6 +73,9 @@ const READABLE_TABLES = new Set([
   "social_posts",
   "site_navigation",
   "legal_pages",
+  "trophies",
+  "badges",
+  "player_badges",
 ]);
 
 const CREATE_SCHEMAS: Record<string, ZodTypeAny> = {
@@ -94,6 +100,9 @@ const CREATE_SCHEMAS: Record<string, ZodTypeAny> = {
   social_posts: socialPostSchema,
   site_navigation: siteNavSchema,
   legal_pages: legalPageSchema,
+  trophies: trophySchema,
+  badges: badgeSchema,
+  player_badges: playerBadgeSchema,
 };
 
 const ASC_SORT_TABLES = new Set([
@@ -111,6 +120,9 @@ const ASC_SORT_TABLES = new Set([
   "social_posts",
   "site_navigation",
   "legal_pages",
+  "trophies",
+  "badges",
+  "player_badges",
 ]);
 
 const SOFT_DELETE_TABLES = new Set([
@@ -136,6 +148,9 @@ const SOFT_DELETE_TABLES = new Set([
   "social_posts",
   "site_navigation",
   "legal_pages",
+  "trophies",
+  "badges",
+  "player_badges",
 ]);
 
 function notFound() {
@@ -176,6 +191,22 @@ export async function GET(
   const tournamentFilter = sp.get("tournament_id");
   const search = sp.get("q")?.trim().slice(0, 80);
 
+  // `player_badges` has no text columns — resolve the search term against the
+  // linked player name/handle and the badge label so admins can search by either.
+  let badgeSearchHandled = false;
+  let badgeSearchPlayerIds: string[] = [];
+  let badgeSearchBadgeIds: string[] = [];
+  if (search && resource === "player_badges") {
+    badgeSearchHandled = true;
+    const like = `%${search}%`;
+    const [pRes, bRes] = await Promise.all([
+      sb.from("players").select("id").or(`display_name.ilike.${like},handle.ilike.${like}`).limit(200),
+      sb.from("badges").select("id").ilike("label", like).limit(200),
+    ]);
+    badgeSearchPlayerIds = ((pRes.data ?? []) as Array<{ id: string }>).map((r) => r.id);
+    badgeSearchBadgeIds = ((bRes.data ?? []) as Array<{ id: string }>).map((r) => r.id);
+  }
+
   let orderColumn = "created_at";
   if (resource === "points_rules") orderColumn = "name";
   else if (resource === "page_content") orderColumn = "updated_at";
@@ -191,6 +222,15 @@ export async function GET(
 
   if (SOFT_DELETE_TABLES.has(resource) && !includeDeleted) {
     query = query.is("deleted_at", null);
+  }
+  if (badgeSearchHandled) {
+    const parts: string[] = [];
+    if (badgeSearchPlayerIds.length) parts.push(`player_id.in.(${badgeSearchPlayerIds.join(",")})`);
+    if (badgeSearchBadgeIds.length) parts.push(`badge_id.in.(${badgeSearchBadgeIds.join(",")})`);
+    query =
+      parts.length > 0
+        ? query.or(parts.join(","))
+        : query.eq("player_id", "00000000-0000-0000-0000-000000000000");
   }
   if (resource === "players" && filterBanned) {
     query = query.or("is_suspended.eq.true,is_permanent_ban.eq.true");
@@ -248,7 +288,7 @@ export async function GET(
   let rows = (data ?? []) as Array<Record<string, unknown>>;
 
   // Optional safe in-memory text search on common label fields
-  if (search) {
+  if (search && !badgeSearchHandled) {
     const needle = search.toLowerCase();
     rows = rows.filter((r) =>
       ["title", "headline", "name", "display_name", "handle", "slug", "team_name", "email_private", "captain_ign", "action", "entity_type"].some(

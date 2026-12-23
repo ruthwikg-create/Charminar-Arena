@@ -48,8 +48,77 @@ export interface PublicPlayer {
   avatar_url: string | null;
   bio: string;
   primary_game_id: string | null;
+  in_game_name: string | null;
+  in_game_id: string | null;
+  kills: number;
+  deaths: number;
+  matches_played: number;
+  instagram_url: string | null;
+  youtube_url: string | null;
+  x_url: string | null;
+  discord_handle: string | null;
+  twitch_url: string | null;
+  signature: string | null;
+  signature_url: string | null;
+  card_theme: string;
+  signature_font: string;
+  /** Admin/special title slug (see lib/titles.ts), e.g. "charminar-arena-admin". */
+  title: string | null;
   is_sample: boolean;
   created_at: string;
+}
+
+export interface Trophy {
+  id: string;
+  player_id: string | null;
+  team_id: string | null;
+  title: string;
+  reason: string;
+  icon_key: string;
+  count: number;
+  sort_order: number;
+  is_visible: boolean;
+  /** Player-owned: hidden from public view by the owner (admin still awarded it). */
+  hidden_by_player: boolean;
+  /** Player-owned showcase ordering; falls back to `sort_order` when null. */
+  player_sort: number | null;
+  publish_status: PublishStatus;
+  is_sample: boolean;
+  created_at?: string;
+}
+
+export type BadgeCategory = "role" | "weapon" | "achievement" | "custom";
+
+/** Admin-managed badge / role definition in the shared catalog. */
+export interface Badge {
+  id: string;
+  slug: string;
+  label: string;
+  description: string;
+  category: BadgeCategory;
+  icon_key: string;
+  tone: string;
+  is_active: boolean;
+  sort_order: number;
+  is_sample: boolean;
+  created_at?: string;
+}
+
+/** A badge granted to a player. Admin grants/revokes; the player only toggles visibility. */
+export interface PlayerBadge {
+  id: string;
+  player_id: string;
+  badge_id: string;
+  is_visible: boolean;
+  sort_order: number;
+  awarded_by: string | null;
+  is_sample: boolean;
+  created_at?: string;
+}
+
+/** A granted badge joined with its catalog definition for rendering. */
+export interface PlayerBadgeWithBadge extends PlayerBadge {
+  badge: Badge;
 }
 
 export interface Team {

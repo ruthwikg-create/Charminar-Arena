@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getSessionActor } from "@/lib/auth";
+import { getSessionActor, isStaffRole } from "@/lib/auth";
+import { CARD_THEME_VALUES } from "@/lib/card-themes";
+import { SIGNATURE_FONT_VALUES } from "@/lib/signature-fonts";
+import { getSpecialTitle } from "@/lib/titles";
 import { isSupabaseConfigured } from "@/lib/env";
 import {
   checkRateLimit,
@@ -21,6 +24,11 @@ const profileUpdateSchema = z.object({
     .max(32)
     .regex(/^[a-z0-9_-]+$/, "Use lowercase letters, numbers, hyphens, or underscores."),
   bio: z.string().trim().max(320).default(""),
+  signature: z.string().trim().max(120).default(""),
+  signature_url: z.string().trim().max(600).nullable().optional(),
+  card_theme: z.enum(CARD_THEME_VALUES).default("default"),
+  signature_font: z.enum(SIGNATURE_FONT_VALUES).default("classic"),
+  title: z.string().trim().max(60).nullable().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -39,7 +47,7 @@ export async function GET(request: NextRequest) {
   const sb = getServiceSupabase();
   const { data, error } = await sb
     .from("players")
-    .select("id, handle, display_name, bio, avatar_url, primary_game_id")
+    .select("id, handle, display_name, bio, avatar_url, signature, signature_url, card_theme, signature_font, title, primary_game_id")
     .eq("id", actor.playerId)
     .maybeSingle();
 
@@ -80,17 +88,47 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  // Strictly whitelist editable non-privileged columns (never role!)
+  const staff = isStaffRole(actor.role);
+
+  // Strictly whitelist editable non-privileged columns (never role!).
+  // `signature_url` and `title` are only touched when the client explicitly
+  // sends them, so awarded titles are never wiped by an unrelated save.
+  const patch: Record<string, unknown> = {
+    display_name: parsed.data.display_name,
+    handle: parsed.data.handle,
+    bio: parsed.data.bio,
+    signature: parsed.data.signature.trim() || null,
+    card_theme: parsed.data.card_theme,
+    signature_font: parsed.data.signature_font,
+  };
+
+  if (parsed.data.signature_url !== undefined) {
+    patch.signature_url = parsed.data.signature_url?.trim() || null;
+  }
+
+  if (parsed.data.title !== undefined) {
+    // Titles are curated and only staff may self-assign them (players receive
+    // titles from admins via the admin panel). Unknown values are rejected.
+    let nextTitle: string | null = null;
+    if (parsed.data.title) {
+      const def = getSpecialTitle(parsed.data.title);
+      if (!def || !staff) {
+        return NextResponse.json(
+          { error: "That title is not available for your account." },
+          { status: 400 },
+        );
+      }
+      nextTitle = def.value;
+    }
+    patch.title = nextTitle;
+  }
+
   const sb = getServiceSupabase();
   const { data, error } = await sb
     .from("players")
-    .update({
-      display_name: parsed.data.display_name,
-      handle: parsed.data.handle,
-      bio: parsed.data.bio,
-    })
+    .update(patch)
     .eq("id", actor.playerId)
-    .select("id, handle, display_name, bio, avatar_url")
+    .select("id, handle, display_name, bio, avatar_url, signature, signature_url, card_theme, signature_font, title")
     .single();
 
   if (error) {

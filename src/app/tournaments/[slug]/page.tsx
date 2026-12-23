@@ -11,6 +11,7 @@ import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { TournamentTabs } from "@/components/tournaments/tournament-tabs";
 import { LeaderboardClient } from "@/components/leaderboards/leaderboard-client";
 import { resolveArenaArt } from "@/components/ui/arena-art";
+import { BackButton } from "@/components/layout/back-button";
 
 export const dynamic = "force-dynamic";
 
@@ -171,12 +172,7 @@ export default async function TournamentDetailsPage({
 
   return (
     <div className="arena-container space-y-8 py-12">
-      <Link
-        href="/tournaments"
-        className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass hover:underline"
-      >
-        ← All Tournaments
-      </Link>
+      <BackButton fallbackHref="/tournaments" label="All Tournaments" />
 
       {/* Header Banner */}
       <div className="panel-ds overflow-hidden">

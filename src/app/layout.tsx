@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Barlow, Oswald } from "next/font/google";
+import {
+  Allura,
+  Barlow,
+  Caveat,
+  Dancing_Script,
+  Great_Vibes,
+  Oswald,
+  Pacifico,
+  Parisienne,
+  Pinyon_Script,
+  Sacramento,
+  Satisfy,
+  Yellowtail,
+} from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { isClerkPublicConfigured } from "@/lib/env";
@@ -34,6 +47,31 @@ const barlow = Barlow({
   variable: "--font-barlow",
   display: "swap",
 });
+
+// Cursive signature fonts available for player signatures (see lib/signature-fonts.ts).
+const greatVibes = Great_Vibes({ weight: "400", subsets: ["latin"], variable: "--font-sig-great-vibes", display: "swap" });
+const dancingScript = Dancing_Script({ weight: "400", subsets: ["latin"], variable: "--font-sig-dancing-script", display: "swap" });
+const sacramento = Sacramento({ weight: "400", subsets: ["latin"], variable: "--font-sig-sacramento", display: "swap" });
+const allura = Allura({ weight: "400", subsets: ["latin"], variable: "--font-sig-allura", display: "swap" });
+const parisienne = Parisienne({ weight: "400", subsets: ["latin"], variable: "--font-sig-parisienne", display: "swap" });
+const pinyonScript = Pinyon_Script({ weight: "400", subsets: ["latin"], variable: "--font-sig-pinyon-script", display: "swap" });
+const satisfy = Satisfy({ weight: "400", subsets: ["latin"], variable: "--font-sig-satisfy", display: "swap" });
+const yellowtail = Yellowtail({ weight: "400", subsets: ["latin"], variable: "--font-sig-yellowtail", display: "swap" });
+const pacifico = Pacifico({ weight: "400", subsets: ["latin"], variable: "--font-sig-pacifico", display: "swap" });
+const caveat = Caveat({ weight: "400", subsets: ["latin"], variable: "--font-sig-caveat", display: "swap" });
+
+const signatureFontVars = [
+  greatVibes.variable,
+  dancingScript.variable,
+  sacramento.variable,
+  allura.variable,
+  parisienne.variable,
+  pinyonScript.variable,
+  satisfy.variable,
+  yellowtail.variable,
+  pacifico.variable,
+  caveat.variable,
+].join(" ");
 
 export const metadata: Metadata = {
   title: {
@@ -89,7 +127,7 @@ export default async function RootLayout({
   const bodyContent = (
     <html
       lang="en"
-      className={`${oswald.variable} ${barlow.variable}${isInitialDark ? " dark" : ""}`}
+      className={`${oswald.variable} ${barlow.variable} ${signatureFontVars}${isInitialDark ? " dark" : ""}`}
       data-theme={isInitialDark ? "dark" : "light"}
       suppressHydrationWarning
     >

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getGames, getLeaderboardData, getTournaments } from "@/lib/data";
+import { getGames, getLeaderboardData, getTeamIdsForPlayer, getTournaments } from "@/lib/data";
 import { checkPageFeature } from "@/lib/feature-guard";
+import { getSessionActor } from "@/lib/auth";
 import { PageBanner } from "@/components/ui/page-banner";
 import { LeaderboardClient } from "@/components/leaderboards/leaderboard-client";
 
@@ -14,14 +15,16 @@ export default async function LeaderboardsPage({
 }) {
   const sp = await searchParams;
   await checkPageFeature("leaderboards");
-  const [gamesRes, tournamentsRes, lbRes] = await Promise.all([
+  const [gamesRes, tournamentsRes, lbRes, actor] = await Promise.all([
     getGames(),
     getTournaments(),
     getLeaderboardData({
       tournamentId: sp.tournament,
       gameSlug: sp.game,
     }),
+    getSessionActor(),
   ]);
+  const viewerTeamIds = actor?.playerId ? await getTeamIdsForPlayer(actor.playerId) : [];
 
   return (
     <div className="w-full">
@@ -71,7 +74,11 @@ export default async function LeaderboardsPage({
         ))}
       </div>
 
-      <LeaderboardClient rows={lbRes.rows} initialTieBreak={lbRes.tieBreakOrder} />
+      <LeaderboardClient
+        rows={lbRes.rows}
+        initialTieBreak={lbRes.tieBreakOrder}
+        viewerTeamIds={viewerTeamIds}
+      />
       </div>
     </div>
   );

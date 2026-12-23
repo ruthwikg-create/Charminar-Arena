@@ -8,6 +8,7 @@ import { getRegistrationEligibility } from "@/lib/scoring";
 import { SectionHeading } from "@/components/ui/arch-frame";
 import { Button } from "@/components/ui/button";
 import { RegistrationForm } from "@/components/registration/registration-form";
+import { BackButton } from "@/components/layout/back-button";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function RegisterTournamentPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6">
+      <BackButton fallbackHref={`/tournaments/${tournament.slug}`} label="Back to Tournament" />
       <SectionHeading
         eyebrow="Squad Deployment"
         title={tournament.title}

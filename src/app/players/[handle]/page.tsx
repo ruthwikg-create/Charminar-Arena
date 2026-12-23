@@ -1,10 +1,31 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Shield } from "lucide-react";
-import { getGames, getPublicPlayerByHandle } from "@/lib/data";
+import {
+  getBadgesForPlayer,
+  getGames,
+  getPublicPlayerByHandle,
+  getPublicPlayers,
+  getTrophiesForPlayer,
+} from "@/lib/data";
 import { checkPageFeature } from "@/lib/feature-guard";
-import { getSessionActor } from "@/lib/auth";
+import { getSessionActor, isStaffRole } from "@/lib/auth";
+import { BADGE_CATEGORIES } from "@/lib/badges";
+import { getSpecialTitle } from "@/lib/titles";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
+import { PlayerCardSkin } from "@/components/players/player-card-skin";
+import { BadgeShelf } from "@/components/players/player-badge-chip";
+import { SignatureImage, SignatureText } from "@/components/players/signature-text";
+import { BackButton } from "@/components/layout/back-button";
+import { TrophyCabinet, TrophyCornerStrip } from "@/components/players/trophy-badge";
+
+/** Friendly section titles for the grouped badge display. */
+const BADGE_SECTION_TITLES: Record<string, string> = {
+  role: "Roles",
+  weapon: "Weapon Roles",
+  achievement: "Achievements",
+  custom: "Badges",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -15,28 +36,68 @@ export default async function PlayerProfilePage({
 }) {
   const { handle } = await params;
   await checkPageFeature("players");
-  const [{ player, teams }, gamesRes, actor] = await Promise.all([
+  const [{ player, teams }, gamesRes, actor, playersRes] = await Promise.all([
     getPublicPlayerByHandle(handle),
     getGames(),
     getSessionActor(),
+    getPublicPlayers(),
   ]);
   if (!player) notFound();
 
+  const isOwner = Boolean(actor?.playerId && actor.playerId === player.id);
+  const specialTitle = getSpecialTitle(player.title);
+
+  const [trophies, visibleBadges, ownerTrophies, ownerBadges] = await Promise.all([
+    getTrophiesForPlayer(player.id),
+    getBadgesForPlayer(player.id),
+    isOwner ? getTrophiesForPlayer(player.id, true) : Promise.resolve([]),
+    isOwner ? getBadgesForPlayer(player.id, true) : Promise.resolve([]),
+  ]);
+
+  const showcaseTrophies = ownerTrophies.map((t) => ({
+    id: t.id,
+    title: t.title,
+    count: t.count,
+    hidden_by_player: t.hidden_by_player,
+  }));
+  const showcaseBadges = ownerBadges.map((b) => ({
+    id: b.id,
+    label: b.badge.label,
+    icon_key: b.badge.icon_key,
+    tone: b.badge.tone,
+    description: b.badge.description,
+    is_visible: b.is_visible,
+  }));
+
   const game = gamesRes.data.find((g) => g.id === player.primary_game_id);
   const accent = game?.accent_color ?? "#C59B45";
-  const isOwner = Boolean(actor?.playerId && actor.playerId === player.id);
+
+  // Overall career rank by total kills across the public player directory.
+  const ranked = [...playersRes.data].sort((a, b) => b.kills - a.kills);
+  const rankIndex = ranked.findIndex((p) => p.id === player.id);
+  const overallRank = rankIndex >= 0 ? rankIndex + 1 : null;
+  const totalPlayers = ranked.length;
+  const kd = player.deaths > 0 ? (player.kills / player.deaths).toFixed(2) : player.kills > 0 ? "∞" : "—";
+
+  const socials: Array<{ label: string; href: string }> = [
+    player.instagram_url ? { label: "Instagram", href: player.instagram_url } : null,
+    player.youtube_url ? { label: "YouTube", href: player.youtube_url } : null,
+    player.x_url ? { label: "X", href: player.x_url } : null,
+    player.twitch_url ? { label: "Twitch", href: player.twitch_url } : null,
+    player.discord_handle
+      ? { label: "Discord", href: `https://discord.com/users/${encodeURIComponent(player.discord_handle)}` }
+      : null,
+  ].filter((s): s is { label: string; href: string } => Boolean(s));
 
   return (
     <div className="mx-auto max-w-5xl space-y-10 px-6 py-12 sm:px-10">
-      <Link
-        href="/players"
-        className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass hover:underline"
-      >
-        ← All Players
-      </Link>
+      <BackButton fallbackHref="/players" label="All Players" />
 
       {/* Official Esports Player Header Card */}
-      <div className="border brass-hairline bg-night-elevated grid md:grid-cols-12 overflow-hidden">
+      <PlayerCardSkin
+        cardTheme={player.card_theme}
+        className="border brass-hairline bg-night-elevated grid md:grid-cols-12 overflow-hidden"
+      >
         <div className="md:col-span-4 relative min-h-[280px] bg-night border-b md:border-b-0 md:border-r brass-hairline flex items-center justify-center">
           {player.avatar_url ? (
             <img
@@ -61,6 +122,11 @@ export default async function PlayerProfilePage({
               </span>
             </div>
           )}
+          {trophies.length > 0 ? (
+            <div className="absolute top-3 right-3 z-20 rounded-sm bg-night/70 p-2 backdrop-blur-sm">
+              <TrophyCornerStrip trophies={trophies} />
+            </div>
+          ) : null}
         </div>
 
         <div className="md:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
@@ -76,6 +142,18 @@ export default async function PlayerProfilePage({
                 <span className="inline-flex items-center gap-1 border border-teal/50 bg-success-bg px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-bright">
                   <Shield className="h-3 w-3" /> Verified Public Profile
                 </span>
+                {specialTitle ? (
+                  <span
+                    className="inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                    style={{
+                      color: `var(--badge-${specialTitle.tone}-fg)`,
+                      borderColor: `var(--badge-${specialTitle.tone}-border)`,
+                      backgroundColor: `var(--badge-${specialTitle.tone}-bg)`,
+                    }}
+                  >
+                    {specialTitle.label}
+                  </span>
+                ) : null}
               </div>
               {isOwner ? (
                 <EditProfileButton
@@ -83,6 +161,14 @@ export default async function PlayerProfilePage({
                   initialHandle={player.handle}
                   initialBio={player.bio}
                   initialAvatarUrl={player.avatar_url}
+                  initialSignature={player.signature}
+                  initialSignatureUrl={player.signature_url}
+                  initialTitle={player.title}
+                  initialCardTheme={player.card_theme}
+                  initialSignatureFont={player.signature_font}
+                  isStaff={isStaffRole(actor?.role)}
+                  trophies={showcaseTrophies}
+                  badges={showcaseBadges}
                 />
               ) : null}
             </div>
@@ -90,17 +176,130 @@ export default async function PlayerProfilePage({
             <div className="font-mono text-sm text-brass">@{player.handle}</div>
             <h1 className="font-display font-black text-4xl sm:text-5xl text-ivory leading-none">
               {player.display_name}
+              {isOwner ? (
+                <span className="ml-3 align-middle bg-brand px-2 py-1 font-sans text-[11px] font-bold uppercase tracking-[0.14em] text-brand-ink">
+                  You
+                </span>
+              ) : null}
             </h1>
             <p className="text-sm sm:text-base text-ivory-muted leading-relaxed">
               {player.bio || "Competitive Hyderabad player on Charminar Arena."}
             </p>
+            {player.in_game_name || player.in_game_id ? (
+              <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 font-mono text-xs text-ivory-muted">
+                {player.in_game_name ? (
+                  <span>
+                    IGN: <span className="text-ivory">{player.in_game_name}</span>
+                  </span>
+                ) : null}
+                {player.in_game_id ? (
+                  <span>
+                    Game ID: <span className="text-ivory">{player.in_game_id}</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {player.signature_url || player.signature ? (
+              <div className="flex items-center gap-3 pt-3">
+                <span className="h-px w-6 shrink-0 bg-brand/60" aria-hidden />
+                {player.signature_url ? (
+                  <SignatureImage src={player.signature_url} alt={`${player.display_name} signature`} size="md" />
+                ) : (
+                  <SignatureText
+                    text={player.signature}
+                    fontValue={player.signature_font}
+                    size="md"
+                  />
+                )}
+              </div>
+            ) : null}
+            {visibleBadges.length > 0 ? (
+              <div className="space-y-3 pt-3">
+                {BADGE_CATEGORIES.map((cat) => {
+                  const badges = visibleBadges
+                    .filter((b) => b.badge.category === cat.value)
+                    .map((b) => b.badge);
+                  if (badges.length === 0) return null;
+                  return (
+                    <div key={cat.value} className="space-y-2">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                        {BADGE_SECTION_TITLES[cat.value] ?? cat.label}
+                      </div>
+                      <BadgeShelf badges={badges} />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           <div className="text-[11px] text-ivory-muted border-t brass-hairline pt-4">
             Phone numbers, email addresses, and guardian consent records are kept strictly private.
           </div>
         </div>
-      </div>
+      </PlayerCardSkin>
+
+      {/* Career Card */}
+      <section className="space-y-4">
+        <h2 className="font-display font-black text-2xl text-ivory border-b brass-hairline pb-3">
+          Career Card
+        </h2>
+        <div className="border brass-hairline bg-night-elevated">
+          <div className="grid grid-cols-2 divide-x divide-y brass-hairline sm:grid-cols-4 sm:divide-y-0">
+            <div className="p-5 text-center">
+              <div className="font-display font-black text-3xl text-ivory tabular-nums">{kd}</div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                K/D Ratio
+              </div>
+            </div>
+            <div className="p-5 text-center">
+              <div className="font-display font-black text-3xl text-brass tabular-nums">
+                {overallRank ? `#${overallRank}` : "—"}
+              </div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                {totalPlayers > 1 ? `Rank of ${totalPlayers}` : "Overall Rank"}
+              </div>
+            </div>
+            <div className="p-5 text-center">
+              <div className="font-display font-black text-3xl text-teal-bright tabular-nums">
+                {player.kills}
+              </div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                Kills
+              </div>
+            </div>
+            <div className="p-5 text-center">
+              <div className="font-display font-black text-3xl text-ivory tabular-nums">
+                {player.matches_played}
+              </div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                Matches Played
+              </div>
+            </div>
+          </div>
+          {socials.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 border-t brass-hairline px-5 py-4">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                Socials
+              </span>
+              {socials.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 border border-line px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-brass hover:border-brass"
+                >
+                  {s.label} <ArrowUpRight className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Trophies Secured */}
+      <TrophyCabinet trophies={trophies} />
 
       {/* Affiliated Teams */}
       <section className="space-y-4">

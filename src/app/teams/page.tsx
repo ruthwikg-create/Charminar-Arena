@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { getGames, getLeaderboardData, getTeams } from "@/lib/data";
+import { getGames, getLeaderboardData, getTeamIdsForPlayer, getTeams } from "@/lib/data";
 import { checkPageFeature } from "@/lib/feature-guard";
+import { getSessionActor } from "@/lib/auth";
 import { PageBanner } from "@/components/ui/page-banner";
 import { resolveArenaArt } from "@/components/ui/arena-art";
 
@@ -10,11 +11,14 @@ export const dynamic = "force-dynamic";
 
 export default async function TeamsPage() {
   await checkPageFeature("teams");
-  const [teamsRes, gamesRes, lbRes] = await Promise.all([
+  const [teamsRes, gamesRes, lbRes, actor] = await Promise.all([
     getTeams(),
     getGames(),
     getLeaderboardData(),
+    getSessionActor(),
   ]);
+  const viewerTeamIds = actor?.playerId ? await getTeamIdsForPlayer(actor.playerId) : [];
+  const viewerTeams = new Set(viewerTeamIds);
 
   const statsMap = new Map(lbRes.rows.map((r) => [r.team_id, r]));
 
@@ -68,6 +72,11 @@ export default async function TeamsPage() {
                       </div>
                       <h2 className="font-display text-3xl leading-none text-white group-hover:text-brand transition-colors mt-1">
                         {t.name}
+                        {viewerTeams.has(t.id) ? (
+                          <span className="ml-2 align-middle bg-brand px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.14em] text-brand-ink">
+                            You
+                          </span>
+                        ) : null}
                       </h2>
                     </div>
                   </div>

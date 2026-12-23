@@ -24,6 +24,7 @@ import { getServiceSupabase } from "@/lib/supabase";
 import { formatIST } from "@/lib/utils";
 import { parseYouTubeVideoId } from "@/lib/youtube";
 import {
+  badgeSchema,
   gallerySchema,
   gameSchema,
   homeBannerSchema,
@@ -35,6 +36,7 @@ import {
   pageContentSchema,
   partnerSchema,
   playerAdminSchema,
+  playerBadgeSchema,
   pointsRuleSchema,
   scoreSchema,
   seasonSchema,
@@ -46,6 +48,7 @@ import {
   teamSchema,
   toPatchSchema,
   tournamentSchema,
+  trophySchema,
 } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +80,9 @@ const UPDATE_SCHEMAS: Record<string, ZodTypeAny> = {
   social_posts: toPatchSchema(socialPostSchema),
   site_navigation: toPatchSchema(siteNavSchema),
   legal_pages: toPatchSchema(legalPageSchema),
+  trophies: toPatchSchema(trophySchema),
+  badges: toPatchSchema(badgeSchema),
+  player_badges: toPatchSchema(playerBadgeSchema),
   contact_messages: z.object({
     status: z.enum(["new", "read", "replied", "archived"]),
   }),
@@ -108,6 +114,9 @@ const SOFT_DELETABLE = new Set([
   "social_posts",
   "site_navigation",
   "legal_pages",
+  "trophies",
+  "badges",
+  "player_badges",
 ]);
 
 function notFound() {

@@ -2,8 +2,10 @@ import {
   getGames,
   getLeaderboardData,
   getNews,
+  getTeamIdsForPlayer,
   getTournaments,
 } from "@/lib/data";
+import { getSessionActor } from "@/lib/auth";
 import { getLatestMatchResultsData, getPortalBundle } from "@/lib/portal-data";
 import { getSiteBranding } from "@/lib/site-branding";
 import { getSiteSettings, isHomeSectionEnabled } from "@/lib/site-settings";
@@ -60,6 +62,7 @@ export default async function HomePage({
     leaderboardRes,
     newsRes,
     resultsRes,
+    actor,
   ] = await Promise.all([
     getPortalBundle(wantPreview),
     getSiteSettings(),
@@ -69,7 +72,9 @@ export default async function HomePage({
     getLeaderboardData(),
     getNews(),
     getLatestMatchResultsData(),
+    getSessionActor(),
   ]);
+  const viewerTeamIds = actor?.playerId ? await getTeamIdsForPlayer(actor.playerId) : [];
 
   const features = settings.features;
   const games = gamesRes.data;
@@ -141,6 +146,7 @@ export default async function HomePage({
           branding={branding}
           showLeaderboards={features.leaderboards}
           showRoadmap={showSection("series") && features.schedule}
+          viewerTeamIds={viewerTeamIds}
         />
 
         <FigmaGamesAndNewsRow
@@ -158,6 +164,7 @@ export default async function HomePage({
             games={games}
             sections={portal.sections}
             branding={branding}
+            viewerTeamIds={viewerTeamIds}
           />
         ) : null}
 

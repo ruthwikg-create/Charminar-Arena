@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import { getGames, getTeamBySlug } from "@/lib/data";
+import { getGames, getTeamBySlug, getTrophiesForTeam } from "@/lib/data";
 import { checkPageFeature } from "@/lib/feature-guard";
+import { TrophyCabinet, TrophyCornerStrip } from "@/components/players/trophy-badge";
+import { BackButton } from "@/components/layout/back-button";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,8 @@ export default async function TeamDetailPage({
   ]);
   if (!team) notFound();
 
+  const trophies = await getTrophiesForTeam(team.id);
+
   const game = gamesRes.data.find((g) => g.id === team.primary_game_id);
   const accent = game?.accent_color ?? "#C59B45";
   const totalKills = scores.reduce((acc, s) => acc + Number(s.kills), 0);
@@ -27,14 +31,10 @@ export default async function TeamDetailPage({
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-10 px-6 py-12 sm:px-10 lg:px-14">
-      <Link
-        href="/teams"
-        className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass hover:underline"
-      >
-        ← All Teams
-      </Link>
+      <BackButton fallbackHref="/teams" label="All Teams" />
 
       {/* Official Team Organization Banner */}
+      <div className="relative">
       <div className="border brass-hairline bg-night-elevated overflow-hidden">
         <div className="p-8 sm:p-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between border-b brass-hairline">
           <div className="flex items-center gap-5">
@@ -96,6 +96,15 @@ export default async function TeamDetailPage({
           </div>
         </div>
       </div>
+      {trophies.length > 0 ? (
+        <div className="absolute right-4 top-4 z-20 rounded-sm bg-night/70 p-2 backdrop-blur-sm">
+          <TrophyCornerStrip trophies={trophies} />
+        </div>
+      ) : null}
+      </div>
+
+      {/* Trophies Secured */}
+      <TrophyCabinet trophies={trophies} />
 
       {/* Active Roster with Player Portraits */}
       <section className="space-y-4">

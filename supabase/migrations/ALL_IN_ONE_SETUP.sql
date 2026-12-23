@@ -330,7 +330,8 @@ begin
     'social_links',
     'social_posts',
     'site_navigation',
-    'legal_pages'
+    'legal_pages',
+    'trophies'
   ]
   loop
     if to_regclass('public.' || t) is not null then
@@ -350,6 +351,29 @@ alter table public.players add column if not exists suspension_reason text;
 alter table public.players add column if not exists suspended_by text;
 alter table public.players add column if not exists suspended_at timestamptz;
 
+-- Player career card fields (in-game identity, stats, social links)
+alter table public.players add column if not exists in_game_name text;
+alter table public.players add column if not exists in_game_id text;
+alter table public.players add column if not exists kills int not null default 0 check (kills >= 0);
+alter table public.players add column if not exists deaths int not null default 0 check (deaths >= 0);
+alter table public.players add column if not exists matches_played int not null default 0 check (matches_played >= 0);
+alter table public.players add column if not exists instagram_url text;
+alter table public.players add column if not exists youtube_url text;
+alter table public.players add column if not exists x_url text;
+alter table public.players add column if not exists discord_handle text;
+alter table public.players add column if not exists twitch_url text;
+alter table public.players add column if not exists signature text;
+alter table public.players add column if not exists signature_url text;
+alter table public.players add column if not exists card_theme text not null default 'default';
+alter table public.players add column if not exists signature_font text not null default 'classic';
+alter table public.players add column if not exists title text;
+
+-- Give every existing Super Admin the platform's own title by default.
+update public.players
+   set title = 'charminar-arena-admin'
+ where role = 'admin'
+   and (title is null or title = '');
+
 create table if not exists public.player_suspensions (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references public.players(id) on delete cascade,
@@ -367,7 +391,8 @@ create table if not exists public.player_suspensions (
 create index if not exists idx_player_suspensions_player on public.player_suspensions(player_id, starts_at desc);
 
 -- Update public_players view to exclude soft-deleted players & never leak PII
-create or replace view public.public_players as
+drop view if exists public.public_players;
+create view public.public_players as
 select
   id,
   handle,
@@ -375,6 +400,21 @@ select
   avatar_url,
   bio,
   primary_game_id,
+  in_game_name,
+  in_game_id,
+  kills,
+  deaths,
+  matches_played,
+  instagram_url,
+  youtube_url,
+  x_url,
+  discord_handle,
+  twitch_url,
+  signature,
+  signature_url,
+  card_theme,
+  signature_font,
+  title,
   is_sample,
   created_at
 from public.players
@@ -623,7 +663,8 @@ begin
     'social_links',
     'social_posts',
     'site_navigation',
-    'legal_pages'
+    'legal_pages',
+    'trophies'
   ]
   loop
     if to_regclass('public.' || t) is not null then
@@ -726,6 +767,140 @@ grant execute on function public.increment_sponsor_ad_click(uuid) to service_rol
 
 
 -- ============================================================================
+-- CHARMINAR ARENA — Achievement Trophies Migration (0008)
+-- ============================================================================
+-- Awards/medals attachable to a player and/or a team. Each row can repeat a
+-- badge type with a count multiplier (x2, x3, …) and carries a hover reason.
+
+create table if not exists public.trophies (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid references public.players(id) on delete cascade,
+  team_id uuid references public.teams(id) on delete cascade,
+  title text not null check (char_length(title) between 2 and 80),
+  reason text not null default '' check (char_length(reason) <= 400),
+  icon_key text not null default 'champion',
+  count int not null default 1 check (count between 1 and 99),
+  sort_order int not null default 0,
+  is_visible boolean not null default true,
+  publish_status public.publish_status not null default 'published',
+  is_sample boolean not null default false,
+  deleted_at timestamptz,
+  deleted_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint trophies_target_chk check (player_id is not null or team_id is not null)
+);
+
+create index if not exists idx_trophies_player on public.trophies (player_id, sort_order)
+  where deleted_at is null;
+create index if not exists idx_trophies_team on public.trophies (team_id, sort_order)
+  where deleted_at is null;
+
+drop trigger if exists trg_trophies_updated_at on public.trophies;
+create trigger trg_trophies_updated_at before update on public.trophies
+for each row execute function public.set_updated_at();
+
+alter table public.trophies enable row level security;
+alter table public.trophies force row level security;
+
+-- Player-owned trophy showcase control (admin still awards the trophy itself)
+alter table public.trophies add column if not exists hidden_by_player boolean not null default false;
+alter table public.trophies add column if not exists player_sort int;
+
+drop policy if exists trophies_public_read on public.trophies;
+create policy trophies_public_read
+  on public.trophies
+  for select to anon, authenticated
+  using (publish_status = 'published' and is_visible = true and hidden_by_player = false and deleted_at is null);
+
+-- ----------------------------------------------------------------------------
+-- Badge / role catalog (admin-managed) + badges granted to players
+-- ----------------------------------------------------------------------------
+create table if not exists public.badges (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  label text not null check (char_length(label) between 2 and 40),
+  description text not null default '' check (char_length(description) <= 400),
+  category text not null default 'custom' check (category in ('role', 'weapon', 'achievement', 'custom')),
+  icon_key text not null default 'award',
+  tone text not null default 'gold',
+  is_active boolean not null default true,
+  sort_order int not null default 0,
+  is_sample boolean not null default false,
+  deleted_at timestamptz,
+  deleted_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_badges_category on public.badges (category, sort_order)
+  where deleted_at is null;
+
+drop trigger if exists trg_badges_updated_at on public.badges;
+create trigger trg_badges_updated_at before update on public.badges
+for each row execute function public.set_updated_at();
+
+alter table public.badges enable row level security;
+alter table public.badges force row level security;
+
+drop policy if exists badges_public_read on public.badges;
+create policy badges_public_read
+  on public.badges
+  for select to anon, authenticated
+  using (is_active = true and deleted_at is null);
+
+create table if not exists public.player_badges (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid not null references public.players(id) on delete cascade,
+  badge_id uuid not null references public.badges(id) on delete cascade,
+  is_visible boolean not null default true,
+  sort_order int not null default 0,
+  awarded_by text,
+  is_sample boolean not null default false,
+  deleted_at timestamptz,
+  deleted_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (player_id, badge_id)
+);
+
+create index if not exists idx_player_badges_player on public.player_badges (player_id, sort_order)
+  where deleted_at is null;
+create index if not exists idx_player_badges_badge on public.player_badges (badge_id)
+  where deleted_at is null;
+
+drop trigger if exists trg_player_badges_updated_at on public.player_badges;
+create trigger trg_player_badges_updated_at before update on public.player_badges
+for each row execute function public.set_updated_at();
+
+alter table public.player_badges enable row level security;
+alter table public.player_badges force row level security;
+
+drop policy if exists player_badges_public_read on public.player_badges;
+create policy player_badges_public_read
+  on public.player_badges
+  for select to anon, authenticated
+  using (is_visible = true and deleted_at is null);
+
+insert into public.badges (slug, label, description, category, icon_key, tone, sort_order)
+values
+  ('captain',        'Captain',            'Leads the squad, calls the strategy and owns the shot-calling.',       'role',   'crown',            'gold',    10),
+  ('supporter',      'Supporter',          'Backs up the squad with utility, revives and map control.',            'role',   'shield',           'teal',    20),
+  ('nader',          'Nader',              'Utility specialist — grenades, smokes and area denial.',               'role',   'bomb',             'crimson', 30),
+  ('healer',         'Healer',             'Keeps the squad alive — revives, heals and holds the backline.',       'role',   'heart-handshake',  'teal',    35),
+  ('rusher',         'Rusher',             'Entry fragger who breaks open the site and takes first contact.',      'role',   'zap',              'magenta', 40),
+  ('role-sniper',    'Sniper',             'Holds long angles and wins the opening pick with the big gun.',        'role',   'crosshair',        'violet',  50),
+  ('weapon-sniper',  'Sniper Rifle',       'Specialist with bolt-action and DMR marksman rifles.',                 'weapon', 'weapon-sniper',    'violet',  110),
+  ('weapon-ar',      'Assault Rifle (AR)', 'Specialist with assault rifles — the all-round workhorse.',            'weapon', 'weapon-ar',        'gold',    120),
+  ('weapon-smg',     'SMG',                'Specialist with sub-machine guns — close-range aggression.',           'weapon', 'weapon-smg',       'crimson', 130),
+  ('weapon-shotgun', 'Shotgun',            'Specialist with shotguns — brutal inside buildings.',                  'weapon', 'weapon-shotgun',   'bronze',  140),
+  ('weapon-pistol',  'Pistol',             'Specialist with sidearms — deadly in pistol rounds.',                  'weapon', 'weapon-pistol',    'silver',  150),
+  ('weapon-lmg',     'LMG',                'Specialist with light machine guns — suppressive fire.',               'weapon', 'weapon-lmg',       'teal',    160),
+  ('weapon-launcher','Launcher',           'Specialist with rocket launchers and heavy explosives.',               'weapon', 'weapon-launcher',  'ember',   170)
+on conflict (slug) do nothing;
+
+
+-- ============================================================================
 -- CHARMINAR ARENA — Portal Upgrade Sample Seed (0004)
 -- ============================================================================
 -- Run AFTER 0003_esports_portal.sql. All sample entries use Charminar Arena
@@ -824,8 +999,9 @@ values
   ('f3000000-0000-4000-8000-000000000003', 'header', 'Leaderboards', '/leaderboards', 3, true, 'published'),
   ('f3000000-0000-4000-8000-000000000004', 'header', 'Brackets', '/brackets', 4, true, 'published'),
   ('f3000000-0000-4000-8000-000000000005', 'header', 'Schedule (IST)', '/schedule', 5, true, 'published'),
-  ('f3000000-0000-4000-8000-000000000006', 'header', 'Teams & Players', '/teams', 6, true, 'published'),
-  ('f3000000-0000-4000-8000-000000000007', 'header', 'Media', '/media', 7, true, 'published'),
+  ('f3000000-0000-4000-8000-000000000006', 'header', 'Teams', '/teams', 6, true, 'published'),
+  ('f3000000-0000-4000-8000-000000000019', 'header', 'Players', '/players', 7, true, 'published'),
+  ('f3000000-0000-4000-8000-000000000007', 'header', 'Media', '/media', 8, true, 'published'),
   ('f3000000-0000-4000-8000-000000000015', 'footer_legal', 'Privacy Policy', '/privacy', 1, true, 'published'),
   ('f3000000-0000-4000-8000-000000000016', 'footer_legal', 'Terms of Service', '/terms', 2, true, 'published'),
   ('f3000000-0000-4000-8000-000000000017', 'footer_legal', 'Cookie Policy', '/cookies', 3, true, 'published'),
@@ -844,6 +1020,16 @@ on conflict (slug) do nothing;
 update public.news set is_featured = true, related_tags = array['deccan-vanguard','hyderabad','open'] where slug = 'season-1-hyderabad-circuit-announced';
 update public.news set related_tags = array['rules','safety','fair-play'] where slug = 'guardian-consent-and-fair-play-policy';
 update public.news set related_tags = array['platform','hyderabad'] where slug = 'lite-mode-low-end-android-update';
+
+-- Achievement Trophies (sample cabinet — replace or add your own in /admin)
+insert into public.trophies (id, player_id, team_id, title, reason, icon_key, count, sort_order, is_visible, publish_status, is_sample)
+values
+  ('a0000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', null, 'Man of the Match', 'Awarded for carrying Deccan Ronin to a Night Crown BGMI Cup lobby win with 11 kills.', 'man_of_the_match', 3, 1, true, 'published', true),
+  ('a0000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000001', null, 'Top of Leaderboard', 'Finished #1 on the Charminar Crown season leaderboard for total points.', 'top_leaderboard', 1, 2, true, 'published', true),
+  ('a0000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000004', null, 'Most Kills', 'Led the lobby for eliminations across a full match day with 24 kills.', 'most_kills', 2, 1, true, 'published', true),
+  ('a0000000-0000-4000-8000-000000000004', null, '40000000-0000-4000-8000-000000000001', 'Champion', 'Won the Charminar Crown BGMI Series 1 Grand Finals.', 'champion', 1, 1, true, 'published', true),
+  ('a0000000-0000-4000-8000-000000000005', null, '40000000-0000-4000-8000-000000000003', 'Win Streak', 'Three consecutive lobby wins during the Emerald Drop Cup qualifiers.', 'streak', 3, 2, true, 'published', true)
+on conflict (id) do nothing;
 
 
 -- Reload PostgREST schema cache immediately so /admin saves work right away with zero SQL errors

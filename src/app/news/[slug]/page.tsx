@@ -7,6 +7,7 @@ import { getNews, getNewsBySlug } from "@/lib/data";
 import { formatIST } from "@/lib/utils";
 import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { NewsShareButton } from "@/components/news/news-share-button";
+import { BackButton } from "@/components/layout/back-button";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +43,7 @@ export default async function NewsArticlePage({
 
   return (
     <article className="mx-auto max-w-4xl space-y-10 px-6 py-12 sm:px-10">
-      <Link
-        href="/news"
-        className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass hover:underline"
-      >
-        ← All News
-      </Link>
+      <BackButton fallbackHref="/news" label="All News" />
       <div className="space-y-3 border-b brass-hairline pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em]">

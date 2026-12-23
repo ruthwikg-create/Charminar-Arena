@@ -164,6 +164,77 @@
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.72);
 }
 
+/* ---------------------------------------------------------------------------
+   Badge, title & trophy tone tokens — theme-aware so chips stay legible in BOTH
+   modes (light-mode text is a deep saturated ink, dark-mode text is a pastel).
+   Consumed via `var(--badge-<tone>-fg|border|bg)` from lib/badges.ts.
+   --------------------------------------------------------------------------- */
+:root {
+  --badge-gold-fg: #6f4a00;
+  --badge-gold-border: #b8860b;
+  --badge-gold-bg: rgba(212, 160, 23, 0.16);
+  --badge-silver-fg: #47515f;
+  --badge-silver-border: #6b7686;
+  --badge-silver-bg: rgba(100, 116, 139, 0.14);
+  --badge-bronze-fg: #7a4310;
+  --badge-bronze-border: #a05a1e;
+  --badge-bronze-bg: rgba(180, 112, 58, 0.16);
+  --badge-crimson-fg: #9f1319;
+  --badge-crimson-border: #c81e1e;
+  --badge-crimson-bg: rgba(200, 30, 30, 0.12);
+  --badge-teal-fg: #0b6559;
+  --badge-teal-border: #0f9488;
+  --badge-teal-bg: rgba(18, 165, 148, 0.14);
+  --badge-violet-fg: #5b21b6;
+  --badge-violet-border: #7c3aed;
+  --badge-violet-bg: rgba(124, 58, 237, 0.12);
+  --badge-magenta-fg: #9d174d;
+  --badge-magenta-border: #db2777;
+  --badge-magenta-bg: rgba(236, 72, 153, 0.12);
+  --badge-cyan-fg: #0e6d84;
+  --badge-cyan-border: #0891b2;
+  --badge-cyan-bg: rgba(34, 211, 238, 0.16);
+  --badge-ember-fg: #9a3d05;
+  --badge-ember-border: #ea580c;
+  --badge-ember-bg: rgba(249, 115, 22, 0.14);
+  --badge-lime-fg: #4d7c0f;
+  --badge-lime-border: #65a30d;
+  --badge-lime-bg: rgba(132, 204, 22, 0.18);
+}
+
+.dark {
+  --badge-gold-fg: #fbe7a1;
+  --badge-gold-border: #d4a017;
+  --badge-gold-bg: rgba(212, 160, 23, 0.16);
+  --badge-silver-fg: #edf1f6;
+  --badge-silver-border: #9aa6b4;
+  --badge-silver-bg: rgba(154, 166, 180, 0.16);
+  --badge-bronze-fg: #f3c79a;
+  --badge-bronze-border: #b4703a;
+  --badge-bronze-bg: rgba(180, 112, 58, 0.18);
+  --badge-crimson-fg: #fba9a4;
+  --badge-crimson-border: #c81e1e;
+  --badge-crimson-bg: rgba(200, 30, 30, 0.18);
+  --badge-teal-fg: #a8f0e4;
+  --badge-teal-border: #12a594;
+  --badge-teal-bg: rgba(18, 165, 148, 0.16);
+  --badge-violet-fg: #d8c2fb;
+  --badge-violet-border: #7c3aed;
+  --badge-violet-bg: rgba(124, 58, 237, 0.18);
+  --badge-magenta-fg: #fbcfe8;
+  --badge-magenta-border: #ec4899;
+  --badge-magenta-bg: rgba(236, 72, 153, 0.18);
+  --badge-cyan-fg: #cffafe;
+  --badge-cyan-border: #22d3ee;
+  --badge-cyan-bg: rgba(34, 211, 238, 0.16);
+  --badge-ember-fg: #fed7aa;
+  --badge-ember-border: #f97316;
+  --badge-ember-bg: rgba(249, 115, 22, 0.18);
+  --badge-lime-fg: #ecfccb;
+  --badge-lime-border: #84cc16;
+  --badge-lime-bg: rgba(132, 204, 22, 0.16);
+}
+
 @theme inline {
   /* Semantic tokens (preferred for all new code) */
   --color-surface: var(--surface);
@@ -437,6 +508,407 @@ h3,
 .hero-arch-breathe { animation: arena-arch-breathe 8s ease-in-out infinite; transform-origin: center; }
 .hero-grid-move { animation: arena-grid-scroll 14s linear infinite; }
 .hero-ember { animation: arena-ember-float 5.5s ease-in-out infinite; }
+
+/* ============================================================================
+   Animated player-card skins — 70 presets (15 motion primitives × tones).
+   Applied via `.player-card-skin` + `data-anim` / `data-tone` attributes.
+   Only `transform`, `opacity` and background layers animate; the overlays sit
+   above content but are `pointer-events:none`. Animated cards also share a
+   premium gloss sweep, a glow frame, and a cursor-tracking tilt/glare (JS).
+   ============================================================================ */
+.player-card-skin {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease-out;
+}
+
+.player-card-skin::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: none;
+}
+
+/* Shared premium gloss sweep across every animated card. */
+.player-card-skin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.28) 46%,
+    rgba(255, 255, 255, 0.05) 54%,
+    transparent 66%
+  );
+  background-size: 240% 100%;
+  background-repeat: no-repeat;
+  transform: translateX(-130%);
+}
+
+/* Cursor-tracking glare (position driven by `--mx` / `--my` set in JS). */
+.player-card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.4),
+    transparent 62%
+  );
+}
+
+/* Glow frame + hover intensify for animated skins only. */
+.player-card-skin[data-anim]:not([data-anim="none"]) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sk-a) 42%, transparent),
+    0 16px 40px -20px color-mix(in srgb, var(--sk-a) 60%, transparent);
+}
+.player-card-skin[data-anim]:not([data-anim="none"]):hover {
+  will-change: transform;
+  filter: saturate(1.12) brightness(1.04);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sk-a) 78%, transparent),
+    0 26px 60px -18px color-mix(in srgb, var(--sk-a) 82%, transparent);
+}
+.player-card-skin[data-anim]:not([data-anim="none"])::after {
+  opacity: 0.9;
+  animation: skin-shine 7s ease-in-out infinite;
+}
+.player-card-skin[data-anim]:not([data-anim="none"]):hover::after {
+  animation-duration: 2.6s;
+}
+
+/* Animated rotating gradient border frame (rendered as a child span). */
+@property --sk-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes skin-border-spin {
+  to {
+    --sk-angle: 360deg;
+  }
+}
+@keyframes skin-frame-hue {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.player-card-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  opacity: 0.85;
+  background: conic-gradient(
+    from var(--sk-angle),
+    transparent 0deg,
+    color-mix(in srgb, var(--sk-c) 95%, transparent) 46deg,
+    transparent 132deg,
+    color-mix(in srgb, var(--sk-a) 90%, transparent) 226deg,
+    transparent 306deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: skin-border-spin 5.5s linear infinite, skin-frame-hue 3.6s ease-in-out infinite;
+}
+
+/* Colour tones (primary / deep / highlight) */
+.player-card-skin[data-tone="gold"]    { --sk-a: #f2b035; --sk-b: #7a5607; --sk-c: #fff2c2; }
+.player-card-skin[data-tone="crimson"] { --sk-a: #e23b3b; --sk-b: #6e0b0b; --sk-c: #ffc4c0; }
+.player-card-skin[data-tone="teal"]    { --sk-a: #12a594; --sk-b: #065148; --sk-c: #c3f6ee; }
+.player-card-skin[data-tone="violet"]  { --sk-a: #7c3aed; --sk-b: #3b1a7a; --sk-c: #e4d6fe; }
+.player-card-skin[data-tone="cyan"]    { --sk-a: #22d3ee; --sk-b: #0e7490; --sk-c: #cffafe; }
+.player-card-skin[data-tone="ember"]   { --sk-a: #f97316; --sk-b: #7c2d12; --sk-c: #fed7aa; }
+.player-card-skin[data-tone="ice"]     { --sk-a: #93c5fd; --sk-b: #1e3a8a; --sk-c: #e0f2fe; }
+.player-card-skin[data-tone="toxic"]   { --sk-a: #84cc16; --sk-b: #3f6212; --sk-c: #ecfccb; }
+.player-card-skin[data-tone="magenta"] { --sk-a: #ec4899; --sk-b: #831843; --sk-c: #fce7f3; }
+.player-card-skin[data-tone="chrome"]  { --sk-a: #cbd5e1; --sk-b: #334155; --sk-c: #f8fafc; }
+.player-card-skin                         { --sk-a: #cbd5e1; --sk-b: #334155; --sk-c: #f8fafc; }
+
+@keyframes skin-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes skin-aurora {
+  0%, 100% { transform: translate3d(-7%, -5%, 0) scale(1.06); }
+  50% { transform: translate3d(7%, 5%, 0) scale(1.16); }
+}
+@keyframes skin-scan {
+  to { transform: translate3d(0, 4px, 0); }
+}
+@keyframes skin-pulse {
+  0%, 100% { transform: scale(0.8); opacity: 0.3; }
+  50% { transform: scale(1.2); opacity: 0.85; }
+}
+@keyframes skin-ember {
+  to { transform: translate3d(0, -92px, 0); }
+}
+@keyframes skin-neon {
+  0%, 100% { opacity: 0.95; }
+  46% { opacity: 0.95; }
+  47% { opacity: 0.4; }
+  48% { opacity: 1; }
+  64% { opacity: 0.55; }
+  65% { opacity: 1; }
+}
+@keyframes skin-grid {
+  to { transform: translate3d(0, 34px, 0); }
+}
+@keyframes skin-ripple {
+  0% { transform: scale(0.55); opacity: 0; }
+  30% { opacity: 0.7; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes skin-glitch {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-5px, 2px, 0); }
+  20% { transform: translate3d(6px, -3px, 0); }
+  22% { transform: translate3d(0, 0, 0); }
+  68% { transform: translate3d(0, 0, 0); }
+  70% { transform: translate3d(5px, 2px, 0); }
+  72% { transform: translate3d(0, 0, 0); }
+}
+@keyframes skin-shine {
+  0%, 46% { transform: translateX(-130%); }
+  78%, 100% { transform: translateX(130%); }
+}
+@keyframes skin-cosmic {
+  to { transform: rotate(360deg) scale(1.12); }
+}
+@keyframes skin-plasma {
+  0%, 100% { transform: translate3d(-5%, -3%, 0) scale(1.06); }
+  33% { transform: translate3d(6%, 4%, 0) scale(1.22); }
+  66% { transform: translate3d(-4%, 7%, 0) scale(1.12); }
+}
+@keyframes skin-lightning {
+  0%, 100% { opacity: 0; }
+  6% { opacity: 0.9; }
+  8% { opacity: 0.12; }
+  10% { opacity: 0.8; }
+  15% { opacity: 0; }
+  52% { opacity: 0; }
+  54% { opacity: 0.88; }
+  57% { opacity: 0; }
+}
+@keyframes skin-circuit {
+  to { transform: translate3d(28px, 28px, 0); }
+}
+@keyframes skin-smoke {
+  0% { transform: translate3d(0, 14%, 0) scale(1.1); opacity: 0; }
+  32% { opacity: 0.55; }
+  100% { transform: translate3d(-7%, -16%, 0) scale(1.4); opacity: 0; }
+}
+
+/* 1 — Aurora */
+.player-card-skin[data-anim="aurora"]::before {
+  background-image:
+    radial-gradient(ellipse 55% 60% at 22% 26%, color-mix(in srgb, var(--sk-a) 60%, transparent), transparent 62%),
+    radial-gradient(ellipse 50% 55% at 80% 74%, color-mix(in srgb, var(--sk-b) 65%, transparent), transparent 64%);
+  background-size: 170% 170%;
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+  animation: skin-aurora 11s ease-in-out infinite;
+}
+
+/* 2 — Hologram */
+.player-card-skin[data-anim="holo"]::before {
+  inset: -35%;
+  background-image: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--sk-a) 70%, transparent) 60deg,
+    transparent 130deg,
+    color-mix(in srgb, var(--sk-c) 55%, transparent) 210deg,
+    transparent 300deg
+  );
+  mix-blend-mode: screen;
+  opacity: 0.5;
+  animation: skin-spin 9s linear infinite;
+}
+
+/* 3 — Scanline */
+.player-card-skin[data-anim="scanline"]::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--sk-a) 32%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.7;
+  animation: skin-scan 4s linear infinite;
+}
+
+/* 4 — Pulse */
+.player-card-skin[data-anim="pulse"]::before {
+  background-image: radial-gradient(
+    circle at 50% 55%,
+    color-mix(in srgb, var(--sk-a) 55%, transparent),
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: skin-pulse 3s ease-in-out infinite;
+}
+
+/* 5 — Embers */
+.player-card-skin[data-anim="ember"]::before {
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--sk-a) 95%, transparent) 0 1.6px, transparent 2.2px),
+    radial-gradient(circle, color-mix(in srgb, var(--sk-c) 80%, transparent) 0 1px, transparent 1.8px);
+  background-size: 46px 46px, 92px 92px;
+  background-position: 0 100%, 22px 40%;
+  mix-blend-mode: screen;
+  opacity: 0.8;
+  animation: skin-ember 6s linear infinite;
+}
+
+/* 6 — Neon */
+.player-card-skin[data-anim="neon"]::before {
+  inset: 0;
+  box-shadow:
+    inset 0 0 26px color-mix(in srgb, var(--sk-a) 70%, transparent),
+    inset 0 0 5px color-mix(in srgb, var(--sk-c) 80%, transparent);
+  opacity: 1;
+  animation: skin-neon 2.4s steps(1, end) infinite;
+}
+
+/* 7 — Data Grid */
+.player-card-skin[data-anim="grid"]::before {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--sk-a) 40%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--sk-a) 40%, transparent) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+  animation: skin-grid 6s linear infinite;
+}
+
+/* 8 — Spotlight */
+.player-card-skin[data-anim="spotlight"]::before {
+  inset: -45%;
+  background-image: conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg 250deg,
+    color-mix(in srgb, var(--sk-a) 75%, transparent) 300deg,
+    transparent 360deg
+  );
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: skin-spin 7s linear infinite;
+}
+
+/* 9 — Ripple */
+.player-card-skin[data-anim="ripple"]::before {
+  background-image: repeating-radial-gradient(
+    circle at 50% 55%,
+    color-mix(in srgb, var(--sk-a) 45%, transparent) 0 1px,
+    transparent 1px 20px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+  animation: skin-ripple 3.6s ease-out infinite;
+}
+
+/* 10 — Glitch */
+.player-card-skin[data-anim="glitch"]::before {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--sk-a) 55%, transparent),
+    transparent 32%,
+    transparent 68%,
+    color-mix(in srgb, var(--sk-b) 55%, transparent)
+  );
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: skin-glitch 3.4s steps(2, end) infinite;
+}
+
+/* 11 — Cosmic (rotating nebula) */
+.player-card-skin[data-anim="cosmic"]::before {
+  inset: -40%;
+  background-image:
+    radial-gradient(circle at 30% 38%, color-mix(in srgb, var(--sk-a) 72%, transparent), transparent 46%),
+    radial-gradient(circle at 70% 66%, color-mix(in srgb, var(--sk-b) 78%, transparent), transparent 50%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--sk-c) 42%, transparent), transparent 60%);
+  mix-blend-mode: screen;
+  opacity: 0.78;
+  animation: skin-cosmic 26s linear infinite;
+}
+
+/* 12 — Plasma (liquid blobs) */
+.player-card-skin[data-anim="plasma"]::before {
+  inset: -30%;
+  background-image:
+    radial-gradient(ellipse 45% 55% at 25% 30%, color-mix(in srgb, var(--sk-a) 78%, transparent), transparent 60%),
+    radial-gradient(ellipse 50% 46% at 76% 70%, color-mix(in srgb, var(--sk-c) 66%, transparent), transparent 62%);
+  filter: blur(6px);
+  mix-blend-mode: screen;
+  opacity: 0.78;
+  animation: skin-plasma 14s ease-in-out infinite;
+}
+
+/* 13 — Lightning (electric flicker) */
+.player-card-skin[data-anim="lightning"]::before {
+  background-image:
+    linear-gradient(105deg, transparent 44%, color-mix(in srgb, var(--sk-c) 88%, transparent) 49%, transparent 54%),
+    linear-gradient(74deg, transparent 60%, color-mix(in srgb, var(--sk-a) 72%, transparent) 64%, transparent 68%);
+  mix-blend-mode: screen;
+  animation: skin-lightning 5.5s ease-in-out infinite;
+}
+
+/* 14 — Circuit (tech traces) */
+.player-card-skin[data-anim="circuit"]::before {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--sk-a) 38%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--sk-a) 38%, transparent) 1px, transparent 1px),
+    radial-gradient(circle, color-mix(in srgb, var(--sk-c) 72%, transparent) 0 1.5px, transparent 2.1px);
+  background-size: 28px 28px, 28px 28px, 28px 28px;
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: skin-circuit 4s linear infinite;
+}
+
+/* 15 — Smoke (drifting haze) */
+.player-card-skin[data-anim="smoke"]::before {
+  inset: -20%;
+  background-image:
+    radial-gradient(ellipse 42% 30% at 30% 82%, color-mix(in srgb, var(--sk-a) 52%, transparent), transparent 62%),
+    radial-gradient(ellipse 36% 28% at 72% 86%, color-mix(in srgb, var(--sk-c) 46%, transparent), transparent 64%);
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  animation: skin-smoke 12s linear infinite;
+}
+
+/* Respect reduced-motion: keep the static skin, drop all motion. */
+@media (prefers-reduced-motion: reduce) {
+  .player-card-skin,
+  .player-card-skin::before,
+  .player-card-skin::after,
+  .player-card-frame,
+  .player-card-glare {
+    animation: none !important;
+    transition: none !important;
+  }
+  .player-card-skin::after,
+  .player-card-glare {
+    opacity: 0 !important;
+  }
+}
 
 /* Accessible focus outline */
 :focus-visible {

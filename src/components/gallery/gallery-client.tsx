@@ -82,7 +82,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
           onClick={() => setSelected(null)}
         >
           <div
-            className="relative max-w-4xl w-full border border-brass/70 bg-night p-4 sm:p-6 space-y-3"
+            className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto border border-brass/70 bg-night p-4 sm:p-6 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <button

@@ -59,6 +59,14 @@ export function revalidateForResource(resource: string, slug?: string | null): v
         revalidatePath("/players");
         if (slug) revalidatePath(`/players/${slug}`);
         break;
+      case "trophies":
+        revalidatePath("/players");
+        revalidatePath("/teams");
+        break;
+      case "badges":
+      case "player_badges":
+        revalidatePath("/players");
+        break;
       case "news":
         revalidatePath("/");
         revalidatePath("/news");

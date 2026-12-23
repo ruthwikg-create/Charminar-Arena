@@ -23,7 +23,8 @@ const HEADER_NAV_LINKS: Array<{
   { id: "leaderboards", label: "Leaderboards", href: "/leaderboards", feature: "leaderboards" },
   { id: "brackets", label: "Brackets", href: "/brackets", feature: "brackets" },
   { id: "schedule", label: "Schedule (IST)", href: "/schedule", feature: "schedule" },
-  { id: "teams", label: "Teams & Players", href: "/teams", feature: "teams" },
+  { id: "teams", label: "Teams", href: "/teams", feature: "teams" },
+  { id: "players", label: "Players", href: "/players", feature: "players" },
   { id: "media", label: "Media & Videos", href: "/media", feature: "media" },
 ];
 
@@ -117,9 +118,7 @@ export function SiteHeader({
               const active =
                 link.href === "/"
                   ? pathname === "/"
-                  : link.href === "/teams"
-                    ? pathname.startsWith("/teams") || pathname.startsWith("/players")
-                    : pathname.startsWith(link.href);
+                  : pathname === link.href || pathname.startsWith(`${link.href}/`);
 
               return (
                 <Link

@@ -75,6 +75,7 @@ export default async function AdminPage() {
         effectivePermissions={effectivePermissions}
         supabaseEnabled={isSupabaseConfigured()}
         roomEncryptionReady={isRoomEncryptionConfigured()}
+        viewerPlayerId={actor.playerId}
       />
     </div>
   );

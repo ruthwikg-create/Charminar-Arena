@@ -99,7 +99,7 @@ describe("Step 1 — Save bug root cause fixes (Zod patch schemas + null handlin
   it("formatDbError explains unmigrated tables/columns clearly without leaking SQL", () => {
     const missingTbl = formatDbError({ code: "PGRST205", message: "missing" }, "home_banners");
     expect(missingTbl.status).toBe(503);
-    expect(missingTbl.message).toContain("0003_esports_portal.sql");
+    expect(missingTbl.message).toContain("ALL_IN_ONE_SETUP.sql");
 
     const missingCol = formatDbError(
       { code: "PGRST204", message: "Could not find the 'is_featured' column of 'tournaments'" },

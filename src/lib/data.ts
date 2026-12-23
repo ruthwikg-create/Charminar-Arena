@@ -1,30 +1,37 @@
 import { isSupabaseConfigured } from "@/lib/env";
 import { getServiceSupabase } from "@/lib/supabase";
 import {
+  SAMPLE_BADGES,
   SAMPLE_GALLERY,
   SAMPLE_GAMES,
   SAMPLE_MATCHES,
   SAMPLE_NEWS,
   SAMPLE_PAGE_CONTENT,
+  SAMPLE_PLAYER_BADGES,
   SAMPLE_PLAYERS,
   SAMPLE_POINTS_RULES,
   SAMPLE_SCORES,
   SAMPLE_TEAMS,
   SAMPLE_TOURNAMENTS,
+  SAMPLE_TROPHIES,
 } from "@/lib/sample-data";
 import { aggregateLeaderboard, DEFAULT_TIE_BREAK_ORDER, type TieBreakKey } from "@/lib/scoring";
 import type {
+  Badge,
   GalleryItem,
   Game,
   Match,
   NewsArticle,
   PageContent,
+  PlayerBadge,
+  PlayerBadgeWithBadge,
   PointsRule,
   PublicPlayer,
   ScoreRecord,
   Team,
   TeamMember,
   Tournament,
+  Trophy,
 } from "@/lib/types";
 
 export interface CatalogMeta {
@@ -424,6 +431,185 @@ export async function getPublicPlayerByHandle(handle: string): Promise<{
     .filter((t): t is Team => Boolean(t));
 
   return { player: player as PublicPlayer, teams, meta: { isSampleMode: false } };
+}
+
+/** Team IDs the given player belongs to (used to tag "Your team" on the public leaderboard). */
+export async function getTeamIdsForPlayer(playerId: string): Promise<string[]> {
+  if (!isSupabaseConfigured()) {
+    return SAMPLE_TEAMS.filter((t) => t.captain_player_id === playerId).map((t) => t.id);
+  }
+  const sb = getServiceSupabase();
+  const { data } = await sb.from("team_members").select("team_id").eq("player_id", playerId);
+  return (data ?? []).map((m) => (m as { team_id: string }).team_id);
+}
+
+/**
+ * A trophy is publicly visible when the admin published & enabled it and the
+ * owner has not hidden it from their showcase.
+ */
+const PUBLIC_TROPHY_FILTER = (t: Trophy) =>
+  t.is_visible !== false && t.publish_status !== "draft" && t.hidden_by_player !== true;
+
+/** Admin visibility/publish gate that applies to the owner's showcase picker too. */
+const TROPHY_AWARDED_FILTER = (t: Trophy) =>
+  t.is_visible !== false && t.publish_status !== "draft";
+
+/** Owner-preferred order (falls back to the admin order when not reordered). */
+const trophyOrder = (a: Trophy, b: Trophy) =>
+  (a.player_sort ?? a.sort_order) - (b.player_sort ?? b.sort_order);
+
+/**
+ * Trophies awarded to a player, ordered for the profile cabinet. Pass
+ * `includeHidden` for the owner so their showcase picker can show toggles for
+ * trophies they have hidden.
+ */
+export async function getTrophiesForPlayer(
+  playerId: string,
+  includeHidden = false,
+): Promise<Trophy[]> {
+  const keep = includeHidden ? TROPHY_AWARDED_FILTER : PUBLIC_TROPHY_FILTER;
+  if (!isSupabaseConfigured()) {
+    return SAMPLE_TROPHIES.filter((t) => t.player_id === playerId && keep(t)).sort(trophyOrder);
+  }
+  const sb = getServiceSupabase();
+  const { data } = await sb
+    .from("trophies")
+    .select("*")
+    .eq("player_id", playerId)
+    .is("deleted_at", null);
+  return ((data ?? []) as Trophy[]).filter(keep).sort(trophyOrder);
+}
+
+/** Trophies awarded to a team, ordered for the profile cabinet. */
+export async function getTrophiesForTeam(teamId: string): Promise<Trophy[]> {
+  if (!isSupabaseConfigured()) {
+    return SAMPLE_TROPHIES.filter((t) => t.team_id === teamId && PUBLIC_TROPHY_FILTER(t)).sort(
+      trophyOrder,
+    );
+  }
+  const sb = getServiceSupabase();
+  const { data } = await sb
+    .from("trophies")
+    .select("*")
+    .eq("team_id", teamId)
+    .is("deleted_at", null);
+  return ((data ?? []) as Trophy[]).filter(PUBLIC_TROPHY_FILTER).sort(trophyOrder);
+}
+
+/** Bulk-load public player trophies grouped by player id (avoids N+1 on the directory). */
+export async function getTrophiesForPlayers(
+  playerIds: string[],
+): Promise<Record<string, Trophy[]>> {
+  const grouped: Record<string, Trophy[]> = {};
+  if (playerIds.length === 0) return grouped;
+  const collect = (list: Trophy[]) => {
+    for (const t of list) {
+      if (!t.player_id) continue;
+      (grouped[t.player_id] ??= []).push(t);
+    }
+    return grouped;
+  };
+  if (!isSupabaseConfigured()) {
+    return collect(
+      SAMPLE_TROPHIES.filter(
+        (t) => t.player_id && playerIds.includes(t.player_id) && PUBLIC_TROPHY_FILTER(t),
+      ).sort(trophyOrder),
+    );
+  }
+  const sb = getServiceSupabase();
+  const { data } = await sb
+    .from("trophies")
+    .select("*")
+    .in("player_id", playerIds)
+    .is("deleted_at", null);
+  return collect(((data ?? []) as Trophy[]).filter(PUBLIC_TROPHY_FILTER).sort(trophyOrder));
+}
+
+/** Join granted badges to their catalog rows and order them for display. */
+function joinBadges(grants: PlayerBadge[], catalog: Badge[]): PlayerBadgeWithBadge[] {
+  const byId = new Map(catalog.map((b) => [b.id, b]));
+  const out: PlayerBadgeWithBadge[] = [];
+  for (const g of grants) {
+    const badge = byId.get(g.badge_id);
+    if (badge) out.push({ ...g, badge });
+  }
+  return out.sort((a, b) => a.sort_order - b.sort_order);
+}
+
+/**
+ * Badges granted to a player. Pass `includeHidden` for the owner so their
+ * profile editor can show a show/hide toggle for every badge they were awarded.
+ * Only admin-granted rows are ever returned — players cannot create badges.
+ */
+export async function getBadgesForPlayer(
+  playerId: string,
+  includeHidden = false,
+): Promise<PlayerBadgeWithBadge[]> {
+  if (!isSupabaseConfigured()) {
+    const grants = SAMPLE_PLAYER_BADGES.filter(
+      (g) => g.player_id === playerId && (includeHidden || g.is_visible),
+    );
+    return joinBadges(
+      grants,
+      SAMPLE_BADGES.filter((b) => b.is_active),
+    );
+  }
+  const sb = getServiceSupabase();
+  let grantQuery = sb
+    .from("player_badges")
+    .select("*")
+    .eq("player_id", playerId)
+    .is("deleted_at", null);
+  if (!includeHidden) grantQuery = grantQuery.eq("is_visible", true);
+  const { data: grants } = await grantQuery;
+  const badgeIds = [...new Set(((grants ?? []) as PlayerBadge[]).map((g) => g.badge_id))];
+  if (badgeIds.length === 0) return [];
+  const { data: badges } = await sb
+    .from("badges")
+    .select("*")
+    .in("id", badgeIds)
+    .eq("is_active", true)
+    .is("deleted_at", null);
+  return joinBadges((grants ?? []) as PlayerBadge[], (badges ?? []) as Badge[]);
+}
+
+/** Bulk-load visible badges grouped by player id (avoids N+1 on the directory). */
+export async function getBadgesForPlayers(
+  playerIds: string[],
+): Promise<Record<string, PlayerBadgeWithBadge[]>> {
+  const grouped: Record<string, PlayerBadgeWithBadge[]> = {};
+  if (playerIds.length === 0) return grouped;
+  const collect = (list: PlayerBadgeWithBadge[]) => {
+    for (const j of list) (grouped[j.player_id] ??= []).push(j);
+    return grouped;
+  };
+  if (!isSupabaseConfigured()) {
+    const grants = SAMPLE_PLAYER_BADGES.filter(
+      (g) => g.is_visible && playerIds.includes(g.player_id),
+    );
+    return collect(
+      joinBadges(
+        grants,
+        SAMPLE_BADGES.filter((b) => b.is_active),
+      ),
+    );
+  }
+  const sb = getServiceSupabase();
+  const { data: grants } = await sb
+    .from("player_badges")
+    .select("*")
+    .in("player_id", playerIds)
+    .eq("is_visible", true)
+    .is("deleted_at", null);
+  const badgeIds = [...new Set(((grants ?? []) as PlayerBadge[]).map((g) => g.badge_id))];
+  if (badgeIds.length === 0) return grouped;
+  const { data: badges } = await sb
+    .from("badges")
+    .select("*")
+    .in("id", badgeIds)
+    .eq("is_active", true)
+    .is("deleted_at", null);
+  return collect(joinBadges((grants ?? []) as PlayerBadge[], (badges ?? []) as Badge[]));
 }
 
 export async function getNews(includeDrafts = false): Promise<{

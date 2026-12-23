@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { parseYouTubeVideoId } from "@/lib/youtube";
 import { PERMISSION_AREA_CATALOG, type PermissionArea } from "@/lib/permissions";
+import { TROPHY_KINDS } from "@/lib/trophies";
+import { CARD_THEME_VALUES } from "@/lib/card-themes";
+import { SIGNATURE_FONT_VALUES } from "@/lib/signature-fonts";
+import { BADGE_ICON_KEY_VALUES, BADGE_TONE_VALUES } from "@/lib/badges";
 
 const uuidSchema = z.string().uuid();
 const safeSlugSchema = z
@@ -35,6 +39,17 @@ const phoneSchema = z
   .string()
   .trim()
   .regex(/^[+]?[0-9\s\-]{10,15}$/, "Enter a valid 10-digit Indian phone number (with optional +91).");
+
+/** Optional http(s) link (e.g. social profile URLs). Empty string / null passes. */
+const safeOptionalUrl = z
+  .string()
+  .trim()
+  .refine(
+    (v) => v === "" || v.startsWith("https://") || v.startsWith("http://"),
+    "Must be a valid http(s) link.",
+  )
+  .optional()
+  .nullable();
 
 /**
  * Unwraps ZodDefault / ZodOptional so PATCH schemas NEVER inject default values
@@ -294,6 +309,21 @@ export const playerAdminSchema = z.object({
   bio: z.string().trim().max(500).nullable().default(""),
   primary_game_id: z.string().uuid().nullable().optional(),
   avatar_url: safeImageUrl,
+  in_game_name: nullableTrimmed(40),
+  in_game_id: nullableTrimmed(40),
+  kills: z.coerce.number().int().min(0).max(1000000).default(0),
+  deaths: z.coerce.number().int().min(0).max(1000000).default(0),
+  matches_played: z.coerce.number().int().min(0).max(100000).default(0),
+  instagram_url: safeOptionalUrl,
+  youtube_url: safeOptionalUrl,
+  x_url: safeOptionalUrl,
+  discord_handle: nullableTrimmed(60),
+  twitch_url: safeOptionalUrl,
+  signature: nullableTrimmed(120),
+  signature_url: safeImageUrl,
+  card_theme: z.enum(CARD_THEME_VALUES).default("default"),
+  signature_font: z.enum(SIGNATURE_FONT_VALUES).default("classic"),
+  title: nullableTrimmed(60),
   is_minor: z.boolean().optional(),
   guardian_consent: z.boolean().optional(),
   guardian_name: nullableTrimmed(80),
@@ -560,6 +590,40 @@ export const sponsorAdSchema = z.object({
   ends_at: z.string().nullable().optional(),
   is_active: z.boolean().default(true),
   sort_order: z.coerce.number().int().min(0).max(500).default(0),
+});
+
+export const trophySchema = z.object({
+  player_id: z.string().uuid().optional().nullable(),
+  team_id: z.string().uuid().optional().nullable(),
+  title: z.string().trim().min(2).max(80),
+  reason: z.string().trim().max(400).nullable().default(""),
+  icon_key: z
+    .enum(TROPHY_KINDS.map((k) => k.value) as [string, ...string[]])
+    .default("champion"),
+  count: z.coerce.number().int().min(1).max(99).default(1),
+  sort_order: z.coerce.number().int().min(0).max(500).default(0),
+  is_visible: z.boolean().default(true),
+  publish_status: publishStatusSchema,
+});
+
+export const badgeSchema = z.object({
+  slug: safeSlugSchema,
+  label: z.string().trim().min(2).max(40),
+  description: z.string().trim().max(400).nullable().default(""),
+  category: z.enum(["role", "weapon", "achievement", "custom"]).default("custom"),
+  icon_key: z.enum(BADGE_ICON_KEY_VALUES).default("award"),
+  tone: z.enum(BADGE_TONE_VALUES).default("gold"),
+  is_active: z.boolean().default(true),
+  sort_order: z.coerce.number().int().min(0).max(500).default(0),
+});
+
+/** Grants a catalog badge to a player. Admin-only — players can only toggle `is_visible`. */
+export const playerBadgeSchema = z.object({
+  player_id: z.string().uuid(),
+  badge_id: z.string().uuid(),
+  is_visible: z.boolean().default(true),
+  sort_order: z.coerce.number().int().min(0).max(500).default(0),
+  awarded_by: z.string().trim().max(120).nullable().optional(),
 });
 
 export const staffPermissionsUpdateSchema = z.object({

@@ -19,6 +19,7 @@ import {
 } from "@/lib/permissions";
 import { getAndSyncPlayerSuspension } from "@/lib/suspensions";
 import { getServiceSupabase } from "@/lib/supabase";
+import { DEFAULT_ADMIN_TITLE } from "@/lib/titles";
 import { formatIST } from "@/lib/utils";
 import type { PlayerRole } from "@/lib/types";
 
@@ -150,18 +151,27 @@ export async function getSessionActor(): Promise<SessionActor | null> {
         .replace(/[^a-z0-9_-]/g, "")
         .slice(0, 32);
       const uniqueHandle = `${baseHandle || "player"}-${user.id.slice(-4).toLowerCase()}`;
-      const { data: inserted } = await sb
+      const baseInsert = {
+        clerk_user_id: user.id,
+        handle: uniqueHandle,
+        display_name: displayName,
+        avatar_url: user.imageUrl ?? null,
+        email_private: primaryEmail,
+        role: dbRole,
+      };
+      const firstInsert = await sb
         .from("players")
-        .insert({
-          clerk_user_id: user.id,
-          handle: uniqueHandle,
-          display_name: displayName,
-          avatar_url: user.imageUrl ?? null,
-          email_private: primaryEmail,
-          role: dbRole,
-        })
+        .insert({ ...baseInsert, title: dbRole === "admin" ? DEFAULT_ADMIN_TITLE : null })
         .select("id")
         .maybeSingle();
+      let inserted = firstInsert.data;
+      // Graceful fallback until migration 0011 (title column) is applied.
+      if (
+        firstInsert.error &&
+        (firstInsert.error.code === "PGRST204" || firstInsert.error.code === "42703")
+      ) {
+        inserted = (await sb.from("players").insert(baseInsert).select("id").maybeSingle()).data;
+      }
       playerId = (inserted?.id as string | undefined) ?? null;
     }
   }

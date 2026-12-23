@@ -290,7 +290,7 @@ export function MediaVideoGrid({
           onClick={() => setModalVideo(null)}
         >
           <div
-            className="relative w-full max-w-5xl rounded-md border border-brand bg-surface-stage text-white overflow-hidden shadow-2xl"
+            className="relative max-h-[90vh] w-full max-w-5xl overflow-y-auto overflow-x-hidden rounded-md border border-brand bg-surface-stage text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-line-stage px-4 py-3 gap-4">

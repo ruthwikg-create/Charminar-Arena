@@ -462,6 +462,7 @@ export function FigmaOverviewRow({
   branding = DEFAULT_SITE_BRANDING,
   showLeaderboards = true,
   showRoadmap = true,
+  viewerTeamIds = [],
 }: {
   tournaments: Tournament[];
   seasonStandings: SeasonStanding[];
@@ -471,7 +472,9 @@ export function FigmaOverviewRow({
   branding?: SiteBranding;
   showLeaderboards?: boolean;
   showRoadmap?: boolean;
+  viewerTeamIds?: string[];
 }) {
+  const viewerTeams = useMemo(() => new Set(viewerTeamIds), [viewerTeamIds]);
   const [tab, setTab] = useState("overall");
   const featuredTwo = tournaments.slice(0, 2);
   const lbMeta = getSectionMeta(sections, "standings_mini", "Live Leaderboard", "VIEW ALL", "/leaderboards");
@@ -481,6 +484,7 @@ export function FigmaOverviewRow({
     if (tab === "overall") {
       return overallRows.slice(0, 5).map((r) => ({
         id: r.team_id,
+        teamId: r.team_id,
         rank: r.rank,
         name: r.team_name,
         points: r.total_points,
@@ -492,6 +496,7 @@ export function FigmaOverviewRow({
       .slice(0, 5)
       .map((s, idx) => ({
         id: s.id,
+        teamId: s.team_id,
         rank: idx + 1,
         name: s.team_name,
         points: s.season_points,
@@ -663,7 +668,14 @@ export function FigmaOverviewRow({
                     alt=""
                     className="w-6 h-6 mr-3 shrink-0 object-contain"
                   />
-                  <span className="flex-1 uppercase truncate">{row.name}</span>
+                  <span className="flex-1 uppercase truncate">
+                    {row.name}
+                    {row.teamId && viewerTeams.has(row.teamId) ? (
+                      <span className="ml-2 align-middle bg-brand px-1.5 py-0.5 text-[9px] font-bold text-brand-ink">
+                        YOU
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="pr-2 tabular-nums shrink-0">{row.points} PTS</span>
                 </div>
               ))}
@@ -820,12 +832,15 @@ export function FigmaPointsStandings({
   games,
   sections = [],
   branding = DEFAULT_SITE_BRANDING,
+  viewerTeamIds = [],
 }: {
   standings: SeasonStanding[];
   games: Game[];
   sections?: HomeSection[];
   branding?: SiteBranding;
+  viewerTeamIds?: string[];
 }) {
+  const viewerTeams = useMemo(() => new Set(viewerTeamIds), [viewerTeamIds]);
   const meta = getSectionMeta(sections, "standings", "Points Standings", "VIEW ALL", "/leaderboards");
   const gameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -945,7 +960,14 @@ export function FigmaPointsStandings({
                       <td className={rank <= 3 ? "text-brand-strong font-bold tabular-nums" : "tabular-nums"}>
                         {rank}
                       </td>
-                      <td className="uppercase">{r.team_name}</td>
+                      <td className="uppercase">
+                        {r.team_name}
+                        {r.team_id && viewerTeams.has(r.team_id) ? (
+                          <span className="ml-2 align-middle bg-brand px-1.5 py-0.5 text-[9px] font-bold text-brand-ink">
+                            YOU
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="text-fg-muted uppercase">
                         {r.game_id ? (gameMap.get(r.game_id) ?? "OPEN") : "OPEN"}
                       </td>

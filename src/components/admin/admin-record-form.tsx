@@ -15,13 +15,42 @@ import {
   type FieldDef,
   type RelationKey,
 } from "@/components/admin/admin-schemas";
+import { getBadgeCategory } from "@/lib/badges";
 
 export interface RelationOption {
   id: string;
   label: string;
+  /** Raw related record, used for mention-style auto-fill. */
+  data?: Record<string, unknown>;
 }
 
 export type RelationOptionsMap = Record<RelationKey, RelationOption[]>;
+
+const BADGE_GROUP_LABELS: Record<string, string> = {
+  role: "Roles",
+  weapon: "Weapon Roles",
+  achievement: "Achievements",
+  custom: "Custom",
+};
+
+/** Group relation options into `<optgroup>`s by a field on the related record. */
+function groupRelationOptions(
+  opts: RelationOption[],
+  groupBy: string,
+): Array<[string, RelationOption[]]> {
+  const buckets = new Map<string, RelationOption[]>();
+  for (const opt of opts) {
+    const raw = opt.data?.[groupBy];
+    const key =
+      groupBy === "category"
+        ? BADGE_GROUP_LABELS[String(raw)] ?? getBadgeCategory(String(raw ?? "")).label
+        : String(raw ?? "Other");
+    const list = buckets.get(key);
+    if (list) list.push(opt);
+    else buckets.set(key, [opt]);
+  }
+  return [...buckets.entries()];
+}
 
 function toDatetimeLocalValue(raw: unknown): string {
   if (typeof raw !== "string" || !raw) return "";
@@ -232,17 +261,38 @@ export function AdminRecordForm({
           {labelEl}
           <select
             value={typeof raw === "string" ? raw : ""}
-            onChange={(e) =>
-              setField(field.name, e.target.value === "" ? (field.nullable ? null : "") : e.target.value)
-            }
+            onChange={(e) => {
+              const nextId = e.target.value === "" ? (field.nullable ? null : "") : e.target.value;
+              const patch: Record<string, unknown> = { [field.name]: nextId };
+              if (field.autoFill && typeof nextId === "string" && nextId) {
+                const picked = opts.find((o) => o.id === nextId);
+                if (picked?.data) {
+                  for (const [target, source] of Object.entries(field.autoFill)) {
+                    const v = picked.data[source];
+                    if (v !== undefined && v !== null) patch[target] = v;
+                  }
+                }
+              }
+              onChange({ ...value, ...patch });
+            }}
             className="input-ds h-10 py-0"
           >
             <option value="">{field.nullable ? "— None —" : "— Select —"}</option>
-            {opts.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
+            {field.groupBy
+              ? groupRelationOptions(opts, field.groupBy).map(([group, list]) => (
+                  <optgroup key={group} label={group}>
+                    {list.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))
+              : opts.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
           </select>
           {helpEl}
           {errEl}

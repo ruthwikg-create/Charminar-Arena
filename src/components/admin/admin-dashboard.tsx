@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -41,6 +41,7 @@ import { formatIST } from "@/lib/utils";
 import type { PlayerRole } from "@/lib/types";
 import {
   AdminRecordForm,
+  type RelationOption,
   type RelationOptionsMap,
 } from "@/components/admin/admin-record-form";
 import {
@@ -54,7 +55,11 @@ import { DatabaseSetupPanel } from "@/components/admin/database-setup-panel";
 import { EmailQueuePanel } from "@/components/admin/email-queue-panel";
 import { ReportsPanel } from "@/components/admin/reports-panel";
 import { safeFetchJson } from "@/components/admin/admin-http";
-import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
+import {
+  broadcastSiteUpdate,
+  SITE_SYNC_CHANNEL,
+  SITE_SYNC_STORAGE_KEY,
+} from "@/components/providers/live-refresh";
 import type { SchemaStatusReport } from "@/lib/schema-check";
 
 type TabKey =
@@ -85,6 +90,9 @@ type TabKey =
   | "games"
   | "teams"
   | "players"
+  | "trophies"
+  | "badges"
+  | "player_badges"
   | "contact_messages"
   | "deletion_requests"
   | "audit_logs"
@@ -137,6 +145,9 @@ const SIDEBAR_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
       { key: "games", label: "Games", area: "content" },
       { key: "teams", label: "Teams", area: "teams" },
       { key: "players", label: "Players & Bans", area: "players" },
+      { key: "trophies", label: "Trophies & Awards", area: "players" },
+      { key: "badges", label: "Badges & Roles", area: "players" },
+      { key: "player_badges", label: "Grant Badges", area: "players" },
     ],
   },
   {
@@ -175,6 +186,9 @@ const SOFT_DELETABLE = new Set<TabKey>([
   "games",
   "teams",
   "players",
+  "trophies",
+  "badges",
+  "player_badges",
   "news",
   "gallery",
   "contact_messages",
@@ -196,6 +210,9 @@ const REORDERABLE = new Set<TabKey>([
   "gallery",
   "games",
   "tournaments",
+  "trophies",
+  "badges",
+  "player_badges",
 ]);
 
 const PUBLISHABLE_CMS = new Set<TabKey>([
@@ -275,6 +292,15 @@ function getRowHeading(row: GenericRow): string {
   );
 }
 
+function buildRelationOption(r: GenericRow, viewerPlayerId: string | null): RelationOption {
+  const suffix = viewerPlayerId && r.id === viewerPlayerId ? " (you)" : "";
+  return {
+    id: r.id,
+    label: `${getRowHeading(r)}${r.tag ? ` [${String(r.tag)}]` : ""}${suffix}`,
+    data: r,
+  };
+}
+
 const PREVIEW_URL_BY_TAB: Partial<Record<TabKey, string>> = {
   home_banners: "/?preview=1",
   home_sections: "/?preview=1",
@@ -298,6 +324,7 @@ const EMPTY_RELATIONS: RelationOptionsMap = {
   matches: [],
   points_rules: [],
   players: [],
+  badges: [],
 };
 
 export function AdminDashboard({
@@ -306,12 +333,14 @@ export function AdminDashboard({
   effectivePermissions,
   supabaseEnabled,
   roomEncryptionReady,
+  viewerPlayerId,
 }: {
   adminName: string;
   adminRole: PlayerRole;
   effectivePermissions: PermissionMatrix;
   supabaseEnabled: boolean;
   roomEncryptionReady: boolean;
+  viewerPlayerId: string | null;
 }) {
   const isSuperAdmin = adminRole === "admin";
 
@@ -451,22 +480,20 @@ export function AdminDashboard({
       "matches",
       "points_rules",
       "players",
+      "badges",
     ] as const;
     const pairs = await Promise.all(
       keys.map(async (k) => {
         const res = await safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${k}`);
-        if (!res.ok) return [k, [] as Array<{ id: string; label: string }>] as const;
-        const opts = (res.data?.data ?? []).map((r) => ({
-          id: r.id,
-          label: `${getRowHeading(r)}${r.tag ? ` [${String(r.tag)}]` : ""}`,
-        }));
+        if (!res.ok) return [k, [] as RelationOption[]] as const;
+        const opts = (res.data?.data ?? []).map((r) => buildRelationOption(r, viewerPlayerId));
         return [k, opts] as const;
       }),
     );
     const next = { ...EMPTY_RELATIONS };
     for (const [k, opts] of pairs) next[k] = opts;
     setRelations(next);
-  }, [supabaseEnabled]);
+  }, [supabaseEnabled, viewerPlayerId]);
 
   useEffect(() => {
     if (!supabaseEnabled) return;
@@ -479,15 +506,13 @@ export function AdminDashboard({
       "matches",
       "points_rules",
       "players",
+      "badges",
     ] as const;
     void Promise.all(
       keys.map(async (k) => {
         const res = await safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${k}`);
-        if (!res.ok) return [k, [] as Array<{ id: string; label: string }>] as const;
-        const opts = (res.data?.data ?? []).map((r) => ({
-          id: r.id,
-          label: `${getRowHeading(r)}${r.tag ? ` [${String(r.tag)}]` : ""}`,
-        }));
+        if (!res.ok) return [k, [] as RelationOption[]] as const;
+        const opts = (res.data?.data ?? []).map((r) => buildRelationOption(r, viewerPlayerId));
         return [k, opts] as const;
       }),
     ).then((pairs) => {
@@ -499,14 +524,15 @@ export function AdminDashboard({
     return () => {
       active = false;
     };
-  }, [supabaseEnabled]);
+  }, [supabaseEnabled, viewerPlayerId]);
 
   const loadTab = useCallback(
-    async (target: TabKey) => {
+    async (target: TabKey, options?: { silent?: boolean }) => {
       if (!supabaseEnabled || SPECIAL_TABS.has(target)) {
         return;
       }
-      setLoading(true);
+      const silent = options?.silent ?? false;
+      if (!silent) setLoading(true);
       const params = new URLSearchParams();
       if (showDeleted && SOFT_DELETABLE.has(target)) params.set("include_deleted", "1");
       if (bannedOnly && target === "players") params.set("banned", "1");
@@ -515,12 +541,14 @@ export function AdminDashboard({
 
       const res = await safeFetchJson<{ data?: GenericRow[] }>(`/api/admin/${target}${qs}`);
       if (!res.ok) {
-        setNotice({ kind: "err", text: res.error ?? "Failed to load records." });
-        setRows([]);
+        if (!silent) {
+          setNotice({ kind: "err", text: res.error ?? "Failed to load records." });
+          setRows([]);
+        }
       } else {
         setRows(res.data?.data ?? []);
       }
-      setLoading(false);
+      if (!silent) setLoading(false);
     },
     [supabaseEnabled, showDeleted, bannedOnly, searchText],
   );
@@ -550,6 +578,97 @@ export function AdminDashboard({
       active = false;
     };
   }, [tab, supabaseEnabled, showDeleted, bannedOnly, searchText]);
+
+  // Real-time admin sync: reflect records saved by any other admin session
+  // (other tabs on this browser instantly via BroadcastChannel, other devices via
+  // gentle polling). Only the list + relation options refresh, so an open create or
+  // edit form is never clobbered.
+  const silentRefreshRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    silentRefreshRef.current = () => {
+      if (!supabaseEnabled || SPECIAL_TABS.has(tab)) return;
+      void loadTab(tab, { silent: true });
+      void loadRelations();
+    };
+  }, [supabaseEnabled, tab, loadTab, loadRelations]);
+
+  useEffect(() => {
+    if (!supabaseEnabled) return;
+    let lastTs = "";
+    let lastVersion = "";
+    try {
+      lastTs = window.localStorage.getItem(SITE_SYNC_STORAGE_KEY) ?? "";
+    } catch {
+      // ignore storage access errors
+    }
+
+    const triggerRefresh = (nextTs?: string) => {
+      if (nextTs && nextTs === lastTs) return;
+      if (nextTs) lastTs = nextTs;
+      silentRefreshRef.current();
+    };
+
+    const checkServerVersion = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/site-version", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as { v?: string };
+        const nextV = typeof json.v === "string" ? json.v : "";
+        if (!nextV) return;
+        if (!lastVersion) {
+          lastVersion = nextV;
+        } else if (nextV !== lastVersion) {
+          lastVersion = nextV;
+          silentRefreshRef.current();
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+
+    let ch: BroadcastChannel | null = null;
+    try {
+      if ("BroadcastChannel" in window) {
+        ch = new BroadcastChannel(SITE_SYNC_CHANNEL);
+        ch.onmessage = (ev: MessageEvent<{ type?: string; ts?: string }>) => {
+          if (ev.data?.type === "site-updated") triggerRefresh(ev.data.ts);
+        };
+      }
+    } catch {
+      ch = null;
+    }
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === SITE_SYNC_STORAGE_KEY && ev.newValue) triggerRefresh(ev.newValue);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const cur = window.localStorage.getItem(SITE_SYNC_STORAGE_KEY) ?? "";
+        if (cur && cur !== lastTs) {
+          triggerRefresh(cur);
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      void checkServerVersion();
+    };
+
+    void checkServerVersion();
+    const poll = window.setInterval(() => void checkServerVersion(), 15_000);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearInterval(poll);
+      ch?.close();
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [supabaseEnabled]);
 
   const selectTab = (next: TabKey) => {
     setTab(next);
@@ -987,89 +1106,99 @@ export function AdminDashboard({
 
   return (
     <div className="space-y-5 pb-16">
-      {/* Top Bar */}
-      <div className="panel-ds p-4 sm:p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-t-[3px] border-t-crimson">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <CharminarLogo size={38} className="hidden sm:inline-flex" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-brand-strong">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {isSuperAdmin ? "Super Admin Desk" : "Sub-Admin Desk"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-success/50 bg-success-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-success">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                Live Sync ON
-              </span>
-              {needsDbSetup ? (
-                <button
-                  type="button"
-                  onClick={() => selectTab("database")}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-warning bg-warning-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-strong hover:opacity-85 cursor-pointer"
-                >
-                  <Database className="h-3 w-3" />
-                  Setup Needed ({missingTablesCount} tables · {missingColsCount} cols)
-                </button>
-              ) : null}
+      {/* Dashboard Header */}
+      <header className="panel-ds overflow-hidden">
+        <div className="flex flex-col gap-4 border-t-[3px] border-t-crimson p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <CharminarLogo size={40} className="hidden shrink-0 sm:inline-flex" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-crimson-text">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {isSuperAdmin ? "Super Admin Desk" : "Sub-Admin Desk"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-success/40 bg-success-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-success">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
+                  Live Sync ON
+                </span>
+                {needsDbSetup ? (
+                  <button
+                    type="button"
+                    onClick={() => selectTab("database")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-warning/50 bg-warning-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-warning hover:opacity-85"
+                  >
+                    <Database className="h-3 w-3" />
+                    Setup Needed ({missingTablesCount} tables · {missingColsCount} cols)
+                  </button>
+                ) : null}
+              </div>
+              <h1 className="mt-1 truncate font-display text-2xl uppercase text-fg sm:text-3xl">
+                {activeTabLabel}
+              </h1>
+              <p className="truncate text-xs text-fg-muted">
+                Signed in as <strong className="text-fg-secondary">{adminName}</strong> · 2FA verified ·
+                Changes save permanently &amp; sync live.
+              </p>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl uppercase text-fg mt-0.5 truncate">
-              {activeTabLabel}
-            </h1>
-            <p className="text-xs text-fg-muted truncate">
-              Signed in as <strong className="text-fg-secondary">{adminName}</strong> · 2FA verified · Changes save permanently &amp; sync in real time.
-            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {canCreateTab && !editingId && !SPECIAL_TABS.has(tab) ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setCreateFormOpen((v) => !v);
+                  setFormDraft(buildDefaultRecord(tab));
+                  setFieldErrors({});
+                }}
+              >
+                {createFormOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {createFormOpen ? "Close Form" : "Add New"}
+              </Button>
+            ) : null}
+            <a
+              href={previewHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-line-strong bg-surface-elevated px-3 text-xs font-display font-bold uppercase tracking-wider text-fg transition-colors hover:border-crimson hover:text-crimson-text"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Live Site
+            </a>
+            {!SPECIAL_TABS.has(tab) ? (
+              <Button variant="outline" size="sm" onClick={() => void loadTab(tab)}>
+                <RefreshCw className="h-3.5 w-3.5" /> Refresh
+              </Button>
+            ) : null}
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canCreateTab && !editingId && !SPECIAL_TABS.has(tab) ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setCreateFormOpen((v) => !v);
-                setFormDraft(buildDefaultRecord(tab));
-                setFieldErrors({});
-              }}
-            >
-              {createFormOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              {createFormOpen ? "Close Form" : "Add New"}
-            </Button>
-          ) : null}
-          <a
-            href={previewHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-line-strong bg-surface-elevated px-3 text-xs font-display font-bold uppercase tracking-wider text-fg hover:border-crimson transition-colors"
-          >
-            <ExternalLink className="h-3.5 w-3.5" /> Live Site
-          </a>
-          {!SPECIAL_TABS.has(tab) ? (
-            <Button variant="outline" size="sm" onClick={() => void loadTab(tab)}>
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      </header>
 
       {!supabaseEnabled ? (
-        <div className="border border-warning bg-warning-bg p-4 text-sm text-fg rounded-[2px]">
-          Configure Supabase keys in <code className="font-mono text-brand-strong">.env.local</code> to
-          edit live database tables permanently.
+        <div className="flex items-start gap-2.5 rounded-[3px] border border-warning/50 bg-warning-bg p-4 text-sm text-fg">
+          <Database className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+          <span>
+            Configure Supabase keys in{" "}
+            <code className="font-mono text-brand-strong">.env.local</code> to edit live database
+            tables permanently.
+          </span>
         </div>
       ) : null}
 
       {!roomEncryptionReady ? (
-        <div className="border border-danger bg-danger-bg p-4 text-xs text-danger rounded-[2px]">
-          Set a 32-byte base64 <code className="font-mono">ROOM_SECRET_ENCRYPTION_KEY</code> before
-          releasing encrypted Room IDs &amp; Passwords.
+        <div className="flex items-start gap-2.5 rounded-[3px] border border-danger/50 bg-danger-bg p-4 text-xs text-danger">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Set a 32-byte base64 <code className="font-mono">ROOM_SECRET_ENCRYPTION_KEY</code> before
+            releasing encrypted Room IDs &amp; Passwords.
+          </span>
         </div>
       ) : null}
 
-      {/* Mobile / Tablet Clean Grouped Dropdown */}
+      {/* Mobile / Tablet grouped section picker */}
       <div className="lg:hidden">
-        <label className="grid gap-1 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-fg-muted">
+        <label className="grid gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-fg-muted">
           <span>Admin Section</span>
           <select
             value={tab}
@@ -1091,9 +1220,9 @@ export function AdminDashboard({
         </label>
       </div>
 
-      {/* Desktop Clean Sidebar + Content Workspace */}
-      <div className="grid gap-5 lg:grid-cols-[248px_minmax(0,1fr)] items-start">
-        <aside className="hidden lg:block panel-ds p-3 space-y-5 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto">
+      {/* Desktop sidebar + workspace */}
+      <div className="grid items-start gap-5 lg:grid-cols-[252px_minmax(0,1fr)]">
+        <aside className="hidden rounded-[3px] border border-line bg-surface-card p-3 shadow-[var(--shadow-sm)] lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:space-y-5 lg:overflow-y-auto">
           {visibleGroups.map((group) => (
             <div key={group.title} className="space-y-1">
               <div className="px-2.5 text-[10px] font-display font-bold uppercase tracking-[0.2em] text-fg-muted">
@@ -1108,9 +1237,9 @@ export function AdminDashboard({
                       key={t.key}
                       type="button"
                       onClick={() => selectTab(t.key)}
-                      className={`w-full flex items-center justify-between gap-2 rounded-[2px] px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer border-l-[3px] ${
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[3px] border-l-[3px] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                         isActive
-                          ? "border-crimson bg-surface-elevated text-fg font-semibold"
+                          ? "border-crimson bg-surface-elevated font-semibold text-fg"
                           : "border-transparent text-fg-secondary hover:bg-surface-elevated/60 hover:text-fg"
                       }`}
                     >
@@ -1157,7 +1286,7 @@ export function AdminDashboard({
           {roomTarget ? (
             <form
               onSubmit={(e) => void handleSaveRoom(e)}
-              className="border-2 border-teal bg-night-elevated p-5 space-y-3"
+              className="space-y-3 rounded-[3px] border border-line border-t-[3px] border-t-cyan bg-surface-card p-5"
             >
               <div className="flex items-center gap-2 font-display text-lg text-ivory">
                 <KeyRound className="h-5 w-5 text-teal-bright" />
@@ -1171,14 +1300,28 @@ export function AdminDashboard({
                   onChange={(e) => setRoomIdVal(e.target.value)}
                   className="input-ds"
                 />
-                <input
-                  required
-                  type="password"
-                  placeholder="Room Password"
-                  value={roomPassVal}
-                  onChange={(e) => setRoomPassVal(e.target.value)}
-                  className="input-ds"
-                />
+                <div className="relative">
+                  <input
+                    required
+                    type={showRoomPassword ? "text" : "password"}
+                    placeholder="Room Password"
+                    value={roomPassVal}
+                    onChange={(e) => setRoomPassVal(e.target.value)}
+                    className="input-ds pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRoomPassword((v) => !v)}
+                    aria-label={showRoomPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-fg-muted transition-colors hover:text-fg"
+                  >
+                    {showRoomPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
@@ -1236,7 +1379,7 @@ export function AdminDashboard({
                     type="checkbox"
                     checked={roomSendEmail}
                     onChange={(e) => setRoomSendEmail(e.target.checked)}
-                    className="h-4 w-4 accent-brass"
+                    className="h-4 w-4 accent-cyan"
                   />
                   <span>Queue individual emails</span>
                 </label>
@@ -1268,7 +1411,7 @@ export function AdminDashboard({
           {suspendPlayer ? (
             <form
               onSubmit={(e) => void handleSuspendSubmit(e)}
-              className="border-2 border-danger bg-danger-bg/50 p-5 space-y-3"
+              className="space-y-3 rounded-[3px] border border-danger/50 border-t-[3px] border-t-danger bg-surface-card p-5"
             >
               <div className="flex items-center gap-2 font-display text-lg text-danger">
                 <Ban className="h-5 w-5" /> Suspend / Ban Player: {suspendPlayer.name}
@@ -1286,7 +1429,7 @@ export function AdminDashboard({
                     type="checkbox"
                     checked={suspendPermanent}
                     onChange={(e) => setSuspendPermanent(e.target.checked)}
-                    className="h-4 w-4 accent-[#b91c1c]"
+                    className="h-4 w-4 accent-danger"
                   />
                   Permanent Ban (triggers security alert)
                 </label>
@@ -1308,7 +1451,7 @@ export function AdminDashboard({
                     type="checkbox"
                     checked={suspendSendEmail}
                     onChange={(e) => setSuspendSendEmail(e.target.checked)}
-                    className="h-4 w-4 accent-brass"
+                    className="h-4 w-4 accent-crimson"
                   />
                   Send suspension email
                 </label>
@@ -1326,7 +1469,7 @@ export function AdminDashboard({
 
           {/* Tournament Cancel / Postpone Modal */}
           {tActionModal ? (
-            <div className="border-2 border-brass bg-[#faf6ec] p-5 space-y-3">
+            <div className="space-y-3 rounded-[3px] border border-line border-t-[3px] border-t-brand bg-surface-card p-5">
               <div className="font-display text-lg text-ivory">
                 {tActionModal.kind === "cancel" ? "Cancel" : "Postpone"} Tournament:{" "}
                 {tActionModal.title}
@@ -1352,7 +1495,7 @@ export function AdminDashboard({
                   type="checkbox"
                   checked={tActionNotify}
                   onChange={(e) => setTActionNotify(e.target.checked)}
-                  className="h-4 w-4 accent-brass"
+                  className="h-4 w-4 accent-brand"
                 />
                 Email registered players individually
               </label>
@@ -1400,7 +1543,7 @@ export function AdminDashboard({
 
           {/* Team Roster Manager */}
           {rosterTeamId ? (
-            <div className="panel-ds border-2 border-teal p-5 space-y-4">
+            <div className="space-y-4 rounded-[3px] border border-line border-t-[3px] border-t-cyan bg-surface-card p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-display text-base text-ivory">
                   <Users className="h-4 w-4 text-teal-bright" /> Manage Team Roster &amp; Captain
@@ -1437,7 +1580,13 @@ export function AdminDashboard({
                 <select
                   required
                   value={newMemberPlayerId}
-                  onChange={(e) => setNewMemberPlayerId(e.target.value)}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setNewMemberPlayerId(id);
+                    const picked = relations.players.find((p) => p.id === id);
+                    const name = picked?.data?.display_name;
+                    if (typeof name === "string" && name) setNewMemberIgn(name);
+                  }}
                   className="input-ds h-9 py-0 text-xs"
                 >
                   <option value="">— Player —</option>
@@ -1504,7 +1653,7 @@ export function AdminDashboard({
 
           {/* Merge Duplicate Teams */}
           {tab === "teams" && can("teams", "delete") ? (
-            <div className="panel-ds p-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-3 rounded-[3px] border border-line bg-surface-card p-4 shadow-[var(--shadow-sm)] sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-brass">
                   Duplicate Team (Will Be Soft-Deleted)
@@ -1547,8 +1696,8 @@ export function AdminDashboard({
 
           {/* Bracket generator on Tournaments */}
           {tab === "tournaments" && can("matches", "add") ? (
-            <div className="panel-ds p-5 space-y-3">
-              <h2 className="font-display text-base text-ivory">
+            <div className="space-y-3 rounded-[3px] border border-line bg-surface-card p-5 shadow-[var(--shadow-sm)]">
+              <h2 className="font-display text-base text-fg">
                 Generate Single-Elimination Bracket
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1601,34 +1750,34 @@ export function AdminDashboard({
             </div>
           ) : null}
 
-          {/* Toolbar: Search, Show Deleted, Ban List, Bulk Delete */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Toolbar: search, filters, bulk actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-line bg-surface-card p-3 shadow-[var(--shadow-sm)]">
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="search"
-                placeholder={`Search ${tab.replaceAll("_", " ")}...`}
+                placeholder={`Search ${tab.replaceAll("_", " ")}…`}
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 className="input-ds h-9 w-56 text-xs"
               />
               {SOFT_DELETABLE.has(tab) ? (
-                <label className="inline-flex items-center gap-1.5 border border-line-strong bg-surface-card px-2.5 py-1.5 text-xs cursor-pointer">
+                <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[3px] border border-line bg-surface-elevated px-3 text-xs text-fg-secondary hover:border-line-strong">
                   <input
                     type="checkbox"
                     checked={showDeleted}
                     onChange={(e) => setShowDeleted(e.target.checked)}
-                    className="accent-brass"
+                    className="h-3.5 w-3.5 accent-crimson"
                   />
                   Show Deleted
                 </label>
               ) : null}
               {tab === "players" ? (
-                <label className="inline-flex items-center gap-1.5 border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger cursor-pointer">
+                <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[3px] border border-danger/40 bg-danger-bg px-3 text-xs text-danger">
                   <input
                     type="checkbox"
                     checked={bannedOnly}
                     onChange={(e) => setBannedOnly(e.target.checked)}
-                    className="accent-[#b91c1c]"
+                    className="h-3.5 w-3.5 accent-danger"
                   />
                   Ban List Only
                 </label>
@@ -1636,21 +1785,21 @@ export function AdminDashboard({
             </div>
             {canDeleteTab && selectedIds.length > 0 ? (
               <Button size="sm" variant="danger" onClick={() => void handleBulkDelete()}>
-                <Trash2 className="h-3.5 w-3.5" /> Soft-Delete Selected ({selectedIds.length})
+                <Trash2 className="h-3.5 w-3.5" /> Delete Selected ({selectedIds.length})
               </Button>
             ) : null}
           </div>
 
           {/* Records List */}
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {loading ? (
-              <div className="h-28 panel-ds animate-pulse" />
+              <div className="h-28 animate-pulse rounded-[3px] border border-line bg-surface-card" />
             ) : rows.length === 0 ? (
-              <div className="panel-ds p-8 text-center text-sm text-ivory-muted">
+              <div className="rounded-[3px] border border-dashed border-line bg-surface-card p-10 text-center text-sm text-fg-muted">
                 No records found in {tab.replaceAll("_", " ")}.
               </div>
             ) : (
-              <div className="grid gap-3">
+              <div className="grid gap-2.5">
                 {rows.map((row, index) => {
                   const isDeleted = Boolean(row.deleted_at);
                   const isPublished =
@@ -1664,8 +1813,10 @@ export function AdminDashboard({
                   return (
                     <div
                       key={row.id}
-                      className={`panel-ds p-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between ${
-                        isDeleted ? "opacity-70 border-dashed border-danger" : ""
+                      className={`flex flex-col gap-3 rounded-[3px] border bg-surface-card p-4 shadow-[var(--shadow-sm)] transition-colors sm:flex-row sm:items-start sm:justify-between ${
+                        isDeleted
+                          ? "border-dashed border-danger opacity-70"
+                          : "border-line hover:border-line-strong"
                       }`}
                     >
                       <div className="flex gap-3 min-w-0">
@@ -1681,7 +1832,7 @@ export function AdminDashboard({
                                   : cur.filter((x) => x !== row.id),
                               )
                             }
-                            className="mt-1 h-4 w-4 accent-brass shrink-0"
+                            className="mt-1 h-4 w-4 shrink-0 accent-crimson"
                           />
                         ) : null}
                         <div className="min-w-0 space-y-1 text-xs">
@@ -1692,8 +1843,26 @@ export function AdminDashboard({
                               </span>
                             ) : null}
                             <span className="font-semibold text-sm text-ivory break-all">
-                              {getRowHeading(row)}
+                              {tab === "player_badges"
+                                ? `${
+                                    relations.players.find((p) => p.id === row.player_id)?.label ??
+                                    "Unknown player"
+                                  } → ${
+                                    relations.badges.find((b) => b.id === row.badge_id)?.label ??
+                                    "Unknown badge"
+                                  }`
+                                : getRowHeading(row)}
                             </span>
+                            {tab === "player_badges" && row.is_visible === false ? (
+                              <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
+                                Player Hidden
+                              </span>
+                            ) : null}
+                            {tab === "players" && viewerPlayerId && row.id === viewerPlayerId ? (
+                              <span className="border border-brand/70 bg-brand-tint px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-strong">
+                                You
+                              </span>
+                            ) : null}
                             {row.status ? <StatusBadge status={String(row.status)} /> : null}
                             {isDeleted ? (
                               <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
@@ -1711,7 +1880,7 @@ export function AdminDashboard({
                               </span>
                             ) : null}
                             {row.results_locked === true || row.is_locked === true ? (
-                              <span className="inline-flex items-center gap-1 border border-brass bg-[#f0a02c]/25 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brass">
+                              <span className="inline-flex items-center gap-1 border border-warning/60 bg-warning-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">
                                 <Lock className="h-3 w-3" /> Locked
                               </span>
                             ) : null}
@@ -1744,7 +1913,7 @@ export function AdminDashboard({
                                 className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                                   isPublished
                                     ? "border-teal/50 bg-success-bg text-teal-bright"
-                                    : "border-fg/40 bg-[#f0a02c]/35 text-brass"
+                                    : "border-line-strong bg-warning-bg text-warning"
                                 }`}
                               >
                                 {isPublished ? "Published" : "Draft"}
@@ -1805,7 +1974,7 @@ export function AdminDashboard({
                         {!isDeleted && REORDERABLE.has(tab) && canEditTab ? (
                           <>
                             <Button
-                              size="sm"
+                              size="icon"
                               variant="outline"
                               disabled={index === 0}
                               onClick={() => void handleMove(index, -1)}
@@ -1813,7 +1982,7 @@ export function AdminDashboard({
                               <ArrowUp className="h-3.5 w-3.5" />
                             </Button>
                             <Button
-                              size="sm"
+                              size="icon"
                               variant="outline"
                               disabled={index === rows.length - 1}
                               onClick={() => void handleMove(index, 1)}
@@ -1826,7 +1995,7 @@ export function AdminDashboard({
                         {!isDeleted && PUBLISHABLE_CMS.has(tab) && canPublishTab ? (
                           <>
                             <Button
-                              size="sm"
+                              size="icon"
                               variant="outline"
                               title={isVisible ? "Hide" : "Show"}
                               onClick={() =>
@@ -1840,7 +2009,7 @@ export function AdminDashboard({
                               {isVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5 text-danger" />}
                             </Button>
                             <Button
-                              size="sm"
+                              size="icon"
                               variant={isPublished ? "outline" : "teal"}
                               title={isPublished ? "Revert to draft" : "Publish live"}
                               onClick={() =>
@@ -1912,7 +2081,7 @@ export function AdminDashboard({
                             ) : null}
                             {can("tournaments", "add") ? (
                               <Button
-                                size="sm"
+                                size="icon"
                                 variant="outline"
                                 title="Duplicate"
                                 onClick={() =>
@@ -1958,7 +2127,7 @@ export function AdminDashboard({
                             ) : null}
                             {can("tournaments", "publish") ? (
                               <Button
-                                size="sm"
+                                size="icon"
                                 variant="outline"
                                 title={row.results_locked ? "Unlock Results" : "Lock Results"}
                                 onClick={() =>
@@ -2098,7 +2267,7 @@ export function AdminDashboard({
 
                         {!isDeleted && canDeleteTab ? (
                           <Button
-                            size="sm"
+                            size="icon"
                             variant="danger"
                             aria-label={`Soft-delete ${row.id}`}
                             onClick={() => void handleSoftDelete(row.id)}
@@ -2115,21 +2284,29 @@ export function AdminDashboard({
           </div>
         </>
       )}
+        </div>
+      </div>
 
-      {/* Always-visible floating toast so save/error messages are never missed while scrolled */}
+      {/* Always-visible toast so save/error messages are never missed while scrolled */}
       {notice ? (
         <div
-          className={`fixed bottom-4 right-4 z-50 max-w-md border px-4 py-3 text-xs shadow-lg flex items-start gap-3 ${
+          role="status"
+          className={`fixed bottom-4 right-4 z-50 flex max-w-md items-start gap-3 rounded-[4px] border px-4 py-3 text-xs shadow-[var(--shadow-lg)] ${
             notice.kind === "ok"
-              ? "border-teal bg-success-bg text-[#0f5132]"
-              : "border-danger bg-danger-bg text-[#842029]"
+              ? "border-success/50 bg-success-bg text-success"
+              : "border-danger/60 bg-danger-bg text-danger"
           }`}
         >
+          {notice.kind === "ok" ? (
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          )}
           <span className="leading-snug">{notice.text}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="font-bold cursor-pointer shrink-0"
+            className="shrink-0 cursor-pointer font-bold"
             aria-label="Dismiss notification"
           >
             ✕

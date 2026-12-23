@@ -18,10 +18,13 @@ type SortCol = "total_points" | "wins" | "placement_points" | "kills" | "matches
 export function LeaderboardClient({
   rows,
   initialTieBreak,
+  viewerTeamIds = [],
 }: {
   rows: LeaderboardRow[];
   initialTieBreak: TieBreakKey[];
+  viewerTeamIds?: string[];
 }) {
+  const viewerTeams = useMemo(() => new Set(viewerTeamIds), [viewerTeamIds]);
   const [spotlightMode, setSpotlightMode] = useState<"points" | "kills">("points");
   const [sortCol, setSortCol] = useState<SortCol>("total_points");
   const [sortDesc, setSortDesc] = useState(true);
@@ -114,7 +117,18 @@ export function LeaderboardClient({
                 >
                   Rank #{entry.rank}
                 </div>
-                <div className="font-display font-extrabold text-2xl mt-1">{entry.team_name}</div>
+                <div className="font-display font-extrabold text-2xl mt-1">
+                  {entry.team_name}
+                  {viewerTeams.has(entry.team_id) ? (
+                    <span
+                      className={`ml-2 align-middle px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${
+                        isFirst ? "bg-brand text-brand-ink" : "border border-brand-strong text-brand-strong"
+                      }`}
+                    >
+                      You
+                    </span>
+                  ) : null}
+                </div>
                 <div
                   className={`font-mono text-xs ${isFirst ? "text-fg-on-stage-muted" : "text-fg-muted"}`}
                 >
@@ -196,7 +210,14 @@ export function LeaderboardClient({
                   </span>
                   <span className="font-mono text-[10px] text-fg-muted">[{s.team_tag}]</span>
                 </div>
-                <div className="font-display font-bold text-sm truncate">{s.team_name}</div>
+                <div className="font-display font-bold text-sm truncate">
+                  {s.team_name}
+                  {viewerTeams.has(s.team_id) ? (
+                    <span className="ml-1.5 align-middle border border-brand-strong px-1 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-brand-strong">
+                      You
+                    </span>
+                  ) : null}
+                </div>
                 <div className="text-xs text-fg-secondary tabular-nums">
                   {spotlightMode === "kills" ? (
                     <>
@@ -261,6 +282,11 @@ export function LeaderboardClient({
                       {r.team_name}
                     </span>
                     <span className="ml-2 font-mono text-xs text-fg-muted">[{r.team_tag}]</span>
+                    {viewerTeams.has(r.team_id) ? (
+                      <span className="ml-2 align-middle border border-brand-strong bg-brand-tint px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-strong">
+                        You
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-4 text-right tabular-nums text-fg-secondary">
                     {r.matches_played}

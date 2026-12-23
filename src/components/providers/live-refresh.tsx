@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-const CHANNEL_NAME = "charminar-live-sync";
-const STORAGE_KEY = "charminar:live-sync-ts";
+export const SITE_SYNC_CHANNEL = "charminar-live-sync";
+export const SITE_SYNC_STORAGE_KEY = "charminar:live-sync-ts";
 
 /**
  * Notifies all open tabs immediately after an admin mutation saves permanently.
@@ -13,13 +13,13 @@ export function broadcastSiteUpdate(): void {
   if (typeof window === "undefined") return;
   const ts = String(Date.now());
   try {
-    window.localStorage.setItem(STORAGE_KEY, ts);
+    window.localStorage.setItem(SITE_SYNC_STORAGE_KEY, ts);
   } catch {
     // ignore storage quota / privacy mode errors
   }
   try {
     if ("BroadcastChannel" in window) {
-      const ch = new BroadcastChannel(CHANNEL_NAME);
+      const ch = new BroadcastChannel(SITE_SYNC_CHANNEL);
       ch.postMessage({ type: "site-updated", ts });
       ch.close();
     }
@@ -44,7 +44,7 @@ export function LiveRefreshListener() {
     let lastTs = "";
     let lastVersion = "";
     try {
-      lastTs = window.localStorage.getItem(STORAGE_KEY) ?? "";
+      lastTs = window.localStorage.getItem(SITE_SYNC_STORAGE_KEY) ?? "";
     } catch {
       // ignore
     }
@@ -77,7 +77,7 @@ export function LiveRefreshListener() {
     let ch: BroadcastChannel | null = null;
     try {
       if ("BroadcastChannel" in window) {
-        ch = new BroadcastChannel(CHANNEL_NAME);
+        ch = new BroadcastChannel(SITE_SYNC_CHANNEL);
         ch.onmessage = (ev: MessageEvent<{ type?: string; ts?: string }>) => {
           if (ev.data?.type === "site-updated") {
             triggerRefresh(ev.data.ts);
@@ -89,7 +89,7 @@ export function LiveRefreshListener() {
     }
 
     const onStorage = (ev: StorageEvent) => {
-      if (ev.key === STORAGE_KEY && ev.newValue) {
+      if (ev.key === SITE_SYNC_STORAGE_KEY && ev.newValue) {
         triggerRefresh(ev.newValue);
       }
     };
@@ -97,7 +97,7 @@ export function LiveRefreshListener() {
     const onVisibility = () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const cur = window.localStorage.getItem(STORAGE_KEY) ?? "";
+        const cur = window.localStorage.getItem(SITE_SYNC_STORAGE_KEY) ?? "";
         if (cur && cur !== lastTs) {
           triggerRefresh(cur);
           return;

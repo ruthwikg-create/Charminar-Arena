@@ -180,6 +180,9 @@ export function buildFullPermissionsMatrix(): PermissionMatrix {
 export function resourceToPermissionArea(resource: string): PermissionArea | null {
   switch (resource) {
     case "players":
+    case "trophies":
+    case "badges":
+    case "player_badges":
       return "players";
     case "teams":
     case "team_members":

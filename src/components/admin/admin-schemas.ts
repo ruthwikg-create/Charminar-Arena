@@ -1,4 +1,14 @@
 import type { ImageCropPreset } from "@/lib/image-crop";
+import { TROPHY_KINDS } from "@/lib/trophies";
+import { CARD_THEMES } from "@/lib/card-themes";
+import { SIGNATURE_FONTS } from "@/lib/signature-fonts";
+import { SPECIAL_TITLES } from "@/lib/titles";
+import {
+  BADGE_CATEGORIES,
+  BADGE_ICON_KEYS,
+  BADGE_TONES,
+  BADGE_TONE_VALUES,
+} from "@/lib/badges";
 
 export type FieldKind =
   | "text"
@@ -22,7 +32,8 @@ export type RelationKey =
   | "teams"
   | "matches"
   | "points_rules"
-  | "players";
+  | "players"
+  | "badges";
 
 export interface FieldDef {
   name: string;
@@ -34,9 +45,15 @@ export interface FieldDef {
   help?: string;
   options?: Array<{ value: string; label: string }>;
   relation?: RelationKey;
+  /** Group a relation select's options into `<optgroup>`s by this field on the
+   *  related record (e.g. "category" for badges → Roles / Weapons). */
+  groupBy?: string;
   defaultValue?: unknown;
   fullWidth?: boolean;
   imageSpec?: ImageCropPreset;
+  /** When this relation picker changes, copy fields from the picked record onto the form.
+   *  Keys are target form fields; values are source fields on the related record. */
+  autoFill?: Record<string, string>;
 }
 
 const PUBLISH_OPTIONS = [
@@ -158,7 +175,15 @@ export const ADMIN_FIELD_SCHEMAS: Record<string, FieldDef[]> = {
     { name: "season_id", label: "Season", kind: "relation", relation: "seasons", nullable: true },
     { name: "game_id", label: "Game", kind: "relation", relation: "games", nullable: true },
     { name: "series_name", label: "Event / Cup Name", kind: "text", required: true, defaultValue: "Charminar Crown" },
-    { name: "team_id", label: "Linked Team (Optional)", kind: "relation", relation: "teams", nullable: true },
+    {
+      name: "team_id",
+      label: "Linked Team (Optional)",
+      kind: "relation",
+      relation: "teams",
+      nullable: true,
+      autoFill: { team_name: "name", team_tag: "tag" },
+      help: "Pick a team and the display name + tag below fill in automatically.",
+    },
     { name: "team_name", label: "Team Display Name", kind: "text", required: true },
     { name: "team_tag", label: "Team Tag", kind: "text", placeholder: "DRN" },
     { name: "season_points", label: "Season Points", kind: "number", defaultValue: 0 },
@@ -419,14 +444,65 @@ export const ADMIN_FIELD_SCHEMAS: Record<string, FieldDef[]> = {
   players: [
     { name: "handle", label: "Handle", kind: "text", required: true, placeholder: "deccan-ace" },
     { name: "display_name", label: "Display Name", kind: "text", required: true },
+    { name: "in_game_name", label: "In-Game Name (IGN)", kind: "text", nullable: true, placeholder: "e.g. DeccanAce" },
+    { name: "in_game_id", label: "In-Game ID", kind: "text", nullable: true, placeholder: "e.g. 517220099" },
     { name: "email_private", label: "Private Email", kind: "text", nullable: true },
     { name: "phone_private", label: "Private Phone", kind: "text", nullable: true },
     { name: "primary_game_id", label: "Primary Game", kind: "relation", relation: "games", nullable: true },
     { name: "avatar_url", label: "Avatar Image", kind: "image", nullable: true, imageSpec: "avatar", fullWidth: true },
     { name: "bio", label: "Bio", kind: "textarea", fullWidth: true },
+    { name: "kills", label: "Career Kills", kind: "number", defaultValue: 0 },
+    { name: "deaths", label: "Career Deaths", kind: "number", defaultValue: 0 },
+    { name: "matches_played", label: "Career Matches Played", kind: "number", defaultValue: 0 },
+    { name: "instagram_url", label: "Instagram", kind: "text", nullable: true, placeholder: "https://instagram.com/..." },
+    { name: "youtube_url", label: "YouTube", kind: "text", nullable: true, placeholder: "https://youtube.com/@..." },
+    { name: "x_url", label: "X (Twitter)", kind: "text", nullable: true, placeholder: "https://x.com/..." },
+    { name: "discord_handle", label: "Discord Handle", kind: "text", nullable: true, placeholder: "username" },
+    { name: "twitch_url", label: "Twitch", kind: "text", nullable: true, placeholder: "https://twitch.tv/..." },
+    { name: "signature", label: "Signature Catchphrase", kind: "text", nullable: true, placeholder: "e.g. Hold the line. Rule the night.", help: "Short personal motto shown in a stylised script on the player profile.", fullWidth: true },
+    { name: "signature_url", label: "Signature Image (PNG)", kind: "image", nullable: true, imageSpec: "square_logo", help: "Uploaded PNG signature image. Shown on the profile instead of the typed catchphrase.", fullWidth: true },
+    { name: "card_theme", label: "Animated Card Skin", kind: "select", options: CARD_THEMES.map((t) => ({ value: t.value, label: t.label })), defaultValue: "default", help: "70 animated card skins, or keep the classic non-animated card.", fullWidth: true },
+    { name: "signature_font", label: "Signature Font", kind: "select", options: SIGNATURE_FONTS.map((f) => ({ value: f.value, label: f.label })), defaultValue: "classic", help: "Cursive script used for the player's signature. Players can change this from their own profile.", fullWidth: true },
+    { name: "title", label: "Special Title", kind: "select", options: [{ value: "", label: "— None —" }, ...SPECIAL_TITLES.map((t) => ({ value: t.value, label: t.staffOnly ? `${t.label} (Staff)` : t.label }))], defaultValue: "", help: "Prestigious title shown on the player profile, e.g. Charminar Arena Admin.", fullWidth: true },
     { name: "is_minor", label: "Under 18 (Minor)", kind: "boolean", defaultValue: false },
     { name: "guardian_consent", label: "Guardian Consent Given", kind: "boolean", defaultValue: false },
     { name: "guardian_name", label: "Guardian Name", kind: "text", nullable: true },
+  ],
+  trophies: [
+    {
+      name: "icon_key",
+      label: "Badge Type",
+      kind: "select",
+      required: true,
+      options: TROPHY_KINDS.map((k) => ({ value: k.value, label: k.label })),
+      defaultValue: "champion",
+      help: "Sets the medal artwork and its finish (gold, silver, crimson, teal…).",
+    },
+    { name: "title", label: "Trophy Title", kind: "text", required: true, placeholder: "Man of the Match", help: "Shown under the badge and in the hover tooltip." },
+    { name: "count", label: "Times Won (multiplier)", kind: "number", defaultValue: 1, help: "Displayed as ×2, ×3 … under the badge." },
+    { name: "player_id", label: "Player (optional)", kind: "relation", relation: "players", nullable: true, help: "Attach to a player profile." },
+    { name: "team_id", label: "Team (optional)", kind: "relation", relation: "teams", nullable: true, help: "Attach to a team profile. A trophy can go to a player, a team, or both." },
+    { name: "reason", label: "Why They Won It", kind: "textarea", nullable: true, fullWidth: true, placeholder: "Awarded for carrying the squad to a lobby win with 11 kills.", help: "Revealed when a visitor hovers the badge." },
+    { name: "sort_order", label: "Display Order", kind: "number", defaultValue: 10 },
+    { name: "publish_status", label: "Status", kind: "select", options: PUBLISH_OPTIONS, defaultValue: "published" },
+    { name: "is_visible", label: "Visible on site", kind: "boolean", defaultValue: true },
+  ],
+  badges: [
+    { name: "label", label: "Badge Name", kind: "text", required: true, placeholder: "Esports Contender" },
+    { name: "slug", label: "Slug", kind: "text", required: true, placeholder: "esports-contender", help: "Unique lowercase key: letters, numbers, and hyphens." },
+    { name: "description", label: "Tooltip Text", kind: "textarea", nullable: true, fullWidth: true, placeholder: "Shown when a visitor hovers the badge on a player profile." },
+    { name: "category", label: "Category", kind: "select", options: BADGE_CATEGORIES.map((c) => ({ value: c.value, label: c.label })), defaultValue: "custom", help: "Role, Weapon, Achievement, or Custom." },
+    { name: "icon_key", label: "Icon", kind: "select", options: BADGE_ICON_KEYS, defaultValue: "award", help: "Role/achievement glyphs plus built-in weapon icons." },
+    { name: "tone", label: "Colour Tone", kind: "select", options: BADGE_TONE_VALUES.map((t) => ({ value: t, label: BADGE_TONES[t].label })), defaultValue: "gold" },
+    { name: "sort_order", label: "Display Order", kind: "number", defaultValue: 50 },
+    { name: "is_active", label: "Active (available to grant)", kind: "boolean", defaultValue: true },
+  ],
+  player_badges: [
+    { name: "player_id", label: "Player", kind: "relation", relation: "players", required: true },
+    { name: "badge_id", label: "Badge", kind: "relation", relation: "badges", required: true, groupBy: "category", help: "Grouped into Roles, Weapon Roles, Achievements and Custom. Grant as many badges as you like — add one record per badge." },
+    { name: "awarded_by", label: "Awarded By", kind: "text", nullable: true, placeholder: "Charminar Arena Admin" },
+    { name: "sort_order", label: "Display Order", kind: "number", defaultValue: 1 },
+    { name: "is_visible", label: "Visible on profile", kind: "boolean", defaultValue: true, help: "The player can also show/hide this from their own account." },
   ],
 };
 
