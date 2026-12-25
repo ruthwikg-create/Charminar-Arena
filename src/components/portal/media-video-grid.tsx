@@ -117,7 +117,7 @@ export function MediaVideoGrid({
                   onClick={() => setCategoryFilter(cat)}
                   className={`rounded px-3.5 py-2 text-[11px] font-display font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-surface-stage text-brand shadow-sm"
+                      ? "bg-surface-stage text-fg-on-stage shadow-sm"
                       : "text-fg-secondary hover:bg-surface-card hover:text-fg"
                   }`}
                 >

@@ -169,7 +169,7 @@ export function LeaderboardClient({
                 onClick={() => setSpotlightMode("points")}
                 className={`rounded px-3.5 py-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] cursor-pointer ${
                   spotlightMode === "points"
-                    ? "bg-surface-stage text-brand"
+                    ? "bg-surface-stage text-fg-on-stage"
                     : "text-fg-secondary hover:bg-surface-card hover:text-fg"
                 }`}
               >
@@ -182,7 +182,7 @@ export function LeaderboardClient({
                 onClick={() => setSpotlightMode("kills")}
                 className={`rounded px-3.5 py-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] cursor-pointer ${
                   spotlightMode === "kills"
-                    ? "bg-surface-stage text-brand"
+                    ? "bg-surface-stage text-fg-on-stage"
                     : "text-fg-secondary hover:bg-surface-card hover:text-fg"
                 }`}
               >

@@ -39,7 +39,7 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
         </div>
         <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[10px] font-condensed font-bold uppercase tracking-[0.16em] text-brand">
+            <div className="text-[10px] font-condensed font-bold uppercase tracking-[0.16em] text-[#fbbf24]">
               {tournament.entry_fee > 0 ? `₹${tournament.entry_fee} Entry` : "Free Entry · ₹0"}
             </div>
             <h3 className="font-condensed font-extrabold text-2xl leading-[0.98] uppercase text-white line-clamp-2">
@@ -65,9 +65,7 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
 
           <div className="flex items-center gap-2 text-xs text-fg-secondary">
             <MapPin className="h-3.5 w-3.5 text-crimson-text shrink-0" />
-            <span className="truncate">
-              {tournament.venue_type.toUpperCase()} · {tournament.venue_area}
-            </span>
+            <span className="truncate">{tournament.venue_type.toUpperCase()}</span>
           </div>
 
           <div className="space-y-1.5">

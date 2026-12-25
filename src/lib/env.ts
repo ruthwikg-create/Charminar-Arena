@@ -14,11 +14,7 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().trim().optional().default(""),
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().trim().optional().default(""),
-  NEXT_PUBLIC_VENUE_AREA: z
-    .string()
-    .trim()
-    .optional()
-    .default("Old City & Banjara Hills, Hyderabad, Telangana"),
+  NEXT_PUBLIC_VENUE_AREA: z.string().trim().optional().default(""),
 });
 
 const serverEnvSchema = z.object({

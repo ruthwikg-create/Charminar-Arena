@@ -95,19 +95,6 @@ function fmtIsoDay(iso: string | null | undefined): string {
   return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
-function fmtDayMonth(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d
-    .toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      timeZone: "Asia/Kolkata",
-    })
-    .toUpperCase();
-}
-
 function categoryBadgeClass(category: string): string {
   const c = category.toUpperCase();
   if (c === "UPDATE" || c === "PATCH") return "bg-emerald-600 text-white";
@@ -452,7 +439,7 @@ function CountdownValue({ targetIso }: { targetIso: string }) {
   return <span className="font-display text-base text-fg tabular-nums">{text}</span>;
 }
 
-/* 3. Overview 3-Column Row: Featured Tournaments | Live Leaderboard | Tournament Roadmap */
+/* 3. Overview 2-Column Row: Featured Tournaments | Live Leaderboard */
 export function FigmaOverviewRow({
   tournaments,
   seasonStandings,
@@ -461,7 +448,6 @@ export function FigmaOverviewRow({
   sections = [],
   branding = DEFAULT_SITE_BRANDING,
   showLeaderboards = true,
-  showRoadmap = true,
   viewerTeamIds = [],
 }: {
   tournaments: Tournament[];
@@ -478,7 +464,6 @@ export function FigmaOverviewRow({
   const [tab, setTab] = useState("overall");
   const featuredTwo = tournaments.slice(0, 2);
   const lbMeta = getSectionMeta(sections, "standings_mini", "Live Leaderboard", "VIEW ALL", "/leaderboards");
-  const roadmapMeta = getSectionMeta(sections, "series", "Tournament Roadmap", "VIEW FULL SCHEDULE", "/schedule");
 
   const visibleRows = useMemo(() => {
     if (tab === "overall") {
@@ -503,36 +488,7 @@ export function FigmaOverviewRow({
       }));
   }, [overallRows, seasonStandings, tab]);
 
-  const roadmapNodes = useMemo(() => {
-    const t0 = tournaments[0];
-    const tLast = tournaments[tournaments.length - 1];
-    const autoDates = [
-      t0?.registration_opens_at ? fmtDayMonth(t0.registration_opens_at) : "OPEN NOW",
-      t0?.starts_at ? fmtDayMonth(t0.starts_at) : "STAGE 1",
-      tLast?.starts_at ? fmtDayMonth(tLast.starts_at) : "STAGE 2",
-      tLast?.ends_at
-        ? fmtDayMonth(tLast.ends_at)
-        : tLast?.starts_at
-          ? fmtDayMonth(tLast.starts_at)
-          : "FINALS",
-    ];
-    const styles = [
-      { titleClass: "text-crimson-text", dateClass: "text-crimson-text" },
-      { titleClass: "text-fg", dateClass: "text-fg-muted" },
-      { titleClass: "text-fg", dateClass: "text-fg-muted" },
-      { titleClass: "text-brand-strong", dateClass: "text-brand-strong" },
-    ];
-    return branding.roadmapStages.map((stage, i) => ({
-      img: stage.img,
-      title: stage.title,
-      date: stage.date || autoDates[i] || "",
-      ...(styles[i] ?? styles[1]!),
-    }));
-  }, [branding.roadmapStages, tournaments]);
-
-  const cols = 1 + (showLeaderboards ? 1 : 0) + (showRoadmap ? 1 : 0);
-  const gridClass =
-    cols === 3 ? "lg:grid-cols-3" : cols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
+  const gridClass = showLeaderboards ? "lg:grid-cols-2" : "lg:grid-cols-1";
 
   return (
     <div className={`grid gap-4 ${gridClass}`}>
@@ -683,50 +639,103 @@ export function FigmaOverviewRow({
           )}
         </FigmaPanel>
       ) : null}
-
-      {showRoadmap ? (
-        <FigmaPanel
-          title={roadmapMeta.title}
-          link={roadmapMeta.link}
-          href={roadmapMeta.href}
-        >
-          <div className="flex items-start justify-between pt-6 pb-2 relative isolate">
-            <div
-              aria-hidden="true"
-              className="absolute top-[64px] left-[12%] right-[12%] h-px bg-line-strong z-0"
-            />
-            {roadmapNodes.map((node) => (
-              <div
-                key={node.title}
-                className="relative z-10 flex flex-col items-center text-center w-1/4 px-0.5"
-              >
-                <img
-                  src={node.img}
-                  alt=""
-                  className="w-16 h-16 sm:w-20 sm:h-20 object-contain"
-                />
-                <div
-                  className={`mt-2 text-[10px] sm:text-xs font-semibold uppercase leading-tight ${node.titleClass}`}
-                >
-                  {node.title}
-                </div>
-                <div className={`text-[10px] sm:text-[11px] mt-1 ${node.dateClass}`}>
-                  {node.date}
-                </div>
-              </div>
-            ))}
-          </div>
-        </FigmaPanel>
-      ) : null}
     </div>
   );
 }
 
-/* 4. 2-Column Row: Play Your Game + Latest News */
+/* 3b. Full-width 10-stage Tournament Roadmap band (seamless #050507 obsidian emblem stage) */
+export function FigmaTournamentRoadmap({
+  sections = [],
+  branding = DEFAULT_SITE_BRANDING,
+}: {
+  sections?: HomeSection[];
+  branding?: SiteBranding;
+}) {
+  const roadmapMeta = getSectionMeta(
+    sections,
+    "series",
+    "Tournament Roadmap",
+    "VIEW FULL SCHEDULE",
+    "/schedule",
+  );
+  const stages = branding.roadmapStages;
+  if (stages.length === 0) return null;
+
+  return (
+    <section
+      aria-label={roadmapMeta.title}
+      className="ca-block bg-[#050507] p-5 sm:p-8 text-[#fafafa]"
+    >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+        <div className="flex items-center gap-3">
+          <span className="h-5 w-1 -skew-x-12 bg-[#f0a02c] shrink-0" />
+          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#fafafa]">
+            {roadmapMeta.title}
+          </h2>
+        </div>
+        {roadmapMeta.link && roadmapMeta.href ? (
+          <Link
+            href={roadmapMeta.href}
+            className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#f0a02c] hover:text-[#f8bf59] whitespace-nowrap shrink-0"
+          >
+            {roadmapMeta.link}
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+        {stages.map((stage, i) => {
+          const num = `${String(i + 1).padStart(2, "0")}.`;
+          const accent = stage.accent || "#f0a02c";
+          return (
+            <div
+              key={`${num}-${stage.title}`}
+              className="group flex flex-col items-center text-center"
+            >
+              <div className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center">
+                <img
+                  src={stage.img}
+                  alt={stage.title}
+                  className="h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.07]"
+                />
+              </div>
+              <div
+                className="mt-2 font-display text-xs font-black tracking-[0.12em]"
+                style={{ color: accent }}
+              >
+                {num}
+              </div>
+              <h3 className="mt-1 font-display text-sm sm:text-[15px] font-black uppercase leading-tight text-[#fafafa]">
+                {stage.title}
+              </h3>
+              {stage.description ? (
+                <p className="mt-1.5 max-w-[200px] text-[11px] leading-snug text-[#b5b5be]">
+                  {stage.description}
+                </p>
+              ) : null}
+              {stage.date ? (
+                <span
+                  className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.12em]"
+                  style={{ color: accent }}
+                >
+                  {stage.date}
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* 4. 2-Column Row: Play Your Game (dynamic from Admin -> Games) + Latest News */
 export function FigmaGamesAndNewsRow({
+  games = [],
   news,
   sections = [],
   branding = DEFAULT_SITE_BRANDING,
+  activeCountsByGame = {},
   showGames = true,
   showNews = true,
 }: {
@@ -734,6 +743,7 @@ export function FigmaGamesAndNewsRow({
   news: NewsArticle[];
   sections?: HomeSection[];
   branding?: SiteBranding;
+  activeCountsByGame?: Record<string, number>;
   showGames?: boolean;
   showNews?: boolean;
 }) {
@@ -741,6 +751,8 @@ export function FigmaGamesAndNewsRow({
   const gamesMeta = getSectionMeta(sections, "games", "Play Your Game");
   const newsMeta = getSectionMeta(sections, "news", "Latest News", "VIEW ALL NEWS", "/news");
   const latest = news.slice(0, 3);
+
+  const visibleGames = games.filter((g) => g.active !== false);
 
   return (
     <div
@@ -755,27 +767,71 @@ export function FigmaGamesAndNewsRow({
         >
           <div className="flex items-center gap-3 mb-4">
             <span className="w-1 h-4 bg-red-600 -skew-x-12 shrink-0" />
-            <h2 className="font-display font-medium text-lg uppercase whitespace-nowrap text-fg">
+            <h2
+              data-live-section="games"
+              className="font-display font-medium text-lg uppercase whitespace-nowrap text-fg"
+            >
               {gamesMeta.title}
             </h2>
             <div className="flex-1 h-px bg-line" />
+            <Link
+              href="/tournaments"
+              className="text-[11px] font-semibold text-crimson-text hover:opacity-80 uppercase whitespace-nowrap shrink-0"
+            >
+              VIEW ALL
+            </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {branding.gameTiles.map((tile, i) => (
-              <Link
-                key={`${tile.href}-${i}`}
-                href={tile.href}
-                aria-label={tile.alt}
-                className="block rounded-sm overflow-hidden border border-line hover:border-line-strong transition-colors bg-black"
-              >
-                <img
-                  src={tile.img}
-                  alt={tile.alt}
-                  className="w-full h-auto block"
-                />
-              </Link>
-            ))}
-          </div>
+          {visibleGames.length === 0 ? (
+            <p className="text-sm text-fg-muted py-6">
+              No games added yet. Add games and logos anytime from Admin → Games.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {visibleGames.map((g) => {
+                const uploadedLogo =
+                  g.icon_url &&
+                  isSafeExternalUrl(g.icon_url) &&
+                  !g.icon_url.startsWith("/art/") &&
+                  !/^\/img\/g[1-4]\.png$/i.test(g.icon_url)
+                    ? g.icon_url
+                    : null;
+                const openCount = activeCountsByGame[g.slug] ?? 0;
+
+                return (
+                  <Link
+                    key={g.id}
+                    href={`/tournaments?game=${encodeURIComponent(g.slug)}`}
+                    aria-label={g.name}
+                    title={g.name}
+                    className="ca-press group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-sm border-2 border-line bg-surface-stage px-3 py-2 text-center text-fg-on-stage transition-colors hover:border-[#f0a02c]"
+                  >
+                    {uploadedLogo ? (
+                      <img
+                        src={uploadedLogo}
+                        alt={g.name}
+                        className="absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-[1.06]"
+                      />
+                    ) : (
+                      <>
+                        <span className="font-display text-sm sm:text-base font-black uppercase leading-tight tracking-[0.02em] text-fg-on-stage group-hover:text-[#f0a02c] transition-colors line-clamp-2">
+                          {g.short_name || g.name}
+                        </span>
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-fg-on-stage-muted">
+                          {openCount > 0 ? `${openCount} Open` : "View"}
+                          <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </>
+                    )}
+                    {openCount > 0 && uploadedLogo ? (
+                      <span className="absolute top-1.5 right-1.5 bg-[#f0a02c] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-[#0a0a0a]">
+                        {openCount} Open
+                      </span>
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
       ) : null}
 

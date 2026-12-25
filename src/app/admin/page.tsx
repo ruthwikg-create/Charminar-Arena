@@ -11,7 +11,12 @@ export const metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const sp = await searchParams;
   // Returns 404 Not Found to unauthenticated visitors and regular players.
   const { actor, mfaRequired, accessDisabledReason, effectivePermissions } =
     await requireAdminOrNotFound();
@@ -76,6 +81,7 @@ export default async function AdminPage() {
         supabaseEnabled={isSupabaseConfigured()}
         roomEncryptionReady={isRoomEncryptionConfigured()}
         viewerPlayerId={actor.playerId}
+        initialTab={sp.tab}
       />
     </div>
   );

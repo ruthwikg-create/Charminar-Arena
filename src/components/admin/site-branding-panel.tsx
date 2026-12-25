@@ -9,6 +9,7 @@ import {
   type SiteBranding,
 } from "@/lib/site-branding-shared";
 import { Button } from "@/components/ui/button";
+import { CharminarLogo } from "@/components/ui/charminar-logo";
 import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
 
 function TextField({
@@ -249,6 +250,31 @@ export function SiteBrandingPanel({
             <h2 className="font-display text-base uppercase text-fg border-b border-line pb-2">
               Brand &amp; Logo
             </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="border border-line bg-surface-stage p-4 text-fg-on-stage">
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-fg-on-stage-muted">
+                  Header Preview (Mark + Two-Line Text)
+                </div>
+                <CharminarLogo
+                  variant="stacked-text"
+                  size={Math.min(data.logoHeight, 42)}
+                  src={data.logoUrl}
+                  label={data.siteName}
+                  alt={data.logoAlt}
+                />
+              </div>
+              <div className="border border-line bg-surface-stage p-4 text-fg-on-stage">
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-fg-on-stage-muted">
+                  Hero &amp; Footer Preview (Golden Mark)
+                </div>
+                <CharminarLogo
+                  size={Math.min(data.logoHeight, 48)}
+                  src={data.logoUrl}
+                  label={data.siteName}
+                  alt={data.logoAlt}
+                />
+              </div>
+            </div>
             <div className="grid gap-4 md:grid-cols-2">
               <TextField label="Site Name" value={data.siteName} onChange={(v) => setField("siteName", v)} />
               <TextField label="Logo Alt Text" value={data.logoAlt} onChange={(v) => setField("logoAlt", v)} />
@@ -293,7 +319,7 @@ export function SiteBrandingPanel({
               Home Hero Section
             </h2>
             <p className="text-[11px] text-fg-muted">
-              Keep <code className="font-mono">/img/hero.jpg</code> for the exact Figma artwork, or upload a custom wide hero image to display your edited text overlay on desktop too.
+              Upload a wide banner image or paste a URL to customize the home hero artwork. Changes save permanently and sync live.
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               <ImageField
@@ -352,12 +378,21 @@ export function SiteBrandingPanel({
           {/* Tournament Roadmap */}
           <section className="panel-ds p-5 space-y-4">
             <h2 className="font-display text-base uppercase text-fg border-b border-line pb-2">
-              Tournament Roadmap (4 Stages)
+              Tournament Roadmap ({data.roadmapStages.length} Stages)
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
               {data.roadmapStages.map((stage, i) => (
                 <div key={i} className="border border-line bg-surface-elevated p-3 grid gap-2">
-                  <div className="text-[11px] font-bold uppercase text-brand-strong">Stage {i + 1}</div>
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={stage.img}
+                      alt={stage.title}
+                      className="h-12 w-12 shrink-0 bg-[#050507] object-contain"
+                    />
+                    <div className="text-[11px] font-bold uppercase text-brand-strong">
+                      Stage {String(i + 1).padStart(2, "0")}
+                    </div>
+                  </div>
                   <TextField
                     label="Title"
                     value={stage.title}
@@ -369,7 +404,20 @@ export function SiteBrandingPanel({
                     }
                   />
                   <TextField
-                    label="Date Override (blank = auto from tournaments)"
+                    label="Short Description"
+                    value={stage.description ?? ""}
+                    placeholder="Shown below the badge"
+                    onChange={(v) =>
+                      setField(
+                        "roadmapStages",
+                        data.roadmapStages.map((s, idx) =>
+                          idx === i ? { ...s, description: v } : s,
+                        ),
+                      )
+                    }
+                  />
+                  <TextField
+                    label="Date Override (optional)"
                     value={stage.date}
                     placeholder="e.g. 1 - 10 MAY"
                     onChange={(v) =>
@@ -394,48 +442,17 @@ export function SiteBrandingPanel({
             </div>
           </section>
 
-          {/* Play Your Game Tiles */}
-          <section className="panel-ds p-5 space-y-4">
+          {/* Play Your Game Tiles — note that live games come from Admin -> Games */}
+          <section className="panel-ds p-5 space-y-3">
             <h2 className="font-display text-base uppercase text-fg border-b border-line pb-2">
-              Play Your Game Tiles (4 Cards)
+              Play Your Game Cards
             </h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              {data.gameTiles.map((tile, i) => (
-                <div key={i} className="border border-line bg-surface-elevated p-3 grid gap-2">
-                  <div className="text-[11px] font-bold uppercase text-brand-strong">Tile {i + 1}</div>
-                  <TextField
-                    label="Alt / Game Label"
-                    value={tile.alt}
-                    onChange={(v) =>
-                      setField(
-                        "gameTiles",
-                        data.gameTiles.map((t, idx) => (idx === i ? { ...t, alt: v } : t)),
-                      )
-                    }
-                  />
-                  <TextField
-                    label="Target Link"
-                    value={tile.href}
-                    onChange={(v) =>
-                      setField(
-                        "gameTiles",
-                        data.gameTiles.map((t, idx) => (idx === i ? { ...t, href: v } : t)),
-                      )
-                    }
-                  />
-                  <TextField
-                    label="Image URL"
-                    value={tile.img}
-                    onChange={(v) =>
-                      setField(
-                        "gameTiles",
-                        data.gameTiles.map((t, idx) => (idx === i ? { ...t, img: v } : t)),
-                      )
-                    }
-                  />
-                </div>
-              ))}
-            </div>
+            <p className="text-xs text-fg-muted">
+              Game cards, hero arena buttons, and tournament filters now pull dynamically from the{" "}
+              <strong className="text-fg">Games</strong> tab in the sidebar. Add any new game there,
+              optionally upload its logo image, and its tournaments appear automatically under{" "}
+              <code className="font-mono text-brand-strong">/tournaments?game=&lt;slug&gt;</code>.
+            </p>
           </section>
 
           {/* Leaderboard Rank Shield Icons */}
@@ -475,8 +492,6 @@ export function SiteBrandingPanel({
               <TextField label="Media Empty Text" value={data.mediaEmptyText} onChange={(v) => setField("mediaEmptyText", v)} />
               <TextField label="News Empty Text" value={data.newsEmptyText} onChange={(v) => setField("newsEmptyText", v)} />
               <div className="hidden md:block" />
-              <TextField label="Sound Off Label" value={data.soundOffLabel} onChange={(v) => setField("soundOffLabel", v)} />
-              <TextField label="Sound On Label" value={data.soundOnLabel} onChange={(v) => setField("soundOnLabel", v)} />
               <TextField label="Cookie Banner Text" value={data.cookieText} onChange={(v) => setField("cookieText", v)} fullWidth />
               <TextField label="Cookie Policy Link Label" value={data.cookiePolicyLabel} onChange={(v) => setField("cookiePolicyLabel", v)} />
               <TextField label="Cookie Accept Button" value={data.cookieAcceptLabel} onChange={(v) => setField("cookieAcceptLabel", v)} />

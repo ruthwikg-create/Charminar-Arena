@@ -18,9 +18,9 @@ const connectExtras = isProd ? "" : " ws://localhost:* http://localhost:*";
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${scriptExtras} https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com",
   "img-src 'self' data: blob: https://img.clerk.com https://*.supabase.co https://i.ytimg.com https://img.youtube.com",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "font-src 'self' data: https://fonts.gstatic.com https://cdn.fontshare.com https://api.fontshare.com",
   `connect-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://*.client.protect.clerk.com:* https://clerk-telemetry.com https://*.supabase.co wss://*.supabase.co${siteOrigin ? ` ${siteOrigin}` : ""}${connectExtras}`,
   "worker-src 'self' blob:",
   "frame-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com",
@@ -38,7 +38,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   },
   {
     key: "Strict-Transport-Security",

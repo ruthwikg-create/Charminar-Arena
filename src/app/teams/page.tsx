@@ -58,7 +58,7 @@ export default async function TeamsPage() {
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 to-black/50" />
 
                   <div className="relative z-10 flex items-center gap-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-brand bg-surface-stage font-display text-xl text-brand overflow-hidden">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-fg-on-stage bg-surface-stage font-display text-xl text-fg-on-stage overflow-hidden">
                       {t.logo_url ? (
                         <img src={t.logo_url} alt={t.name} className="h-full w-full object-cover" />
                       ) : (

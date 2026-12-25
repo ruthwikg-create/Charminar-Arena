@@ -131,7 +131,7 @@ function renderInline(line: string): ReactNode[] {
     }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
-        <code key={idx} className="bg-surface-elevated border border-line px-1.5 py-0.5 text-xs text-brand-ink font-mono">
+        <code key={idx} className="bg-surface-elevated border border-line px-1.5 py-0.5 text-xs text-fg font-mono">
           {part.slice(1, -1)}
         </code>
       );

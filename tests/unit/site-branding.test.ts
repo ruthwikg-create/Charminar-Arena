@@ -18,11 +18,11 @@ describe("Site branding config (admin-editable)", () => {
     expect(res.success).toBe(true);
   });
 
-  it("returns exact Figma defaults when no saved record exists", () => {
+  it("returns exact default branding when no saved record exists", () => {
     const b = mergeSiteBranding(null);
-    expect(b.logoUrl).toBe("/img/logo.png");
+    expect(b.logoUrl).toBe("/img/charminar-gold.png");
     expect(b.heroImageUrl).toBe("/img/hero.jpg");
-    expect(b.roadmapStages).toHaveLength(4);
+    expect(b.roadmapStages).toHaveLength(10);
     expect(b.gameTiles).toHaveLength(4);
     expect(b.rankShields).toHaveLength(5);
     expect(b.footerCopyright).toContain("{year}");
@@ -42,7 +42,7 @@ describe("Site branding config (admin-editable)", () => {
     });
 
     expect(b.siteName).toBe("Deccan Championship");
-    expect(b.logoUrl).toBe("/img/logo.png");
+    expect(b.logoUrl).toBe("/img/charminar-gold.png");
     expect(b.logoHeight).toBe(DEFAULT_SITE_BRANDING.logoHeight);
     expect(b.heroImageUrl).toBe("https://cdn.example.com/custom-hero.jpg");
     expect(b.headerRegisterHref).toBe("/tournaments");
@@ -50,9 +50,11 @@ describe("Site branding config (admin-editable)", () => {
     expect(b.roadmapStages[0]).toEqual({
       title: "OPEN ENTRY",
       date: "1 MAY",
-      img: "/img/r1.png",
+      img: "/img/roadmap-01.png",
+      description: "Team entry and registration.",
+      accent: "#ef4444",
     });
-    expect(b.roadmapStages[1]?.title).toBe("QUALIFIERS");
+    expect(b.roadmapStages[1]?.title).toBe("IN-GAME QUALIFIERS");
     expect(b.gameTiles[0]).toEqual({
       img: "https://cdn.example.com/g.png",
       alt: "Custom Game",
@@ -91,6 +93,6 @@ describe("Site branding config (admin-editable)", () => {
     expect(html).toContain("#07070A");
     expect(html).toContain("#D4121A");
     expect(html).toContain("#FBBF24");
-    expect(html).toContain("/img/logo-dark.png");
+    expect(html).toContain("/img/charminar-gold.png");
   });
 });

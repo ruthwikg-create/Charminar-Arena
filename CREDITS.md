@@ -44,8 +44,8 @@ Every installed package's licence was checked from its `node_modules/<pkg>/packa
 | `@playwright/test` | 1.66.1 | Apache-2.0 | End-to-end browser tests |
 
 ## Fonts
-- **Oxanium** — Google Fonts (SIL Open Font License 1.1) — geometric esports display headlines & buttons
-- **Plus Jakarta Sans** — Google Fonts (SIL Open Font License 1.1) — body copy & tabular interface data
+- **Monocraft** (v4.2.1, Idrees Hassan — [github.com/IdreesInc/Monocraft](https://github.com/IdreesInc/Monocraft)) — SIL Open Font License 1.1 (`public/fonts/Monocraft-LICENSE.txt`). Unmodified Regular (400), SemiBold (600), Bold (700), and Black (900) TTF weights bundled in `src/app/fonts/` via `next/font/local`. Minecraft-inspired pixel typeface with 1,475 glyphs including `₹`, `•`, `·`, `—`, `©`, and `→`.
+- Cursive player signature fonts (Great Vibes, Dancing Script, Sacramento, Allura, Parisienne, Pinyon Script, Satisfy, Yellowtail, Pacifico, Caveat) — Google Fonts (SIL Open Font License 1.1).
 
 ## Original Character & Key Art Assets
 All character illustrations below are 100% original cel-shaded anime key art created specifically for Charminar Arena — zero publisher characters, skins, trademarks, or logos, cleared for commercial platform use under the Charminar Arena repository terms (and replaceable anytime in Admin → Banners / Games):

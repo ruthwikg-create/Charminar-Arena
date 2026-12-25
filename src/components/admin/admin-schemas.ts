@@ -423,7 +423,7 @@ export const ADMIN_FIELD_SCHEMAS: Record<string, FieldDef[]> = {
     { name: "minaret_index", label: "Arch Slot Index (0–3)", kind: "number", defaultValue: 0 },
     { name: "accent_color", label: "Accent Color (hex)", kind: "text", defaultValue: "#12A594" },
     { name: "modes", label: "Supported Modes", kind: "modes", defaultValue: ["solo", "duo", "squad"] },
-    { name: "icon_url", label: "Game Card Artwork (16:9)", kind: "image", nullable: true, placeholder: "/img/g1.png", imageSpec: "game_character", help: "Replaces the artwork shown on game cards and fallback banners.", fullWidth: true },
+    { name: "icon_url", label: "Game Logo / Card Artwork (Optional)", kind: "image", nullable: true, placeholder: "Upload logo or paste URL", imageSpec: "game_character", help: "Leave blank to display a clean blocky text card until you upload a logo. Appears in Play Your Game and game banners.", fullWidth: true },
     { name: "description", label: "Description", kind: "textarea", fullWidth: true },
     { name: "sort_order", label: "Display Order", kind: "number", defaultValue: 5 },
     { name: "active", label: "Active", kind: "boolean", defaultValue: true },

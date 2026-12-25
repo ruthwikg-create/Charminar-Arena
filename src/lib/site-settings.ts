@@ -22,9 +22,7 @@ export type SiteFeatureKey =
   | "games"
   | "social"
   | "how_to_join"
-  | "legal_tabs"
-  | "arena_3d"
-  | "audio_controls";
+  | "legal_tabs";
 
 export type SiteFeatures = Record<SiteFeatureKey, boolean>;
 
@@ -162,18 +160,6 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
 
   // Global Controls
   {
-    key: "arena_3d",
-    label: "Interactive 3D Arena",
-    group: "Global Controls",
-    description: "Shows or hides the 3D button in the header, mobile menu, and hero overlay trigger.",
-  },
-  {
-    key: "audio_controls",
-    label: "Music & SFX Toggles",
-    group: "Global Controls",
-    description: "Shows or hides the ambient music and interface SFX buttons in the header.",
-  },
-  {
     key: "legal_tabs",
     label: "Terms, Cookies & Custom Legal Links",
     group: "Global Controls",
@@ -203,8 +189,6 @@ export const DEFAULT_SITE_FEATURES: SiteFeatures = {
   social: true,
   how_to_join: true,
   legal_tabs: true,
-  arena_3d: true,
-  audio_controls: true,
 };
 
 export interface SiteSettings {

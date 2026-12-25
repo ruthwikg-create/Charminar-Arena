@@ -20,7 +20,7 @@ export function PartnerStrip({ partners }: { partners: PartnerItem[] }) {
               className="h-10 max-w-[120px] object-contain opacity-90 group-hover:opacity-100 transition-opacity"
             />
           ) : (
-            <div className="flex h-12 w-12 items-center justify-center rounded-md bg-surface-stage font-display text-sm font-bold text-brand group-hover:bg-brand group-hover:text-brand-ink transition-colors">
+            <div className="flex h-12 w-12 items-center justify-center rounded-md bg-surface-stage font-display text-sm font-bold text-fg-on-stage group-hover:bg-brand group-hover:text-brand-ink transition-colors">
               {item.badge_text || item.name.slice(0, 3).toUpperCase()}
             </div>
           )}

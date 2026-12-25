@@ -1,12 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import localFont from "next/font/local";
 import {
   Allura,
-  Barlow,
   Caveat,
   Dancing_Script,
   Great_Vibes,
-  Oswald,
   Pacifico,
   Parisienne,
   Pinyon_Script,
@@ -26,26 +26,30 @@ import {
 import { getSiteSettings, isHrefEnabled } from "@/lib/site-settings";
 import { getSiteBranding } from "@/lib/site-branding";
 import { getActiveSponsorAds } from "@/lib/sponsor-ads";
+import { getPageContent } from "@/lib/data";
 import { parseThemePreference, THEME_COOKIE_NAME } from "@/lib/theme";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { PublicShell } from "@/components/layout/public-shell";
 import { SmoothMotionProvider } from "@/components/providers/smooth-motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { CookieConsentManager } from "@/components/providers/cookie-consent";
 import { LiveRefreshListener } from "@/components/providers/live-refresh";
+import { LiveSiteEditor } from "@/components/admin/live-site-editor";
 
-const oswald = Oswald({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-oswald",
+// Monocraft (SIL Open Font License 1.1, Idrees Hassan) — copyright-free
+// Minecraft-inspired bitmap typeface with 1,475 glyphs including ₹, •, ·, —, ©, →.
+const monocraft = localFont({
+  src: [
+    { path: "./fonts/Monocraft-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/Monocraft-SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "./fonts/Monocraft-Bold.ttf", weight: "700", style: "normal" },
+    { path: "./fonts/Monocraft-Black.ttf", weight: "900", style: "normal" },
+  ],
+  variable: "--font-monocraft",
   display: "swap",
-});
-
-const barlow = Barlow({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-barlow",
-  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
 });
 
 // Cursive signature fonts available for player signatures (see lib/signature-fonts.ts).
@@ -105,6 +109,8 @@ export default async function RootLayout({
     getActiveSponsorAds(),
   ]);
   const isAdmin = isStaffRole(actor?.role);
+  const aboutContent = isAdmin ? await getPageContent("about") : null;
+  const aboutBody = (aboutContent?.content?.body ?? {}) as Record<string, string>;
   const features = settings.features;
   const partnerTeams =
     features.teams && features.partners
@@ -127,7 +133,7 @@ export default async function RootLayout({
   const bodyContent = (
     <html
       lang="en"
-      className={`${oswald.variable} ${barlow.variable} ${signatureFontVars}${isInitialDark ? " dark" : ""}`}
+      className={`${monocraft.variable} ${signatureFontVars}${isInitialDark ? " dark" : ""}`}
       data-theme={isInitialDark ? "dark" : "light"}
       suppressHydrationWarning
     >
@@ -139,7 +145,7 @@ export default async function RootLayout({
           >
             Skip to main content
           </a>
-          <div className="relative z-10 flex min-h-screen flex-col">
+          <PublicShell>
             <SiteHeader
               clerkEnabled={clerkEnabled}
               isAdmin={isAdmin}
@@ -159,8 +165,24 @@ export default async function RootLayout({
               isAdmin={isAdmin}
               branding={branding}
             />
-          </div>
+          </PublicShell>
           <LiveRefreshListener />
+          {isAdmin ? (
+            <Suspense fallback={null}>
+              <LiveSiteEditor
+                initialBranding={branding}
+                initialAbout={{
+                  title: aboutContent?.content?.title,
+                  subtitle: aboutContent?.content?.subtitle,
+                  intro: aboutBody.intro,
+                  mission: aboutBody.mission,
+                  training_note: aboutBody.training_note,
+                  instagram_url: aboutBody.instagram_url,
+                  instagram_handle: aboutBody.instagram_handle,
+                }}
+              />
+            </Suspense>
+          ) : null}
           <CookieConsentManager
             copy={{
               text: branding.cookieText,
@@ -185,8 +207,8 @@ export default async function RootLayout({
       signUpFallbackRedirectUrl="/"
       appearance={{
         variables: {
-          colorPrimary: "#d4121a",
-          borderRadius: "2px",
+          colorPrimary: "#0a0a0a",
+          borderRadius: "0px",
         },
       }}
     >

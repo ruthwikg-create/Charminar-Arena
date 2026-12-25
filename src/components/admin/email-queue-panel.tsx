@@ -225,7 +225,7 @@ export function EmailQueuePanel({
               onClick={() => setStatusFilter(s)}
               className={`border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider cursor-pointer ${
                 statusFilter === s
-                  ? "border-fg bg-surface-stage text-brand"
+                  ? "border-fg bg-surface-stage text-fg-on-stage"
                   : "border-line-strong bg-surface-elevated text-[#555555]"
               }`}
             >

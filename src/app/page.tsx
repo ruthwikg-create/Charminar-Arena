@@ -5,26 +5,40 @@ import {
   getTeamIdsForPlayer,
   getTournaments,
 } from "@/lib/data";
-import { getSessionActor } from "@/lib/auth";
+import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { getLatestMatchResultsData, getPortalBundle } from "@/lib/portal-data";
 import { getSiteBranding } from "@/lib/site-branding";
 import { getSiteSettings, isHomeSectionEnabled } from "@/lib/site-settings";
 import {
   FigmaAnnouncements,
   FigmaGamesAndNewsRow,
-  FigmaHero,
   FigmaLatestResults,
   FigmaMediaPanel,
   FigmaOverviewRow,
   FigmaPartnersPanel,
   FigmaPointsStandings,
   FigmaSocialPanel,
+  FigmaTournamentRoadmap,
   type MatchResultRow,
 } from "@/components/home/figma-home-sections";
+import { HomeHero, type HomeArena, type HomeNavItem } from "@/components/home/home-hero";
 import { HomeScrollReset } from "@/components/home/home-scroll-reset";
 import { ScrollReveal } from "@/components/home/motion-primitives";
+import { isClerkPublicConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
+
+const HOME_NAV: Array<HomeNavItem & { feature?: string }> = [
+  { label: "Tournaments", href: "/tournaments", feature: "tournaments" },
+  { label: "Leaderboards", href: "/leaderboards", feature: "leaderboards" },
+  { label: "Brackets", href: "/brackets", feature: "brackets" },
+  { label: "Schedule (IST)", href: "/schedule", feature: "schedule" },
+  { label: "Teams", href: "/teams", feature: "teams" },
+  { label: "Players", href: "/players", feature: "players" },
+  { label: "Media & Videos", href: "/media", feature: "media" },
+  { label: "About Us", href: "/about" },
+  { label: "Contact", href: "/contact" },
+];
 
 type RawScoreRow = {
   id: string;
@@ -78,6 +92,10 @@ export default async function HomePage({
   const viewerTeamIds = actor?.playerId ? await getTeamIdsForPlayer(actor.playerId) : [];
 
   const features = settings.features;
+  const homeNavItems: HomeNavItem[] = HOME_NAV.filter(
+    (item) =>
+      !item.feature || features[item.feature as keyof typeof features] !== false,
+  ).map(({ label, href }) => ({ label, href }));
   const games = gamesRes.data;
   const allTournaments = tournamentsRes.data;
   const featuredTournaments = allTournaments.filter(
@@ -114,24 +132,38 @@ export default async function HomePage({
   const showSection = (key: string) =>
     portal.allowDrafts || isHomeSectionEnabled(key, features);
 
+  const activeCountsByGame: Record<string, number> = {};
+  for (const t of displayTournaments) {
+    const slug = t.game?.slug;
+    if (!slug) continue;
+    activeCountsByGame[slug] = (activeCountsByGame[slug] ?? 0) + 1;
+  }
+
+  const homeArenas: HomeArena[] = games
+    .filter((g) => g.active !== false)
+    .map((g, i) => ({
+      slug: g.slug,
+      label: g.short_name || g.name,
+      accent: ["#f0a02c", "#f8bf59", "#dc8424", "#e8a54a"][i % 4]!,
+    }));
+
   return (
     <div className="w-full overflow-x-clip bg-surface text-fg">
       <HomeScrollReset />
       {portal.allowDrafts ? (
-        <div className="border-b border-crimson bg-surface-stage px-6 py-2 text-center text-xs font-display font-bold uppercase tracking-[0.16em] text-brand">
+        <div className="border-b border-crimson bg-surface-stage px-6 py-2 text-center text-xs font-display font-bold uppercase tracking-[0.16em] text-fg-on-stage">
           Admin Draft Preview Active — Showing hidden &amp; draft CMS items
         </div>
       ) : null}
 
-      {showSection("hero") ? (
-        <FigmaHero
-          branding={branding}
-          heroBanner={portal.banners[0] ?? null}
-          registerHref={features.tournaments ? undefined : "/sign-up"}
-          watchHref={features.schedule ? undefined : "/media"}
-          showWatchLive={features.schedule || features.media}
-        />
-      ) : null}
+      <HomeHero
+        branding={branding}
+        navItems={homeNavItems}
+        games={homeArenas}
+        clerkEnabled={isClerkPublicConfigured()}
+        isAdmin={isStaffRole(actor?.role)}
+        activeCountsByGame={activeCountsByGame}
+      />
 
       <div className="px-4 lg:px-[42px] py-4 grid gap-4">
         {showSection("hero") && portal.banners.length > 0 ? (
@@ -149,10 +181,18 @@ export default async function HomePage({
             sections={portal.sections}
             branding={branding}
             showLeaderboards={features.leaderboards}
-            showRoadmap={showSection("series") && features.schedule}
             viewerTeamIds={viewerTeamIds}
           />
         </ScrollReveal>
+
+        {showSection("series") && features.schedule ? (
+          <ScrollReveal className="min-w-0">
+            <FigmaTournamentRoadmap
+              sections={portal.sections}
+              branding={branding}
+            />
+          </ScrollReveal>
+        ) : null}
 
         <ScrollReveal className="min-w-0">
           <FigmaGamesAndNewsRow
@@ -160,6 +200,7 @@ export default async function HomePage({
             news={newsRes.data}
             sections={portal.sections}
             branding={branding}
+            activeCountsByGame={activeCountsByGame}
             showGames={showSection("games")}
             showNews={showSection("news")}
           />

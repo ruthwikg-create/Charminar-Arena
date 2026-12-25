@@ -1,32 +1,27 @@
 import { isSafeExternalUrl } from "@/lib/utils";
 
 /**
- * Exact non-anime game artwork copied from the user's Figma `code.zip` export (`public/img/`).
+ * Fallback banner artwork used only when a game or tournament has no admin-uploaded image.
+ * Static game logo images (/img/g1..g4.png) are intentionally excluded so admins add their own.
  */
-export const ARENA_GAME_ART: Record<string, string> = {
-  bgmi: "/img/g1.png",
-  "free-fire-max": "/img/g2.png",
-  "farlight-84": "/img/g3.png",
-  "cod-mobile": "/img/g4.png",
-};
+export const ARENA_GAME_ART: Record<string, string> = {};
 
-export const ARENA_BANNER_FALLBACKS = [
-  "/img/banner.jpg",
-  "/img/g1.png",
-  "/img/g2.png",
-  "/img/g3.png",
-  "/img/g4.png",
-] as const;
+export const ARENA_BANNER_FALLBACKS = ["/img/banner.jpg"] as const;
 
 /**
- * Resolves card or banner imagery while strictly excluding legacy `/art/` anime assets.
+ * Resolves card or banner imagery while excluding legacy `/art/` anime assets and static game logos.
  */
 export function resolveArenaArt(
   gameSlug?: string | null,
   ...candidates: Array<string | null | undefined>
 ): string {
   for (const url of candidates) {
-    if (url && isSafeExternalUrl(url) && !url.startsWith("/art/")) {
+    if (
+      url &&
+      isSafeExternalUrl(url) &&
+      !url.startsWith("/art/") &&
+      !/^\/img\/g[1-4]\.png$/i.test(url)
+    ) {
       return url;
     }
   }

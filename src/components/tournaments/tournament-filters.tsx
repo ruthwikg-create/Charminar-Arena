@@ -7,12 +7,42 @@ import type { Game } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
 export function TournamentFilters({ games }: { games: Game[] }) {
-  const router = useRouter();
   const sp = useSearchParams();
-  const [q, setQ] = useState(sp.get("q") ?? "");
-  const [game, setGame] = useState(sp.get("game") ?? "");
-  const [mode, setMode] = useState(sp.get("mode") ?? "");
-  const [status, setStatus] = useState(sp.get("status") ?? "");
+  const urlQ = sp.get("q") ?? "";
+  const urlGame = sp.get("game") ?? "";
+  const urlMode = sp.get("mode") ?? "";
+  const urlStatus = sp.get("status") ?? "";
+  // Keying resets local input state cleanly whenever URL search params change (no effect setState).
+  return (
+    <TournamentFiltersForm
+      key={`${urlQ}|${urlGame}|${urlMode}|${urlStatus}`}
+      games={games}
+      initialQ={urlQ}
+      initialGame={urlGame}
+      initialMode={urlMode}
+      initialStatus={urlStatus}
+    />
+  );
+}
+
+function TournamentFiltersForm({
+  games,
+  initialQ,
+  initialGame,
+  initialMode,
+  initialStatus,
+}: {
+  games: Game[];
+  initialQ: string;
+  initialGame: string;
+  initialMode: string;
+  initialStatus: string;
+}) {
+  const router = useRouter();
+  const [q, setQ] = useState(initialQ);
+  const [game, setGame] = useState(initialGame);
+  const [mode, setMode] = useState(initialMode);
+  const [status, setStatus] = useState(initialStatus);
 
   const apply = (next?: Partial<{ q: string; game: string; mode: string; status: string }>) => {
     const params = new URLSearchParams();

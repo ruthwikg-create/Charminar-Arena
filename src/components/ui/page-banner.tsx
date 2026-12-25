@@ -38,8 +38,8 @@ export function PageBanner({
     <div ref={ref} className="arena-banner-pattern border-b-2 border-b-crimson text-fg-on-banner">
       <div className="arena-container flex flex-col gap-4 py-10 sm:py-12 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1.5 max-w-3xl">
-          <div className="pb-reveal inline-flex items-center gap-2 text-[11px] font-condensed font-extrabold uppercase tracking-[0.22em] text-brand">
-            <span className="h-[2px] w-6 bg-crimson" />
+          <div className="pb-reveal inline-flex items-center gap-2 text-[11px] font-condensed font-extrabold uppercase tracking-[0.22em] text-fg-on-banner">
+            <span className="h-[2px] w-6 bg-fg-on-banner" />
             <span>{eyebrow}</span>
           </div>
           <h1 className="pb-reveal font-condensed font-extrabold uppercase text-4xl sm:text-5xl lg:text-6xl leading-[0.94] tracking-tight text-fg-on-banner">

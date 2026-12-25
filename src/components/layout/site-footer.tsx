@@ -28,7 +28,12 @@ export function SiteFooter({
     <footer className="px-4 lg:px-[42px] py-6 mt-4 border-t border-line bg-surface grid gap-4 text-[11px] text-fg-muted">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/" aria-label={`${branding.siteName} home`} className="shrink-0">
-          <CharminarLogo size={36} src={branding.logoUrl} alt={branding.logoAlt} />
+          <CharminarLogo
+            size={36}
+            src={branding.logoUrl}
+            alt={branding.logoAlt}
+            label={branding.siteName}
+          />
         </Link>
 
         <ThemeToggle className="h-7 w-7 border-line bg-surface-card text-fg-secondary hover:border-red-600 hover:text-fg" />
@@ -36,6 +41,9 @@ export function SiteFooter({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <nav aria-label="Legal" className="flex flex-wrap gap-4">
+          <Link href="/about" className="hover:text-fg transition-colors">
+            About Us
+          </Link>
           {legalLinks
             .filter((l) => isSafeExternalUrl(l.href))
             .map((l) => (

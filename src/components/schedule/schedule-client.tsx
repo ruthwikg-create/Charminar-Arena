@@ -139,7 +139,7 @@ export function ScheduleClient({
                 onClick={() => setStatusFilter(key)}
                 className={`rounded px-3.5 py-2 text-[11px] font-display font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-surface-stage text-brand shadow-sm"
+                    ? "bg-surface-stage text-fg-on-stage shadow-sm"
                     : "text-fg-secondary hover:bg-surface-card hover:text-fg"
                 }`}
               >
@@ -203,7 +203,7 @@ export function ScheduleClient({
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-[10px] font-display font-bold uppercase tracking-[0.14em]">
-                          <span className="rounded-sm bg-surface-stage text-brand px-2 py-0.5">
+                          <span className="rounded-sm bg-surface-stage text-fg-on-stage px-2 py-0.5">
                             {m.stage}
                           </span>
                           {m.map_name ? (
@@ -230,7 +230,7 @@ export function ScheduleClient({
                         {vodVideoId ? (
                           <Link
                             href={`/media?v=${encodeURIComponent(vodVideoId)}`}
-                            className="inline-flex items-center gap-1 rounded-sm border border-danger bg-danger px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] text-white hover:bg-surface-stage hover:border-fg"
+                            className="inline-flex items-center gap-1 rounded-sm border border-danger bg-danger px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] text-on-solid hover:bg-surface-stage hover:text-fg-on-stage hover:border-fg"
                           >
                             <Play className="h-3 w-3 fill-current" /> VOD
                           </Link>
@@ -240,7 +240,7 @@ export function ScheduleClient({
                           onClick={() => setResultMatch(m)}
                           className={`inline-flex items-center gap-1 rounded-sm border px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] cursor-pointer ${
                             hasScores
-                              ? "border-[#dc8424] bg-brand text-brand-ink hover:bg-surface-stage hover:text-brand hover:border-fg"
+                              ? "border-[#dc8424] bg-brand text-brand-ink hover:bg-surface-stage hover:text-fg-on-stage hover:border-fg"
                               : "border-line-strong bg-surface-card text-fg-muted hover:border-brand hover:text-fg"
                           }`}
                         >

@@ -87,7 +87,7 @@ export function SocialHub({
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] font-display font-bold uppercase tracking-[0.14em]">
-                      <span className="rounded-sm bg-surface-stage text-brand px-1.5 py-0.5">
+                      <span className="rounded-sm bg-surface-stage text-fg-on-stage px-1.5 py-0.5">
                         {post.platform}
                       </span>
                       <span className="text-fg-muted">{post.author_handle}</span>

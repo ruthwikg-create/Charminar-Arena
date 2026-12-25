@@ -4,6 +4,8 @@ export interface RoadmapStageConfig {
   title: string;
   date: string;
   img: string;
+  description?: string;
+  accent?: string;
 }
 
 export interface GameTileConfig {
@@ -47,8 +49,6 @@ export interface SiteBranding {
   standingsEmptyText: string;
   mediaEmptyText: string;
   newsEmptyText: string;
-  soundOffLabel: string;
-  soundOnLabel: string;
   cookieText: string;
   cookiePolicyLabel: string;
   cookieAcceptLabel: string;
@@ -61,7 +61,7 @@ export const SITE_BRANDING_PAGE_KEY = "site-branding";
 
 export const DEFAULT_SITE_BRANDING: SiteBranding = {
   siteName: "Charminar Arena",
-  logoUrl: "/img/logo.png",
+  logoUrl: "/img/charminar-gold.png",
   logoAlt: "Charminar Arena",
   logoHeight: 42,
   headerWatchLabel: "Watch Live",
@@ -88,16 +88,82 @@ export const DEFAULT_SITE_BRANDING: SiteBranding = {
   featuredCard2Sub: "STARTS IN",
   featuredCard2Btn: "View Details",
   roadmapStages: [
-    { title: "REGISTRATION", date: "", img: "/img/r1.png" },
-    { title: "QUALIFIERS", date: "", img: "/img/r2.png" },
-    { title: "PLAYOFFS", date: "", img: "/img/r3.png" },
-    { title: "GRAND FINALS", date: "", img: "/img/r4.png" },
+    {
+      title: "REGISTRATION",
+      date: "",
+      img: "/img/roadmap-01.png",
+      description: "Team entry and registration.",
+      accent: "#ef4444",
+    },
+    {
+      title: "IN-GAME QUALIFIERS",
+      date: "",
+      img: "/img/roadmap-02.png",
+      description: "Open competition to qualify.",
+      accent: "#f59e0b",
+    },
+    {
+      title: "THE GRIND",
+      date: "",
+      img: "/img/roadmap-03.png",
+      description: "Invited-team competition.",
+      accent: "#facc15",
+    },
+    {
+      title: "ROUND 1 – ROUND 4",
+      date: "",
+      img: "/img/roadmap-04.png",
+      description: "Progressive qualification rounds.",
+      accent: "#d4d4d8",
+    },
+    {
+      title: "QUARTER FINALS",
+      date: "",
+      img: "/img/roadmap-05.png",
+      description: "Top teams compete for advancement.",
+      accent: "#60a5fa",
+    },
+    {
+      title: "WILDCARD",
+      date: "",
+      img: "/img/roadmap-06.png",
+      description: "Additional qualification opportunity.",
+      accent: "#a855f7",
+    },
+    {
+      title: "SURVIVAL STAGE",
+      date: "",
+      img: "/img/roadmap-07.png",
+      description: "Teams fight for remaining final spots.",
+      accent: "#4ade80",
+    },
+    {
+      title: "SEMI FINALS",
+      date: "",
+      img: "/img/roadmap-08.png",
+      description: "Final qualification competition.",
+      accent: "#93c5fd",
+    },
+    {
+      title: "GRAND FINALS",
+      date: "",
+      img: "/img/roadmap-09.png",
+      description: "The final championship matches.",
+      accent: "#fbbf24",
+    },
+    {
+      title: "CHAMPION",
+      date: "",
+      img: "/img/roadmap-10.png",
+      description: "Tournament winner crowned.",
+      accent: "#f59e0b",
+    },
   ],
   gameTiles: [
-    { img: "/img/g1.png", alt: "PUBG Mobile", href: "/tournaments?game=bgmi" },
-    { img: "/img/g2.png", alt: "Free Fire", href: "/tournaments?game=free-fire-max" },
-    { img: "/img/g3.png", alt: "Farlight 84", href: "/tournaments?game=farlight-84" },
-    { img: "/img/g4.png", alt: "Call of Duty Mobile", href: "/tournaments?game=cod-mobile" },
+    { img: "", alt: "BGMI", href: "/tournaments?game=bgmi" },
+    { img: "", alt: "Free Fire MAX", href: "/tournaments?game=free-fire-max" },
+    { img: "", alt: "Farlight 84", href: "/tournaments?game=farlight-84" },
+    { img: "", alt: "Call of Duty Mobile", href: "/tournaments?game=cod-mobile" },
   ],
   rankShields: [
     "/img/t1.png",
@@ -110,8 +176,6 @@ export const DEFAULT_SITE_BRANDING: SiteBranding = {
   standingsEmptyText: "No standings published yet.",
   mediaEmptyText: "No videos found.",
   newsEmptyText: "No news yet.",
-  soundOffLabel: "Sound Off",
-  soundOnLabel: "Sound On",
   cookieText:
     "We use necessary storage to run the site. Optional categories are off unless you allow them. See the",
   cookiePolicyLabel: "Cookie Policy",
@@ -172,6 +236,11 @@ export function mergeSiteBranding(raw: unknown): SiteBranding {
       title: safeStr(item?.title, def.title, 40),
       date: safeOptionalStr(item?.date, def.date, 40),
       img: safeImg(item?.img, def.img),
+      description: safeOptionalStr(item?.description, def.description ?? "", 100),
+      accent:
+        typeof item?.accent === "string" && /^#[0-9a-f]{6}$/i.test(item.accent.trim())
+          ? item.accent.trim()
+          : def.accent,
     };
   });
 
@@ -261,8 +330,6 @@ export function mergeSiteBranding(raw: unknown): SiteBranding {
     ),
     mediaEmptyText: safeStr(r.mediaEmptyText, DEFAULT_SITE_BRANDING.mediaEmptyText, 180),
     newsEmptyText: safeStr(r.newsEmptyText, DEFAULT_SITE_BRANDING.newsEmptyText, 180),
-    soundOffLabel: safeStr(r.soundOffLabel, DEFAULT_SITE_BRANDING.soundOffLabel, 24),
-    soundOnLabel: safeStr(r.soundOnLabel, DEFAULT_SITE_BRANDING.soundOnLabel, 24),
     cookieText: safeStr(r.cookieText, DEFAULT_SITE_BRANDING.cookieText, 280),
     cookiePolicyLabel: safeStr(
       r.cookiePolicyLabel,

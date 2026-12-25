@@ -31,7 +31,7 @@ export function broadcastSiteUpdate(): void {
 /**
  * Real-time sync listener:
  * - Instant (<50ms) across open tabs on the same browser via BroadcastChannel + localStorage.
- * - Cross-device / cross-browser real-time updates via gentle 15s /api/site-version polling while visible.
+ * - Cross-device / cross-browser real-time updates via gentle 5s /api/site-version polling while visible.
  * Skips auto-refresh on /admin so in-progress form edits are never interrupted.
  */
 export function LiveRefreshListener() {
@@ -109,7 +109,7 @@ export function LiveRefreshListener() {
     };
 
     void checkServerVersion();
-    const poll = window.setInterval(() => void checkServerVersion(), 15_000);
+    const poll = window.setInterval(() => void checkServerVersion(), 5_000);
     window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", onVisibility);
 

@@ -19,7 +19,33 @@ export async function GET() {
 
   try {
     const sb = getServiceSupabase();
-    const tables = ["page_content", "tournaments", "news", "games", "home_banners"];
+    const tables = [
+      "page_content",
+      "tournaments",
+      "matches",
+      "scores",
+      "registrations",
+      "season_standings",
+      "news",
+      "games",
+      "teams",
+      "players",
+      "home_banners",
+      "home_sections",
+      "media_videos",
+      "social_links",
+      "social_posts",
+      "partners",
+      "sponsor_ads",
+      "site_navigation",
+      "legal_pages",
+      "gallery",
+      "trophies",
+      "badges",
+      "player_badges",
+      "seasons",
+      "points_rules",
+    ];
     const stamps = await Promise.all(
       tables.map(async (t) => {
         const { data, error } = await sb

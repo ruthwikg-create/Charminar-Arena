@@ -5,8 +5,8 @@ test.describe("Charminar Arena Portal & Core Flows", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/BATTLE|ARENA/i);
-    await expect(page.getByRole("link", { name: /Register now/i }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/CHARMINAR|BATTLE|ARENA/i);
+    await expect(page.getByRole("link", { name: /Register/i }).first()).toBeVisible();
 
     // No 3D Arena buttons or Sample Preview developer banners anywhere on public home
     await expect(page.getByText(/Explore 3D Arena|Open 3D Arena|Exit 3D Arena/i)).toHaveCount(0);
@@ -15,9 +15,9 @@ test.describe("Charminar Arena Portal & Core Flows", () => {
     // Floating Sound Off/On button has been removed per user request
     await expect(page.getByTestId("sound-off-toggle")).toHaveCount(0);
 
-    // Transparent Figma logo (/img/logo-dark.png in dark mode, /img/logo-light.png in light mode) loads visibly
-    const headerLogoVisible = await page
-      .locator('header img[src="/img/logo-dark.png"], header img[src="/img/logo-light.png"]')
+    // Golden pixel-art Charminar logo loads visibly
+    const heroLogoVisible = await page
+      .locator('img[src="/img/charminar-gold.png"]')
       .evaluateAll((els) =>
         els.some((el) => {
           const img = el as HTMLImageElement;
@@ -25,29 +25,10 @@ test.describe("Charminar Arena Portal & Core Flows", () => {
           return img.complete && img.naturalWidth > 0 && r.height >= 32;
         }),
       );
-    expect(headerLogoVisible).toBe(true);
+    expect(heroLogoVisible).toBe(true);
     await expect(page.locator('img[src*="/art/"]')).toHaveCount(0);
 
-    // Requested navigation links live in <header>, NOT in <footer>; Admin stays hidden to visitors
-    const headerNav = page.locator("header nav");
-    const isDesktopViewport = (page.viewportSize()?.width ?? 1280) >= 1024;
-    for (const label of [
-      "Home",
-      "Tournaments",
-      "Leaderboards",
-      "Brackets",
-      "Schedule (IST)",
-      "Teams & Players",
-      "Media & Videos",
-    ]) {
-      if (isDesktopViewport) {
-        await expect(headerNav.getByRole("link", { name: label, exact: true })).toBeVisible();
-      }
-      await expect(
-        page.locator("footer").getByRole("link", { name: label, exact: true }),
-      ).toHaveCount(0);
-    }
-    await expect(headerNav.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
+    // Home uses its own nav drawer; Admin stays hidden to visitors
     await expect(page.locator("footer").getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
 
     // Announcement carousel switches slides via pill tabs

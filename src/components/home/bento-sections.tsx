@@ -40,7 +40,7 @@ export function PartnersMarquee({ partners }: { partners: PartnerItem[] }) {
                   className="h-11 w-11 shrink-0 rounded-[3px] object-contain"
                 />
               ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-surface-stage font-condensed text-xs font-extrabold text-brand">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-surface-stage font-condensed text-xs font-extrabold text-fg-on-stage">
                   {item.badge_text || item.name.slice(0, 3).toUpperCase()}
                 </div>
               )}
@@ -116,7 +116,7 @@ export function VideosMarquee({ videos }: { videos: MediaVideo[] }) {
                   <Play className="h-4 w-4 fill-current ml-0.5" />
                 </span>
               </span>
-              <span className="absolute top-2.5 left-2.5 rounded-[4px] bg-surface-ad/85 px-2 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.14em] text-brand">
+              <span className="absolute top-2.5 left-2.5 rounded-[4px] bg-surface-ad/85 px-2 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.14em] text-fg-on-ad">
                 {v.category}
               </span>
             </div>

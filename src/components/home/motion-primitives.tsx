@@ -342,28 +342,28 @@ const STEP_META = [
     eyebrow: "Step 01 · Identity",
     title: "Create Your Account",
     fallback: "Sign in with verified credentials and complete your player profile and in-game ID.",
-    art: "/img/g1.png",
+    art: "/img/banner.jpg",
   },
   {
     icon: Trophy,
     eyebrow: "Step 02 · Arena",
     title: "Pick a Tournament",
     fallback: "Choose an active bracket across BGMI, COD:M, Free Fire MAX, or Farlight 84.",
-    art: "/img/g2.png",
+    art: "/img/banner.jpg",
   },
   {
     icon: CheckCircle2,
     eyebrow: "Step 03 · Lineup",
     title: "Register Your Squad",
     fallback: "Lock your solo, duo, or squad lineup and confirm the fair-play ruleset.",
-    art: "/img/g3.png",
+    art: "/img/banner.jpg",
   },
   {
     icon: KeyRound,
     eyebrow: "Step 04 · Match Day",
     title: "Get Private Room Details",
     fallback: "Once approved, receive your encrypted Room ID & password inside My Matches and email.",
-    art: "/img/g4.png",
+    art: "/img/banner.jpg",
   },
 ];
 

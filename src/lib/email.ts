@@ -36,7 +36,7 @@ function buildEmailLayout(
     siteUrl || publicEnv.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
   );
   const logoHtml = base
-    ? `<img src="${escapeEmailHtml(`${base}/img/logo-dark.png`)}" alt="Charminar Arena" height="40" style="display:block;border:0;height:40px;width:auto;" />`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="vertical-align:middle;padding-right:10px;"><img src="${escapeEmailHtml(`${base}/img/charminar-gold.png`)}" alt="Charminar Arena" height="40" style="display:block;border:0;height:40px;width:auto;" /></td><td style="vertical-align:middle;color:#FFFFFF;font-size:17px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;">CHARMINAR <span style="color:#FBBF24;">ARENA</span></td></tr></table>`
     : `<div style="color:#FFFFFF;font-size:18px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;">CHARMINAR <span style="color:#FBBF24;">ARENA</span></div>`;
   const paragraphs = bodyLines
     .map(

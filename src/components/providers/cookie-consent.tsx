@@ -170,7 +170,7 @@ export function CookieConsentManager({
                     Required for Clerk sign-in and CSRF protection. Always enabled.
                   </p>
                 </div>
-                <span className="rounded-[2px] bg-surface-stage px-2 py-0.5 text-[10px] font-condensed font-bold uppercase tracking-wider text-brand shrink-0">
+                <span className="rounded-[2px] bg-surface-stage px-2 py-0.5 text-[10px] font-condensed font-bold uppercase tracking-wider text-fg-on-stage shrink-0">
                   Always On
                 </span>
               </div>
@@ -217,7 +217,7 @@ export function CookieConsentManager({
               <button
                 type="button"
                 onClick={() => persist({ essential: true, mediaEmbeds, analytics })}
-                className="rounded-[3px] bg-crimson px-5 py-2 text-[11px] font-condensed font-bold uppercase tracking-wider text-white hover:bg-crimson-hover cursor-pointer"
+                className="rounded-[3px] bg-crimson px-5 py-2 text-[11px] font-condensed font-bold uppercase tracking-wider text-crimson-ink hover:bg-crimson-hover cursor-pointer"
               >
                 Save Preferences
               </button>

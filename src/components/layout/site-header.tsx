@@ -22,10 +22,11 @@ const HEADER_NAV_LINKS: Array<{
   { id: "tournaments", label: "Tournaments", href: "/tournaments", feature: "tournaments" },
   { id: "leaderboards", label: "Leaderboards", href: "/leaderboards", feature: "leaderboards" },
   { id: "brackets", label: "Brackets", href: "/brackets", feature: "brackets" },
-  { id: "schedule", label: "Schedule (IST)", href: "/schedule", feature: "schedule" },
+  { id: "schedule", label: "Schedule", href: "/schedule", feature: "schedule" },
   { id: "teams", label: "Teams", href: "/teams", feature: "teams" },
   { id: "players", label: "Players", href: "/players", feature: "players" },
-  { id: "media", label: "Media & Videos", href: "/media", feature: "media" },
+  { id: "about", label: "About", href: "/about" },
+  { id: "media", label: "Media", href: "/media", feature: "media" },
 ];
 
 export function SiteHeader({
@@ -51,10 +52,14 @@ export function SiteHeader({
   // Use Admin → Menu & Footer rows once customized in Supabase; otherwise use default links.
   const hasCustomHeaderNav =
     navLinks.length > 0 && !navLinks.every((n) => /^n\d+$/.test(n.id));
+  const compactLabel = (label: string) =>
+    label
+      .replace(/^Schedule\s*\(IST\)$/i, "Schedule")
+      .replace(/^Media\s*&\s*Videos$/i, "Media");
   const visibleLinks = hasCustomHeaderNav
     ? navLinks
         .filter((link) => isSafeExternalUrl(link.href) && link.href !== "/admin")
-        .map((link) => ({ id: link.id, label: link.label, href: link.href }))
+        .map((link) => ({ id: link.id, label: compactLabel(link.label), href: link.href }))
     : HEADER_NAV_LINKS.filter((item) =>
         item.feature ? features[item.feature] !== false : true,
       );
@@ -85,7 +90,7 @@ export function SiteHeader({
       : "/sign-up";
 
   return (
-    <div className="sticky top-0 z-40 w-full">
+    <div className="site-global-header sticky top-0 z-40 w-full">
       {!pathname.startsWith("/admin") ? (
         <SponsorAdBar marquee={sponsorAds.marquee} banners={sponsorAds.banners} />
       ) : null}
@@ -96,7 +101,7 @@ export function SiteHeader({
           scrolled ? "shadow-[var(--shadow-md)]" : "",
         )}
       >
-        <div className="h-[76px] px-4 lg:px-6 xl:px-10 flex items-center justify-between gap-3 relative bg-surface-header">
+        <div className="h-[72px] px-3 sm:px-5 2xl:px-8 flex items-center justify-between gap-2 xl:gap-4 relative bg-surface-header">
           <Link
             href="/"
             onClick={closeMenus}
@@ -104,15 +109,18 @@ export function SiteHeader({
             className="flex items-center shrink-0"
           >
             <CharminarLogo
-              size={branding.logoHeight}
+              variant="stacked-text"
+              size={Math.min(branding.logoHeight, 40)}
               src={branding.logoUrl}
               alt={branding.logoAlt}
+              label={branding.siteName}
+              compactMobile
             />
           </Link>
 
           <nav
             aria-label="Primary"
-            className="hidden lg:flex h-full items-stretch min-w-0"
+            className="hidden xl:flex h-full flex-1 items-stretch justify-center min-w-0 overflow-hidden"
           >
             {visibleLinks.map((link) => {
               const active =
@@ -126,7 +134,7 @@ export function SiteHeader({
                   href={link.href}
                   onClick={closeMenus}
                   className={cn(
-                    "px-2 xl:px-3.5 h-full flex items-center font-display text-[11px] xl:text-[13px] uppercase whitespace-nowrap border-b-[3px] transition-colors",
+                    "px-2 2xl:px-3 h-full flex items-center font-display font-semibold text-[11px] 2xl:text-[12px] uppercase whitespace-nowrap shrink-0 border-b-[3px] transition-colors",
                     active
                       ? "border-red-600 text-fg"
                       : "border-transparent text-fg-secondary hover:text-fg",
@@ -142,7 +150,7 @@ export function SiteHeader({
                 href="/admin"
                 onClick={closeMenus}
                 className={cn(
-                  "px-2 xl:px-3.5 h-full flex items-center font-display text-[11px] xl:text-[13px] uppercase whitespace-nowrap border-b-[3px] transition-colors",
+                  "px-2 2xl:px-3 h-full flex items-center font-display font-semibold text-[11px] 2xl:text-[12px] uppercase whitespace-nowrap shrink-0 border-b-[3px] transition-colors",
                   pathname.startsWith("/admin")
                     ? "border-red-600 text-danger"
                     : "border-transparent text-danger hover:text-red-400",
@@ -153,20 +161,20 @@ export function SiteHeader({
             ) : null}
           </nav>
 
-          <div className="hidden lg:flex items-center gap-2.5 xl:gap-4 shrink-0">
+          <div className="hidden xl:flex items-center gap-1.5 2xl:gap-2.5 shrink-0">
             {features.media || features.schedule ? (
               <Link
                 href={watchHref}
-                className="border border-line-strong hover:border-fg hover:bg-surface-elevated text-fg font-display font-medium uppercase text-[11px] xl:text-xs px-3 xl:px-5 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+                className="hidden min-[1440px]:inline-flex border border-line-strong hover:border-fg hover:bg-surface-elevated text-fg font-display font-semibold uppercase text-[11px] px-3 h-9 items-center gap-1.5 rounded-sm whitespace-nowrap transition-colors"
               >
-                <PlaySquare className="h-4 w-4 shrink-0" />
+                <PlaySquare className="h-3.5 w-3.5 shrink-0" />
                 {branding.headerWatchLabel}
               </Link>
             ) : null}
 
             <Link
               href={registerHref}
-              className="bg-[#d4121a] hover:bg-red-500 text-white font-display font-medium uppercase text-[11px] xl:text-xs px-3.5 xl:px-5 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+              className="bg-[#d4121a] hover:bg-[#b00f15] text-white font-display font-semibold uppercase text-[11px] px-3 h-9 inline-flex items-center gap-1.5 rounded-sm whitespace-nowrap transition-colors"
             >
               {branding.headerRegisterLabel}
             </Link>
@@ -174,7 +182,7 @@ export function SiteHeader({
             {clerkEnabled ? <ClerkAuthControls /> : null}
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             {clerkEnabled ? <ClerkMobileTopAuth /> : null}
             <button
               type="button"
@@ -189,7 +197,7 @@ export function SiteHeader({
         </div>
 
         {open ? (
-          <div className="lg:hidden border-t border-line bg-surface-card px-4 py-4 text-fg shadow-[var(--shadow-lg)]">
+          <div className="xl:hidden border-t border-line bg-surface-card px-4 py-4 text-fg shadow-[var(--shadow-lg)]">
             <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
               {visibleLinks.map((link) => (
                 <Link
@@ -211,7 +219,7 @@ export function SiteHeader({
               <Link
                 href={registerHref}
                 onClick={closeMenus}
-                className="rounded-[2px] bg-crimson px-3 py-2.5 text-[11px] font-condensed font-extrabold uppercase tracking-[0.08em] text-white text-center"
+                className="rounded-[2px] bg-crimson px-3 py-2.5 text-[11px] font-condensed font-extrabold uppercase tracking-[0.08em] text-crimson-ink text-center"
               >
                 {branding.headerRegisterLabel}
               </Link>
@@ -237,19 +245,19 @@ function ClerkAuthControls() {
   const { isSignedIn } = useAuth();
   if (!isSignedIn) {
     return (
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Link
           href="/sign-in"
-          className="ca-press border border-line-strong hover:border-red-600 text-fg font-display font-bold uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+          className="ca-press border border-line-strong hover:border-red-600 text-fg font-display font-bold uppercase text-[11px] px-2.5 h-9 inline-flex items-center gap-1.5 rounded-sm whitespace-nowrap transition-colors"
         >
-          <LogIn className="h-4 w-4 shrink-0" />
+          <LogIn className="h-3.5 w-3.5 shrink-0" />
           Sign In
         </Link>
         <Link
           href="/sign-up"
-          className="ca-press bg-crimson hover:bg-red-500 text-white font-display font-bold uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+          className="ca-press bg-crimson hover:bg-crimson-hover text-crimson-ink font-display font-bold uppercase text-[11px] px-2.5 h-9 inline-flex items-center gap-1.5 rounded-sm whitespace-nowrap transition-colors"
         >
-          <UserPlus className="h-4 w-4 shrink-0" />
+          <UserPlus className="h-3.5 w-3.5 shrink-0" />
           Sign Up
         </Link>
       </div>
@@ -298,7 +306,7 @@ function ClerkMobileAuth() {
           </SignInButton>
           <Link
             href="/sign-up"
-            className="flex-1 rounded-[2px] bg-crimson py-2.5 text-center text-[11px] font-condensed font-extrabold uppercase tracking-[0.12em] text-white"
+            className="flex-1 rounded-[2px] bg-crimson py-2.5 text-center text-[11px] font-condensed font-extrabold uppercase tracking-[0.12em] text-crimson-ink"
           >
             Sign Up
           </Link>

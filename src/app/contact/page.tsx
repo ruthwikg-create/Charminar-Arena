@@ -1,4 +1,4 @@
-import { MapPin, Clock, Mail, ArrowUpRight } from "lucide-react";
+import { Clock, Mail, ArrowUpRight } from "lucide-react";
 import { getPageContent } from "@/lib/data";
 import { checkPageFeature } from "@/lib/feature-guard";
 import { getSocialLinksPublic } from "@/lib/portal-data";
@@ -43,7 +43,7 @@ export default async function ContactPage() {
         eyebrow="Operations Desk"
         title={content?.title ?? "Contact Us"}
         description={
-          content?.subtitle ?? "Reach us for scrim coordination, disputes, or venue details."
+          content?.subtitle ?? "Reach us for scrim coordination, rules, or tournament support."
         }
       />
       <div className="arena-container space-y-10 py-10">
@@ -54,17 +54,6 @@ export default async function ContactPage() {
         </div>
         <aside className="lg:col-span-2 space-y-4">
           <div className="panel-ds p-5 space-y-4 text-sm">
-            <div className="flex items-start gap-3">
-              <MapPin className="h-4 w-4 text-teal mt-0.5 shrink-0" />
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Venue Area
-                </div>
-                <div className="text-ivory">
-                  {body.venue_area ?? "Old City & Banjara Hills, Hyderabad, Telangana"}
-                </div>
-              </div>
-            </div>
             <div className="flex items-start gap-3">
               <Clock className="h-4 w-4 text-brass mt-0.5 shrink-0" />
               <div>

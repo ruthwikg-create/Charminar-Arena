@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
@@ -334,6 +335,7 @@ export function AdminDashboard({
   supabaseEnabled,
   roomEncryptionReady,
   viewerPlayerId,
+  initialTab,
 }: {
   adminName: string;
   adminRole: PlayerRole;
@@ -341,6 +343,7 @@ export function AdminDashboard({
   supabaseEnabled: boolean;
   roomEncryptionReady: boolean;
   viewerPlayerId: string | null;
+  initialTab?: string;
 }) {
   const isSuperAdmin = adminRole === "admin";
 
@@ -371,12 +374,15 @@ export function AdminDashboard({
     [visibleGroups],
   );
 
-  const defaultTab: TabKey =
+  const resolvedInitialTab: TabKey =
+    (initialTab && allVisibleTabs.some((t) => t.key === initialTab)
+      ? (initialTab as TabKey)
+      : undefined) ??
     allVisibleTabs.find((t) => t.key === "branding")?.key ??
     allVisibleTabs[0]?.key ??
     "database";
 
-  const [tab, setTab] = useState<TabKey>(defaultTab);
+  const [tab, setTab] = useState<TabKey>(resolvedInitialTab);
   const [schemaStatus, setSchemaStatus] = useState<SchemaStatusReport | null>(null);
   const [checkingSchema, setCheckingSchema] = useState(false);
   const [createFormOpen, setCreateFormOpen] = useState(false);
@@ -388,7 +394,7 @@ export function AdminDashboard({
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[] | undefined>>({});
   const [formDraft, setFormDraft] = useState<Record<string, unknown>>(() =>
-    buildDefaultRecord(defaultTab),
+    buildDefaultRecord(resolvedInitialTab),
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingUpdatedAt, setEditingUpdatedAt] = useState<string | null>(null);
@@ -396,6 +402,93 @@ export function AdminDashboard({
   const [bannedOnly, setBannedOnly] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [quickStats, setQuickStats] = useState<{
+    activeTournaments: number;
+    deletedTournaments: number;
+    pendingRegistrations: number;
+    unreadMessages: number;
+    totalPlayers: number;
+  } | null>(null);
+
+  const loadQuickStats = useCallback(async () => {
+    if (!supabaseEnabled) return;
+    const [tRes, rRes, mRes, pRes] = await Promise.all([
+      can("tournaments", "view")
+        ? safeFetchJson<{ data?: Array<{ deleted_at?: string | null }> }>(
+            "/api/admin/tournaments?include_deleted=1",
+          )
+        : Promise.resolve(null),
+      can("registrations", "view")
+        ? safeFetchJson<{ data?: Array<{ status?: string; deleted_at?: string | null }> }>(
+            "/api/admin/registrations",
+          )
+        : Promise.resolve(null),
+      can("contact_messages", "view")
+        ? safeFetchJson<{ data?: Array<{ status?: string; deleted_at?: string | null }> }>(
+            "/api/admin/contact_messages",
+          )
+        : Promise.resolve(null),
+      can("players", "view")
+        ? safeFetchJson<{ data?: Array<{ deleted_at?: string | null }> }>("/api/admin/players")
+        : Promise.resolve(null),
+    ]);
+    const tList = tRes?.ok ? (tRes.data?.data ?? []) : [];
+    const rList = rRes?.ok ? (rRes.data?.data ?? []) : [];
+    const mList = mRes?.ok ? (mRes.data?.data ?? []) : [];
+    const pList = pRes?.ok ? (pRes.data?.data ?? []) : [];
+    setQuickStats({
+      activeTournaments: tList.filter((x) => !x.deleted_at).length,
+      deletedTournaments: tList.filter((x) => Boolean(x.deleted_at)).length,
+      pendingRegistrations: rList.filter((x) => !x.deleted_at && x.status === "pending").length,
+      unreadMessages: mList.filter(
+        (x) => !x.deleted_at && (x.status === "new" || x.status === "open" || !x.status),
+      ).length,
+      totalPlayers: pList.filter((x) => !x.deleted_at).length,
+    });
+  }, [supabaseEnabled, can]);
+
+  useEffect(() => {
+    if (!supabaseEnabled) return;
+    let active = true;
+    void Promise.all([
+      can("tournaments", "view")
+        ? safeFetchJson<{ data?: Array<{ deleted_at?: string | null }> }>(
+            "/api/admin/tournaments?include_deleted=1",
+          )
+        : Promise.resolve(null),
+      can("registrations", "view")
+        ? safeFetchJson<{ data?: Array<{ status?: string; deleted_at?: string | null }> }>(
+            "/api/admin/registrations",
+          )
+        : Promise.resolve(null),
+      can("contact_messages", "view")
+        ? safeFetchJson<{ data?: Array<{ status?: string; deleted_at?: string | null }> }>(
+            "/api/admin/contact_messages",
+          )
+        : Promise.resolve(null),
+      can("players", "view")
+        ? safeFetchJson<{ data?: Array<{ deleted_at?: string | null }> }>("/api/admin/players")
+        : Promise.resolve(null),
+    ]).then(([tRes, rRes, mRes, pRes]) => {
+      if (!active) return;
+      const tList = tRes?.ok ? (tRes.data?.data ?? []) : [];
+      const rList = rRes?.ok ? (rRes.data?.data ?? []) : [];
+      const mList = mRes?.ok ? (mRes.data?.data ?? []) : [];
+      const pList = pRes?.ok ? (pRes.data?.data ?? []) : [];
+      setQuickStats({
+        activeTournaments: tList.filter((x) => !x.deleted_at).length,
+        deletedTournaments: tList.filter((x) => Boolean(x.deleted_at)).length,
+        pendingRegistrations: rList.filter((x) => !x.deleted_at && x.status === "pending").length,
+        unreadMessages: mList.filter(
+          (x) => !x.deleted_at && (x.status === "new" || x.status === "open" || !x.status),
+        ).length,
+        totalPlayers: pList.filter((x) => !x.deleted_at).length,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [supabaseEnabled, can]);
 
   const recheckSchema = useCallback(async () => {
     setCheckingSchema(true);
@@ -1158,6 +1251,12 @@ export function AdminDashboard({
                 {createFormOpen ? "Close Form" : "Add New"}
               </Button>
             ) : null}
+            <Link
+              href="/?edit=1"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-[#f0a02c] bg-[#f0a02c] px-3 text-xs font-display font-black uppercase tracking-wider text-[#0a0a0a] transition-colors hover:bg-[#f8bf59]"
+            >
+              <FilePenLine className="h-3.5 w-3.5" /> Edit Live Site
+            </Link>
             <a
               href={previewHref}
               target="_blank"
@@ -1166,11 +1265,128 @@ export function AdminDashboard({
             >
               <ExternalLink className="h-3.5 w-3.5" /> Live Site
             </a>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                broadcastSiteUpdate();
+                void loadQuickStats();
+                setNotice({
+                  kind: "ok",
+                  text: "Live sync broadcast sent to all open tabs; cross-device browsers refresh within 5s.",
+                });
+              }}
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Force Live Sync
+            </Button>
             {!SPECIAL_TABS.has(tab) ? (
               <Button variant="outline" size="sm" onClick={() => void loadTab(tab)}>
                 <RefreshCw className="h-3.5 w-3.5" /> Refresh
               </Button>
             ) : null}
+          </div>
+        </div>
+
+        {/* Quick Control Center & System Health Strip */}
+        <div className="grid gap-2 border-t border-line bg-surface-elevated/60 p-3 sm:grid-cols-2 lg:grid-cols-5">
+          {can("tournaments", "view") ? (
+            <button
+              type="button"
+              onClick={() => {
+                selectTab("tournaments");
+                if (quickStats && quickStats.activeTournaments === 0 && quickStats.deletedTournaments > 0) {
+                  setShowDeleted(true);
+                }
+              }}
+              className="cursor-pointer border border-line bg-surface-card p-3 text-left transition-colors hover:border-fg"
+            >
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-muted">
+                Active Tournaments
+              </div>
+              <div className="mt-1 flex items-baseline gap-2 font-display text-xl text-fg tabular-nums">
+                <span>{quickStats ? quickStats.activeTournaments : "—"}</span>
+                {quickStats && quickStats.deletedTournaments > 0 ? (
+                  <span className="text-[10px] font-semibold uppercase text-warning">
+                    ({quickStats.deletedTournaments} deleted)
+                  </span>
+                ) : null}
+              </div>
+            </button>
+          ) : null}
+
+          {can("registrations", "view") ? (
+            <button
+              type="button"
+              onClick={() => selectTab("registrations")}
+              className="cursor-pointer border border-line bg-surface-card p-3 text-left transition-colors hover:border-fg"
+            >
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-muted">
+                Pending Approvals
+              </div>
+              <div className="mt-1 font-display text-xl text-fg tabular-nums">
+                {quickStats ? quickStats.pendingRegistrations : "—"}
+              </div>
+            </button>
+          ) : null}
+
+          {can("players", "view") ? (
+            <button
+              type="button"
+              onClick={() => selectTab("players")}
+              className="cursor-pointer border border-line bg-surface-card p-3 text-left transition-colors hover:border-fg"
+            >
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-muted">
+                Registered Players
+              </div>
+              <div className="mt-1 font-display text-xl text-fg tabular-nums">
+                {quickStats ? quickStats.totalPlayers : "—"}
+              </div>
+            </button>
+          ) : null}
+
+          {can("contact_messages", "view") ? (
+            <button
+              type="button"
+              onClick={() => selectTab("contact_messages")}
+              className="cursor-pointer border border-line bg-surface-card p-3 text-left transition-colors hover:border-fg"
+            >
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-muted">
+                Inbox Messages
+              </div>
+              <div className="mt-1 font-display text-xl text-fg tabular-nums">
+                {quickStats ? quickStats.unreadMessages : "—"}
+              </div>
+            </button>
+          ) : null}
+
+          <div className="border border-line bg-surface-card p-3 text-left">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-muted">
+              Platform Status
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5 text-[9px] font-bold uppercase tracking-wider">
+              <span
+                className={`border px-1.5 py-0.5 ${
+                  supabaseEnabled && !needsDbSetup
+                    ? "border-success/50 bg-success-bg text-success"
+                    : "border-warning/50 bg-warning-bg text-warning"
+                }`}
+              >
+                DB {supabaseEnabled && !needsDbSetup ? "OK" : "CHECK"}
+              </span>
+              <span
+                className={`border px-1.5 py-0.5 ${
+                  roomEncryptionReady
+                    ? "border-success/50 bg-success-bg text-success"
+                    : "border-danger/50 bg-danger-bg text-danger"
+                }`}
+              >
+                AES {roomEncryptionReady ? "ON" : "OFF"}
+              </span>
+              <span className="border border-success/50 bg-success-bg px-1.5 py-0.5 text-success">
+                SYNC 5S
+              </span>
+            </div>
           </div>
         </div>
       </header>

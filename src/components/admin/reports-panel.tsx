@@ -148,7 +148,7 @@ export function ReportsPanel({
             </a>
             <a
               href={exportUrl("results")}
-              className="inline-flex h-9 items-center gap-1.5 border border-teal bg-success-bg px-3 text-xs font-bold uppercase tracking-wider text-teal-bright hover:bg-teal hover:text-white"
+              className="inline-flex h-9 items-center gap-1.5 border border-teal bg-success-bg px-3 text-xs font-bold uppercase tracking-wider text-teal-bright hover:bg-teal hover:text-on-solid"
             >
               <Download className="h-3.5 w-3.5" /> Export Results CSV
             </a>

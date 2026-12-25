@@ -4,164 +4,172 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   CHARMINAR ARENA — Dual-Mode Semantic Design Tokens (Light & Dark)
-   Zero hard-coded component colors; every pair verified >= 4.5:1 WCAG AA.
+   MONOCRAFT — SIL Open Font License 1.1 (Idrees Hassan).
+   Copyright-free Minecraft-inspired typeface loaded via next/font/local
+   (--font-monocraft, weights 400 / 600 / 700 / 900). See public/fonts/Monocraft-LICENSE.txt.
+   ============================================================================ */
+
+/* ============================================================================
+   CHARMINAR ARENA — Strict Black & White Design System (Minecraft-inspired)
+   Fully monochrome, blocky and hard-edged. Every pair verified >= 4.5:1 WCAG AA.
    ============================================================================ */
 
 :root {
   color-scheme: light;
 
-  /* Core surfaces (Light mode) */
-  --surface: #f4f5f7;
-  --surface-elevated: #eaedf1;
+  /* Core surfaces (Light mode — paper white / ink black) */
+  --surface: #ffffff;
+  --surface-elevated: #f2f2f2;
   --surface-card: #ffffff;
-  --surface-sunken: #e2e6ec;
+  --surface-sunken: #e4e4e4;
   --surface-header: #ffffff;
-  --surface-stage: #07090d;
-  --surface-stage-card: #10141b;
-  --surface-banner: #0c0f14;
-  --surface-ad: #050608;
+  --surface-stage: #0d0d0d;
+  --surface-stage-card: #1a1a1a;
+  --surface-banner: #0d0d0d;
+  --surface-ad: #000000;
 
   /* Typography hierarchy */
-  --fg: #0e1116;
-  --fg-secondary: #2d3542;
-  --fg-muted: #505a68;
-  --fg-on-stage: #f5f6f8;
-  --fg-on-stage-muted: #b6c0ce;
-  --fg-on-banner: #f5f6f8;
-  --fg-on-ad: #f5f6f8;
+  --fg: #0a0a0a;
+  --fg-secondary: #262626;
+  --fg-muted: #525252;
+  --fg-on-stage: #fafafa;
+  --fg-on-stage-muted: #b0b0b0;
+  --fg-on-banner: #fafafa;
+  --fg-on-ad: #fafafa;
 
-  /* Borders */
-  --line: #d4d9e1;
-  --line-strong: #647080;
-  --line-stage: #222935;
+  /* Borders — chunky black rules (Minecraft blocks) */
+  --line: #d4d4d4;
+  --line-strong: #0a0a0a;
+  --line-stage: #2e2e2e;
 
-  /* Brand — Molten Gold */
-  --brand: #f2b035;
-  --brand-hover: #fbbf24;
-  --brand-strong: #8f5700;
-  --brand-ink: #0a0c10;
-  --brand-tint: #fef5e2;
+  /* Brand — Ink Black primary */
+  --brand: #0a0a0a;
+  --brand-hover: #333333;
+  --brand-strong: #000000;
+  --brand-ink: #ffffff;
+  --brand-tint: #f0f0f0;
+  --stage-accent: #ffffff;
 
-  /* Accent — Crimson Red & Ice Cyan */
-  --crimson: #c81b21;
-  --crimson-hover: #e02026;
-  --crimson-text: #b3171d;
+  /* Accent — collapsed to monochrome (was crimson / cyan) */
+  --crimson: #0a0a0a;
+  --crimson-hover: #333333;
+  --crimson-text: #0a0a0a;
   --crimson-ink: #ffffff;
-  --crimson-bg: #fdecec;
-  --cyan: #0369a1;
-  --cyan-text: #0369a1;
+  --crimson-bg: #f0f0f0;
+  --cyan: #0a0a0a;
+  --cyan-text: #0a0a0a;
   --cyan-ink: #ffffff;
-  --cyan-bg: #e6f4fa;
+  --cyan-bg: #f0f0f0;
 
-  /* Semantic status */
-  --success: #166534;
-  --success-bg: #eaf6ee;
-  --danger: #b91c1c;
-  --danger-bg: #fdecec;
-  --warning: #8f5700;
-  --warning-bg: #fef5e2;
+  /* Semantic status — grayscale with distinct lightness */
+  --success: #1a1a1a;
+  --success-bg: #ededed;
+  --danger: #0a0a0a;
+  --danger-bg: #e0e0e0;
+  --warning: #3d3d3d;
+  --warning-bg: #efefef;
   --on-solid: #ffffff;
 
   /* Adaptive SVG logo tokens */
-  --logo-ink: #0e1116;
-  --logo-accent: #b86e08;
-  --logo-accent-bright: #f2b035;
+  --logo-ink: #0a0a0a;
+  --logo-accent: #4d4d4d;
+  --logo-accent-bright: #ffffff;
   --logo-plate: #ffffff;
 
-  /* Figma Home (1920px) measured design tokens */
-  --figma-red: #c81b21;
-  --figma-red-hover: #e02026;
-  --figma-gold: #f5b632;
-  --figma-cyan: #22c7e8;
-  --figma-bg: #f4f5f7;
+  /* Figma Home measured design tokens */
+  --figma-red: #0a0a0a;
+  --figma-red-hover: #333333;
+  --figma-gold: #bdbdbd;
+  --figma-cyan: #8a8a8a;
+  --figma-bg: #ffffff;
   --figma-surface: #ffffff;
-  --figma-border: #d4d9e1;
+  --figma-border: #d4d4d4;
   --figma-header-h: 68px;
-  --figma-radius: 2px;
+  --figma-radius: 0px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(10, 12, 16, 0.08);
-  --shadow-md: 0 8px 22px rgba(10, 12, 16, 0.12);
-  --shadow-lg: 0 16px 36px rgba(10, 12, 16, 0.18);
+  /* Shadows — flat, hard-edged block shadows (Minecraft) */
+  --shadow-sm: 0 3px 0 0 rgba(10, 10, 10, 0.16);
+  --shadow-md: 0 6px 0 0 rgba(10, 10, 10, 0.2);
+  --shadow-lg: 0 10px 0 0 rgba(10, 10, 10, 0.24);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Core surfaces (Obsidian Black — exact Figma code.zip match) */
-  --surface: #07070a;
-  --surface-elevated: #101015;
-  --surface-card: #0c0c10;
-  --surface-sunken: #050507;
-  --surface-header: #07070a;
-  --surface-stage: #07070a;
-  --surface-stage-card: #0c0c10;
-  --surface-banner: #0c0c10;
-  --surface-ad: #050507;
+  /* Core surfaces (Near-black — Minecraft night) */
+  --surface: #0b0b0b;
+  --surface-elevated: #151515;
+  --surface-card: #101010;
+  --surface-sunken: #050505;
+  --surface-header: #0b0b0b;
+  --surface-stage: #050505;
+  --surface-stage-card: #111111;
+  --surface-banner: #0a0a0a;
+  --surface-ad: #000000;
 
   /* Typography hierarchy */
-  --fg: #f4f4f5;
-  --fg-secondary: #d4d4d8;
-  --fg-muted: #9ca3af;
-  --fg-on-stage: #f4f4f5;
-  --fg-on-stage-muted: #a1a1aa;
-  --fg-on-banner: #f4f4f5;
-  --fg-on-ad: #f4f4f5;
+  --fg: #fafafa;
+  --fg-secondary: #d4d4d4;
+  --fg-muted: #a3a3a3;
+  --fg-on-stage: #fafafa;
+  --fg-on-stage-muted: #a3a3a3;
+  --fg-on-banner: #fafafa;
+  --fg-on-ad: #fafafa;
 
   /* Borders */
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.3);
-  --line-stage: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.18);
+  --line-strong: #ffffff;
+  --line-stage: rgba(255, 255, 255, 0.18);
 
-  /* Brand — Molten Gold (amber-400) */
-  --brand: #fbbf24;
-  --brand-hover: #fcd34d;
-  --brand-strong: #fbbf24;
-  --brand-ink: #07070a;
-  --brand-tint: #1f190c;
+  /* Brand — Paper White primary on black */
+  --brand: #ffffff;
+  --brand-hover: #d4d4d4;
+  --brand-strong: #ffffff;
+  --brand-ink: #0a0a0a;
+  --brand-tint: #1c1c1c;
+  --stage-accent: #ffffff;
 
-  /* Accent — Exact Figma Crimson (#d4121a) & Sky Blue */
-  --crimson: #d4121a;
-  --crimson-hover: #ef4444;
-  --crimson-text: #ff6b6e;
-  --crimson-ink: #ffffff;
-  --crimson-bg: #2a1114;
-  --cyan: #38bdf8;
-  --cyan-text: #56daf4;
-  --cyan-ink: #06131a;
-  --cyan-bg: #0b242c;
+  /* Accent — collapsed to monochrome */
+  --crimson: #ffffff;
+  --crimson-hover: #d4d4d4;
+  --crimson-text: #ffffff;
+  --crimson-ink: #0a0a0a;
+  --crimson-bg: #1f1f1f;
+  --cyan: #ffffff;
+  --cyan-text: #ffffff;
+  --cyan-ink: #0a0a0a;
+  --cyan-bg: #1f1f1f;
 
-  /* Semantic status */
-  --success: #4ade80;
-  --success-bg: #11261a;
-  --danger: #f87171;
-  --danger-bg: #2a1414;
-  --warning: #f5c156;
-  --warning-bg: #1f190c;
-  --on-solid: #0a0c10;
+  /* Semantic status — grayscale with distinct lightness */
+  --success: #fafafa;
+  --success-bg: #1c1c1c;
+  --danger: #fafafa;
+  --danger-bg: #1f1f1f;
+  --warning: #d4d4d4;
+  --warning-bg: #1c1c1c;
+  --on-solid: #0a0a0a;
 
   /* Adaptive SVG logo tokens */
-  --logo-ink: #f5f6f8;
-  --logo-accent: #f2b035;
-  --logo-accent-bright: #fbbf24;
-  --logo-plate: #0e1218;
+  --logo-ink: #fafafa;
+  --logo-accent: #b3b3b3;
+  --logo-accent-bright: #ffffff;
+  --logo-plate: #0b0b0b;
 
-  /* Figma Home (1920px) exact tokens — Dark mode default */
-  --figma-red: #d4121a;
-  --figma-red-hover: #ef4444;
-  --figma-gold: #fbbf24;
-  --figma-cyan: #38bdf8;
-  --figma-bg: #07070a;
-  --figma-surface: #0c0c10;
-  --figma-border: rgba(255, 255, 255, 0.1);
+  /* Figma Home exact tokens — Dark mode default */
+  --figma-red: #ffffff;
+  --figma-red-hover: #d4d4d4;
+  --figma-gold: #b3b3b3;
+  --figma-cyan: #8a8a8a;
+  --figma-bg: #0b0b0b;
+  --figma-surface: #101010;
+  --figma-border: rgba(255, 255, 255, 0.18);
   --figma-header-h: 76px;
-  --figma-radius: 2px;
+  --figma-radius: 0px;
 
-  /* Shadows */
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.72);
+  /* Shadows — flat, hard-edged block shadows */
+  --shadow-sm: 0 3px 0 0 rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 6px 0 0 rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 10px 0 0 rgba(0, 0, 0, 0.7);
 }
 
 /* ---------------------------------------------------------------------------
@@ -170,69 +178,69 @@
    Consumed via `var(--badge-<tone>-fg|border|bg)` from lib/badges.ts.
    --------------------------------------------------------------------------- */
 :root {
-  --badge-gold-fg: #6f4a00;
-  --badge-gold-border: #b8860b;
-  --badge-gold-bg: rgba(212, 160, 23, 0.16);
-  --badge-silver-fg: #47515f;
-  --badge-silver-border: #6b7686;
-  --badge-silver-bg: rgba(100, 116, 139, 0.14);
-  --badge-bronze-fg: #7a4310;
-  --badge-bronze-border: #a05a1e;
-  --badge-bronze-bg: rgba(180, 112, 58, 0.16);
-  --badge-crimson-fg: #9f1319;
-  --badge-crimson-border: #c81e1e;
-  --badge-crimson-bg: rgba(200, 30, 30, 0.12);
-  --badge-teal-fg: #0b6559;
-  --badge-teal-border: #0f9488;
-  --badge-teal-bg: rgba(18, 165, 148, 0.14);
-  --badge-violet-fg: #5b21b6;
-  --badge-violet-border: #7c3aed;
-  --badge-violet-bg: rgba(124, 58, 237, 0.12);
-  --badge-magenta-fg: #9d174d;
-  --badge-magenta-border: #db2777;
-  --badge-magenta-bg: rgba(236, 72, 153, 0.12);
-  --badge-cyan-fg: #0e6d84;
-  --badge-cyan-border: #0891b2;
-  --badge-cyan-bg: rgba(34, 211, 238, 0.16);
-  --badge-ember-fg: #9a3d05;
-  --badge-ember-border: #ea580c;
-  --badge-ember-bg: rgba(249, 115, 22, 0.14);
-  --badge-lime-fg: #4d7c0f;
-  --badge-lime-border: #65a30d;
-  --badge-lime-bg: rgba(132, 204, 22, 0.18);
+  --badge-gold-fg: #1a1a1a;
+  --badge-gold-border: #6b6b6b;
+  --badge-gold-bg: rgba(10, 10, 10, 0.1);
+  --badge-silver-fg: #3d3d3d;
+  --badge-silver-border: #9a9a9a;
+  --badge-silver-bg: rgba(10, 10, 10, 0.08);
+  --badge-bronze-fg: #2b2b2b;
+  --badge-bronze-border: #7a7a7a;
+  --badge-bronze-bg: rgba(10, 10, 10, 0.09);
+  --badge-crimson-fg: #0a0a0a;
+  --badge-crimson-border: #404040;
+  --badge-crimson-bg: rgba(10, 10, 10, 0.12);
+  --badge-teal-fg: #333333;
+  --badge-teal-border: #8c8c8c;
+  --badge-teal-bg: rgba(10, 10, 10, 0.07);
+  --badge-violet-fg: #262626;
+  --badge-violet-border: #707070;
+  --badge-violet-bg: rgba(10, 10, 10, 0.11);
+  --badge-magenta-fg: #1f1f1f;
+  --badge-magenta-border: #5c5c5c;
+  --badge-magenta-bg: rgba(10, 10, 10, 0.13);
+  --badge-cyan-fg: #383838;
+  --badge-cyan-border: #949494;
+  --badge-cyan-bg: rgba(10, 10, 10, 0.07);
+  --badge-ember-fg: #141414;
+  --badge-ember-border: #4a4a4a;
+  --badge-ember-bg: rgba(10, 10, 10, 0.14);
+  --badge-lime-fg: #2e2e2e;
+  --badge-lime-border: #808080;
+  --badge-lime-bg: rgba(10, 10, 10, 0.09);
 }
 
 .dark {
-  --badge-gold-fg: #fbe7a1;
-  --badge-gold-border: #d4a017;
-  --badge-gold-bg: rgba(212, 160, 23, 0.16);
-  --badge-silver-fg: #edf1f6;
-  --badge-silver-border: #9aa6b4;
-  --badge-silver-bg: rgba(154, 166, 180, 0.16);
-  --badge-bronze-fg: #f3c79a;
-  --badge-bronze-border: #b4703a;
-  --badge-bronze-bg: rgba(180, 112, 58, 0.18);
-  --badge-crimson-fg: #fba9a4;
-  --badge-crimson-border: #c81e1e;
-  --badge-crimson-bg: rgba(200, 30, 30, 0.18);
-  --badge-teal-fg: #a8f0e4;
-  --badge-teal-border: #12a594;
-  --badge-teal-bg: rgba(18, 165, 148, 0.16);
-  --badge-violet-fg: #d8c2fb;
-  --badge-violet-border: #7c3aed;
-  --badge-violet-bg: rgba(124, 58, 237, 0.18);
-  --badge-magenta-fg: #fbcfe8;
-  --badge-magenta-border: #ec4899;
-  --badge-magenta-bg: rgba(236, 72, 153, 0.18);
-  --badge-cyan-fg: #cffafe;
-  --badge-cyan-border: #22d3ee;
-  --badge-cyan-bg: rgba(34, 211, 238, 0.16);
-  --badge-ember-fg: #fed7aa;
-  --badge-ember-border: #f97316;
-  --badge-ember-bg: rgba(249, 115, 22, 0.18);
-  --badge-lime-fg: #ecfccb;
-  --badge-lime-border: #84cc16;
-  --badge-lime-bg: rgba(132, 204, 22, 0.16);
+  --badge-gold-fg: #f5f5f5;
+  --badge-gold-border: #8a8a8a;
+  --badge-gold-bg: rgba(255, 255, 255, 0.14);
+  --badge-silver-fg: #e0e0e0;
+  --badge-silver-border: #9a9a9a;
+  --badge-silver-bg: rgba(255, 255, 255, 0.1);
+  --badge-bronze-fg: #d4d4d4;
+  --badge-bronze-border: #7a7a7a;
+  --badge-bronze-bg: rgba(255, 255, 255, 0.12);
+  --badge-crimson-fg: #ffffff;
+  --badge-crimson-border: #a3a3a3;
+  --badge-crimson-bg: rgba(255, 255, 255, 0.16);
+  --badge-teal-fg: #d9d9d9;
+  --badge-teal-border: #8c8c8c;
+  --badge-teal-bg: rgba(255, 255, 255, 0.09);
+  --badge-violet-fg: #eaeaea;
+  --badge-violet-border: #909090;
+  --badge-violet-bg: rgba(255, 255, 255, 0.13);
+  --badge-magenta-fg: #f2f2f2;
+  --badge-magenta-border: #b0b0b0;
+  --badge-magenta-bg: rgba(255, 255, 255, 0.16);
+  --badge-cyan-fg: #dcdcdc;
+  --badge-cyan-border: #949494;
+  --badge-cyan-bg: rgba(255, 255, 255, 0.09);
+  --badge-ember-fg: #ffffff;
+  --badge-ember-border: #6b6b6b;
+  --badge-ember-bg: rgba(255, 255, 255, 0.18);
+  --badge-lime-fg: #e6e6e6;
+  --badge-lime-border: #808080;
+  --badge-lime-bg: rgba(255, 255, 255, 0.11);
 }
 
 @theme inline {
@@ -311,17 +319,20 @@
   --color-destructive: var(--danger);
   --color-on-destructive: var(--on-solid);
 
-  /* Typography — Exact Figma Oswald + Barlow */
-  --font-display: var(--font-oswald), "Oswald", system-ui, sans-serif;
-  --font-condensed: var(--font-oswald), "Oswald", system-ui, sans-serif;
-  --font-sans: var(--font-barlow), "Barlow", system-ui, sans-serif;
-  --font-body: var(--font-barlow), "Barlow", system-ui, sans-serif;
+  /* Typography — copyright-free Monocraft (SIL OFL 1.1) across the whole platform */
+  --font-display: var(--font-monocraft), ui-monospace, monospace;
+  --font-condensed: var(--font-monocraft), ui-monospace, monospace;
+  --font-sans: var(--font-monocraft), ui-monospace, monospace;
+  --font-body: var(--font-monocraft), ui-monospace, monospace;
+  --font-mono: var(--font-monocraft), ui-monospace, monospace;
 }
 
 html {
   background-color: var(--surface);
   color: var(--fg);
   scroll-behavior: smooth;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -329,7 +340,10 @@ html {
 body {
   background-color: var(--surface);
   color: var(--fg);
-  font-family: var(--font-barlow), "Barlow", system-ui, sans-serif;
+  font-family: var(--font-monocraft), ui-monospace, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  letter-spacing: 0;
   overflow-x: hidden;
   min-height: 100vh;
   transition:
@@ -341,14 +355,13 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-oswald), "Oswald", system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: 0.015em;
+  font-family: var(--font-monocraft), ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
-/* Oswald & Barlow are loaded up to weight 700 only. Without this the browser
-   synthesizes a faux-bold for `font-extrabold`/800 text, which renders soft and
-   blurry. Disabling weight synthesis makes it fall back to the real 700 face. */
+/* Disabling weight synthesis makes faux-bold text fall back to the real 700
+   face instead of the browser smearing a synthetic one. */
 h1,
 h2,
 h3,
@@ -357,6 +370,52 @@ h3,
 .font-display *,
 .font-condensed * {
   font-synthesis-weight: none;
+}
+
+/* ============================================================================
+   MINECRAFT-STYLE BLOCKY COMPONENT KIT — hard edges, chunky 3px borders,
+   offset block shadows. No gradients, no rounded pills.
+   ============================================================================ */
+.ca-block {
+  border: 3px solid var(--line-strong);
+  border-radius: 0;
+  box-shadow: var(--shadow-md);
+}
+
+.ca-block-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 3px solid var(--line-strong);
+  border-radius: 0;
+  background-color: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.75rem 1.5rem;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 0 var(--line-strong);
+  transition:
+    transform 90ms steps(2, end),
+    box-shadow 90ms steps(2, end),
+    background-color 120ms ease-out;
+}
+.ca-block-btn:hover {
+  background-color: var(--brand-hover);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--line-strong);
+}
+.ca-block-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 0 var(--line-strong);
+}
+.ca-block-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .arena-container {
@@ -388,7 +447,7 @@ h3,
 .chamfer,
 .chamfer-sm,
 .chamfer-tl-br {
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .brass-hairline {
@@ -399,34 +458,31 @@ h3,
   border-color: var(--fg);
 }
 
-/* Signature Deccan dark stage backdrop (always crisp dark surface for media/spotlight bands) */
+/* Blocky pixel-grid backdrop for dark stage/spotlight bands (Minecraft rock). */
 .deccan-stage-dark {
   background-color: var(--surface-stage);
   background-image:
-    radial-gradient(ellipse 58% 68% at 72% 40%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 65%),
-    radial-gradient(ellipse 40% 45% at 15% 80%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 70%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 72px 72px, 72px 72px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 2px, transparent 2px);
+  background-size: 48px 48px, 48px 48px;
 }
 
-/* Subtle dot surface adapted to active theme */
+/* Blocky grid surface adapted to the active theme */
 .sandstone-dots {
   background-color: var(--surface-elevated);
-  background-image: radial-gradient(color-mix(in srgb, var(--fg) 8%, transparent) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--fg) 7%, transparent) 2px, transparent 2px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--fg) 7%, transparent) 2px, transparent 2px);
+  background-size: 24px 24px, 24px 24px;
 }
 
-/* Subtle concentric ring texture for dark deck cards */
+/* Coarse pixel-grid texture for dark deck cards */
 .arena-card-rings {
   background-color: var(--surface-stage-card);
-  background-image: repeating-radial-gradient(
-    circle at 86% 18%,
-    color-mix(in srgb, var(--brand) 10%, transparent) 0px,
-    color-mix(in srgb, var(--brand) 10%, transparent) 1px,
-    transparent 1px,
-    transparent 18px
-  );
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 2px, transparent 2px);
+  background-size: 32px 32px, 32px 32px;
 }
 
 /* Diagonal hatch texture for page title banners (original Charminar motif) */
@@ -439,6 +495,39 @@ h3,
     transparent 2px,
     transparent 16px
   );
+}
+
+/* ============================================================================
+   PUBLIC SHELL — strict monochrome in light mode.
+   The public shell paints its own background so no neutral body shows through.
+   Applied via `data-public-shell` on the public layout wrapper.
+   ============================================================================ */
+html:not(.dark) [data-public-shell] {
+  color-scheme: light;
+
+  /* Paper white page, ink-black bars */
+  --surface: #ffffff;
+  --surface-header: #ffffff;
+  --surface-card: #ffffff;
+  --surface-elevated: #f2f2f2;
+  --surface-sunken: #e4e4e4;
+
+  --fg: #0a0a0a;
+  --fg-secondary: #262626;
+  --fg-muted: #525252;
+
+  --line: #d4d4d4;
+  --line-strong: #0a0a0a;
+
+  --brand: #0a0a0a;
+  --brand-hover: #333333;
+  --brand-strong: #000000;
+  --brand-ink: #ffffff;
+  --brand-tint: #f0f0f0;
+
+  --crimson-text: #0a0a0a;
+
+  background-color: var(--surface);
 }
 
 /* Smooth GPU-only ticker & marquee animations */
@@ -641,16 +730,16 @@ h3,
   animation: skin-border-spin 5.5s linear infinite, skin-frame-hue 3.6s ease-in-out infinite;
 }
 
-/* Colour tones (primary / deep / highlight) */
-.player-card-skin[data-tone="gold"]    { --sk-a: #f2b035; --sk-b: #7a5607; --sk-c: #fff2c2; }
-.player-card-skin[data-tone="crimson"] { --sk-a: #e23b3b; --sk-b: #6e0b0b; --sk-c: #ffc4c0; }
-.player-card-skin[data-tone="teal"]    { --sk-a: #12a594; --sk-b: #065148; --sk-c: #c3f6ee; }
-.player-card-skin[data-tone="violet"]  { --sk-a: #7c3aed; --sk-b: #3b1a7a; --sk-c: #e4d6fe; }
-.player-card-skin[data-tone="cyan"]    { --sk-a: #22d3ee; --sk-b: #0e7490; --sk-c: #cffafe; }
-.player-card-skin[data-tone="ember"]   { --sk-a: #f97316; --sk-b: #7c2d12; --sk-c: #fed7aa; }
-.player-card-skin[data-tone="ice"]     { --sk-a: #93c5fd; --sk-b: #1e3a8a; --sk-c: #e0f2fe; }
-.player-card-skin[data-tone="toxic"]   { --sk-a: #84cc16; --sk-b: #3f6212; --sk-c: #ecfccb; }
-.player-card-skin[data-tone="magenta"] { --sk-a: #ec4899; --sk-b: #831843; --sk-c: #fce7f3; }
+/* Monochrome tones (primary / deep / highlight) — grayscale ramps only */
+.player-card-skin[data-tone="gold"]    { --sk-a: #f5f5f5; --sk-b: #8a8a8a; --sk-c: #ffffff; }
+.player-card-skin[data-tone="crimson"] { --sk-a: #d4d4d4; --sk-b: #525252; --sk-c: #fafafa; }
+.player-card-skin[data-tone="teal"]    { --sk-a: #c7c7c7; --sk-b: #4f4f4f; --sk-c: #f5f5f5; }
+.player-card-skin[data-tone="violet"]  { --sk-a: #dcdcdc; --sk-b: #5c5c5c; --sk-c: #fdfdfd; }
+.player-card-skin[data-tone="cyan"]    { --sk-a: #bdbdbd; --sk-b: #424242; --sk-c: #f2f2f2; }
+.player-card-skin[data-tone="ember"]   { --sk-a: #ffffff; --sk-b: #737373; --sk-c: #ffffff; }
+.player-card-skin[data-tone="ice"]     { --sk-a: #e8e8e8; --sk-b: #6b6b6b; --sk-c: #ffffff; }
+.player-card-skin[data-tone="toxic"]   { --sk-a: #cfcfcf; --sk-b: #575757; --sk-c: #f7f7f7; }
+.player-card-skin[data-tone="magenta"] { --sk-a: #f2f2f2; --sk-b: #616161; --sk-c: #ffffff; }
 .player-card-skin[data-tone="chrome"]  { --sk-a: #cbd5e1; --sk-b: #334155; --sk-c: #f8fafc; }
 .player-card-skin                         { --sk-a: #cbd5e1; --sk-b: #334155; --sk-c: #f8fafc; }
 
@@ -939,7 +1028,7 @@ h3,
 }
 ::-webkit-scrollbar-thumb {
   background: var(--line-strong);
-  border-radius: 2px;
+  border-radius: 0;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--crimson);
@@ -953,7 +1042,7 @@ h3,
   .panel-ds {
     position: relative;
     border: 1px solid var(--line);
-    border-radius: 2px;
+    border-radius: 0;
     background-color: var(--surface-card);
     color: var(--fg);
     box-shadow: var(--shadow-sm);
@@ -962,7 +1051,7 @@ h3,
   .card-ds {
     position: relative;
     border: 1px solid var(--line);
-    border-radius: 2px;
+    border-radius: 0;
     background-color: var(--surface-elevated);
     color: var(--fg);
     transition:
@@ -981,7 +1070,7 @@ h3,
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 3px;
+    border-radius: 0;
     background-color: var(--crimson);
     color: var(--crimson-ink);
     font-family: var(--font-condensed);
@@ -1015,7 +1104,7 @@ h3,
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 3px;
+    border-radius: 0;
     background-color: var(--surface-card);
     color: var(--fg);
     font-family: var(--font-condensed);
@@ -1042,7 +1131,7 @@ h3,
   .input-ds {
     display: block;
     width: 100%;
-    border-radius: 3px;
+    border-radius: 0;
     border: 1px solid var(--line);
     background-color: var(--surface-card);
     padding: 0.625rem 0.75rem;
@@ -1116,7 +1205,7 @@ thead .sticky-col-team {
 /* Sharp esports roadmap diamond nodes (Figma prototype motif) */
 .roadmap-diamond {
   transform: rotate(45deg);
-  border-radius: 4px;
+  border-radius: 0;
 }
 .roadmap-diamond-inner {
   transform: rotate(-45deg);
@@ -1163,6 +1252,317 @@ thead .sticky-col-team {
 }
 .ca-curtain {
   animation: ca-curtain-lift 620ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+/* ============================================================
+   Home hero — strict monochrome ink stage.
+   Scoped to `.ca-home` so the rest of the site keeps its own
+   `--brand`. Everything is black, white and gray.
+   --accent = the on-stage highlight (pearl white)
+   --ink    = dark text, bars and pointer liquid
+   ============================================================ */
+.ca-home {
+  --accent: #ffffff;
+  --ink: #0a0a0a;
+  --pearl: #fafafa;
+  --stone: #8a8a8a;
+  /* Ink-black stage — lets the monochrome mark and white wordmark read crisply. */
+  --stage: #0a0a0a;
+  --ca-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--stage);
+  color: var(--pearl);
+  font-family: var(--font-monocraft), ui-monospace, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  overflow-x: clip;
+}
+
+/* Pointer-following ink sits behind the name. On the ink stage the drops take
+   the pearl highlight so they read as a soft glow instead of vanishing. */
+.ca-home .ca-blobs {
+  opacity: 0.4;
+  --ink: var(--accent);
+}
+
+/* Huge, tight headline sized for monospace Monocraft so "Charminar" fits cleanly */
+.ca-home .ca-name {
+  font-weight: 900;
+  font-size: min(12vw, 22vh);
+  letter-spacing: -0.02em;
+  line-height: 0.96;
+  color: var(--pearl);
+}
+
+/* Golden pixel Charminar mark. Matches cropped public/img/charminar-gold.png (936x1024). */
+.ca-mark-frame {
+  height: min(56svh, 52vw);
+  aspect-ratio: 936 / 1024;
+}
+
+/* Blocky pill buttons — hard edges, pressed scale .96 */
+.ca-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 0;
+  border: 3px solid var(--pearl);
+  color: var(--pearl);
+  background: transparent;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 180ms var(--ca-ease),
+    background-color 180ms var(--ca-ease),
+    color 180ms var(--ca-ease),
+    border-color 180ms var(--ca-ease);
+}
+@media (min-width: 768px) {
+  .ca-pill {
+    gap: 8px;
+    height: 48px;
+    padding: 0 22px;
+    font-size: 13px;
+  }
+}
+.ca-pill:hover {
+  background: var(--pearl);
+  color: var(--ink);
+}
+.ca-pill:active {
+  transform: scale(0.96);
+}
+.ca-pill--solid {
+  background: var(--pearl);
+  border-color: var(--pearl);
+  color: var(--ink);
+}
+.ca-pill--solid:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+/* Transparent top nav + oval Menu button (2px outline, 14px blur) */
+.ca-nav {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  .ca-nav {
+    gap: 16px;
+    padding: 18px 24px;
+  }
+}
+.ca-menu-oval {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 0;
+  border: 3px solid var(--pearl);
+  color: var(--pearl);
+  background: rgba(10, 10, 10, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 180ms var(--ca-ease),
+    background-color 180ms var(--ca-ease);
+}
+/* Oval button text is dropped below 480px so the nav fits a 320–360px screen.
+   Both buttons carry an aria-label, so the accessible name survives. */
+.ca-oval-label {
+  display: none;
+}
+@media (min-width: 480px) {
+  .ca-menu-oval {
+    gap: 10px;
+    height: 48px;
+    padding: 0 24px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+  }
+  .ca-oval-label {
+    display: inline;
+  }
+}
+.ca-menu-oval:hover {
+  background: rgba(246, 240, 228, 0.14);
+}
+.ca-menu-oval:active {
+  transform: scale(0.96);
+}
+/* Icon-only variant for the sheet/drawer close buttons */
+.ca-oval--onDark {
+  width: 48px;
+  padding: 0;
+  justify-content: center;
+  letter-spacing: 0;
+}
+
+/* Bottom bar — 104px, four games + Register */
+.ca-bottombar {
+  height: 104px;
+  border-top: 3px solid var(--pearl);
+  background: var(--ink);
+}
+
+/* Blocky counter badge on the "My Games" nav button */
+.ca-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 0;
+  background: var(--pearl);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------------
+   Pinned stage — one viewport tall inside a short scrub section.
+   ------------------------------------------------------------------ */
+.ca-stage {
+  z-index: 0;
+}
+
+/* ------------------------------------------------------------------
+   Game-switch glitch — horizontal pixel bands over the whole stage.
+   ------------------------------------------------------------------ */
+.ca-glitch-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.ca-glitch-band:nth-child(odd) {
+  background: color-mix(in srgb, var(--accent) 60%, #000);
+}
+.ca-glitch-band:nth-child(even) {
+  background: var(--pearl);
+}
+
+/* ------------------------------------------------------------------
+   Status pill, tagline chips and scroll cue, tucked under the nav.
+   ------------------------------------------------------------------ */
+.ca-hero-copy {
+  top: 72px;
+  bottom: auto;
+}
+@media (min-width: 768px) {
+  .ca-hero-copy {
+    top: 90px;
+  }
+}
+.ca-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 0;
+  border: 3px solid color-mix(in srgb, var(--pearl) 34%, transparent);
+  background: color-mix(in srgb, var(--pearl) 10%, transparent);
+  color: var(--pearl);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ca-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: ca-pulse 1.6s var(--ca-ease) infinite;
+}
+@keyframes ca-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.ca-chipline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 0;
+  border: 3px solid color-mix(in srgb, var(--pearl) 38%, transparent);
+  color: var(--pearl);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The home hero renders its own transparent nav — hide the global header there */
+body.ca-home-route .site-global-header {
+  display: none;
+}
+
+/* Scroll cue under the hero line */
+.ca-scroll-cue {
+  animation: ca-cue 1.8s var(--ca-ease) infinite;
+}
+@keyframes ca-cue {
+  0%,
+  100% {
+    transform: translateY(-2px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca-pill,
+  .ca-menu-oval {
+    transition-duration: 0.01ms;
+  }
+  .ca-scroll-cue {
+    animation: none;
+  }
+  .ca-glitch-band {
+    display: none;
+  }
+  .ca-status-dot {
+    animation: none;
+  }
 }
 
 /* Reduced-motion compliance */

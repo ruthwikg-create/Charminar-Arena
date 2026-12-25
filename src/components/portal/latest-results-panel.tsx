@@ -176,7 +176,7 @@ export function LatestResultsPanel({
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-[10px] font-display font-bold uppercase tracking-[0.14em]">
-                      <span className="rounded-sm bg-surface-stage text-brand px-2 py-0.5">
+                      <span className="rounded-sm bg-surface-stage text-fg-on-stage px-2 py-0.5">
                         {card.stage}
                       </span>
                       {card.mapName ? <span className="text-[#166534]">· {card.mapName}</span> : null}

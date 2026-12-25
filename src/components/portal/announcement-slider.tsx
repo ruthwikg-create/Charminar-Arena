@@ -7,13 +7,7 @@ import type { Game, HomeBanner, Tournament } from "@/lib/types";
 import { formatIST, isSafeExternalUrl } from "@/lib/utils";
 import { playSfx } from "@/lib/sound";
 
-const CHAR_ART_BY_INDEX = [
-  "/img/banner.jpg",
-  "/img/g1.png",
-  "/img/g2.png",
-  "/img/g3.png",
-  "/img/g4.png",
-];
+const CHAR_ART_BY_INDEX = ["/img/banner.jpg"];
 
 const TICKER_ITEMS = [
   "CHARMINAR ARENA",
@@ -118,8 +112,8 @@ export function AnnouncementHeroSlider({
           <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 md:flex-row md:items-end md:justify-between md:px-10 md:pb-8 lg:px-14 lg:pb-10">
             <div className="md:pointer-events-auto max-w-2xl space-y-2.5 md:space-y-3 text-white">
               {current.eyebrow ? (
-                <div className="inline-flex flex-wrap items-center gap-2 md:rounded-[6px] md:bg-surface-ad/80 md:border md:border-brand/75 md:px-3 md:py-1 text-[10px] md:text-[11px] font-display font-bold uppercase tracking-[0.2em] text-brand md:backdrop-blur-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+                <div className="inline-flex flex-wrap items-center gap-2 md:rounded-[6px] md:bg-surface-ad/80 md:border md:border-fg-on-stage/40 md:px-3 md:py-1 text-[10px] md:text-[11px] font-display font-bold uppercase tracking-[0.2em] text-fg-on-stage md:backdrop-blur-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-fg-on-stage" />
                   <span>{current.eyebrow}</span>
                   {current.publish_status === "draft" ? (
                     <span className="rounded bg-brand px-1.5 py-0.5 text-[9px] text-brand-ink">
@@ -159,7 +153,7 @@ export function AnnouncementHeroSlider({
                     href={current.secondary_cta_url}
                     onMouseEnter={() => void playSfx("hover")}
                     onClick={() => void playSfx("click")}
-                    className="inline-flex h-11 md:h-12 items-center justify-center gap-2 rounded-[8px] border border-white/40 md:border-white/60 bg-surface-ad/75 px-5 md:px-6 font-display text-xs font-bold uppercase tracking-[0.12em] text-white md:backdrop-blur-sm transition-[background-color,color,border-color,transform] duration-150 hover:bg-surface-stage hover:border-brand hover:text-brand active:scale-[0.98] motion-reduce:active:scale-100"
+                    className="inline-flex h-11 md:h-12 items-center justify-center gap-2 rounded-[8px] border border-white/40 md:border-white/60 bg-surface-ad/75 px-5 md:px-6 font-display text-xs font-bold uppercase tracking-[0.12em] text-white md:backdrop-blur-sm transition-[background-color,color,border-color,transform] duration-150 hover:bg-surface-stage hover:border-white hover:text-fg-on-stage active:scale-[0.98] motion-reduce:active:scale-100"
                   >
                     {current.secondary_cta_label}
                   </Link>
@@ -242,7 +236,7 @@ export function AnnouncementHeroSlider({
               </div>
               <Link
                 href="/tournaments"
-                className="inline-flex items-center gap-1.5 rounded-[8px] border border-fg bg-surface-card px-4 py-2 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-fg hover:bg-surface-stage hover:text-brand active:scale-[0.98] motion-reduce:active:scale-100 transition-colors shrink-0 self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 rounded-[8px] border border-fg bg-surface-card px-4 py-2 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-fg hover:bg-surface-stage hover:text-fg-on-stage active:scale-[0.98] motion-reduce:active:scale-100 transition-colors shrink-0 self-start sm:self-auto"
               >
                 All Tournaments <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
@@ -292,7 +286,7 @@ export function AnnouncementHeroSlider({
                       <span
                         className={`absolute top-2.5 left-2.5 rounded-[6px] px-2.5 py-0.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] ${
                           isActive
-                            ? "bg-surface-card text-brand-ink"
+                            ? "bg-surface-card text-fg"
                             : "border border-white/35 bg-surface-ad/80 text-white"
                         }`}
                       >
