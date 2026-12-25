@@ -225,6 +225,61 @@ export function RevealStagger({
   );
 }
 
+/**
+ * Generic on-scroll reveal wrapper — fades & lifts its block into view once.
+ * Pass `staggerChildren` to cascade the reveal across direct children instead.
+ */
+export function ScrollReveal({
+  children,
+  className = "",
+  y = 28,
+  delay = 0,
+  staggerChildren = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  y?: number;
+  delay?: number;
+  staggerChildren?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const el = ref.current;
+      if (!el) return;
+      const targets = staggerChildren
+        ? el.querySelectorAll(":scope > *")
+        : el;
+      gsap.fromTo(
+        targets,
+        { opacity: 0, y },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          delay,
+          stagger: staggerChildren ? 0.07 : 0,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 92%",
+            once: true,
+          },
+        },
+      );
+    },
+    { scope: ref },
+  );
+
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+}
+
 /** Scroll-triggered animated numeric counter (e.g. players, teams, tournaments, prize pool). */
 export function AnimatedCounter({
   value,

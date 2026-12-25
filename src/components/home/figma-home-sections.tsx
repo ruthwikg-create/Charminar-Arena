@@ -25,9 +25,9 @@ import {
 } from "@/components/providers/cookie-consent";
 
 const BTN_RED =
-  "bg-[#d4121a] hover:bg-red-500 text-white font-display font-medium uppercase text-xs px-5 h-10 inline-flex items-center gap-2 rounded-sm transition-colors";
+  "ca-press bg-[#d4121a] hover:bg-red-500 text-white font-display font-bold uppercase text-sm tracking-[0.06em] px-6 h-12 inline-flex items-center gap-2 rounded-sm hover:shadow-[0_10px_28px_-10px_rgba(212,18,26,0.85)]";
 const BTN_GHOST =
-  "border border-white/30 hover:border-white hover:bg-white/10 text-white font-display font-medium uppercase text-xs px-5 h-10 inline-flex items-center gap-2 rounded-sm transition-colors";
+  "ca-press border border-white/40 hover:border-white hover:bg-white/10 text-white font-display font-bold uppercase text-sm tracking-[0.06em] px-6 h-12 inline-flex items-center gap-2 rounded-sm backdrop-blur-sm";
 const SELECT_CLS =
   "bg-surface-elevated border border-line text-fg focus:border-red-600 outline-none rounded-sm px-3 h-9 text-sm disabled:opacity-40";
 
@@ -265,15 +265,15 @@ export function FigmaHero({
             className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent"
           />
           <div className="relative h-full px-12 flex flex-col justify-center max-w-2xl">
-            <h1 className="font-display font-bold uppercase leading-[0.95] text-6xl xl:text-7xl">
+            <h1 className="font-display font-bold uppercase leading-[0.95] text-7xl xl:text-8xl [text-shadow:0_2px_18px_rgba(0,0,0,0.65)]">
               <span className="block text-white">{line1}</span>
               <span className="block text-amber-400">{line2}</span>
             </h1>
-            <p className="font-display font-medium text-xl uppercase mt-4 text-white">
+            <p className="font-display font-bold text-2xl uppercase mt-4 text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.6)]">
               {eyebrowPrefix} <span className="text-red-500">{eyebrowAccent}</span>
             </p>
-            <p className="text-sm text-zinc-200 mt-3">{subcopy}</p>
-            <div className="flex flex-wrap gap-3 mt-6">
+            <p className="text-base text-zinc-100 mt-3 [text-shadow:0_1px_8px_rgba(0,0,0,0.7)]">{subcopy}</p>
+            <div className="flex flex-wrap gap-3.5 mt-6">
               <Link href={primaryHref} className={BTN_RED}>
                 {primaryLabel} <ArrowRight className="w-4 h-4" />
               </Link>
@@ -299,15 +299,15 @@ export function FigmaHero({
           className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent"
         />
         <div className="relative px-4 py-10 flex flex-col justify-center h-full max-w-md">
-          <h1 className="font-display font-bold uppercase leading-[0.95] text-[52px]">
+          <h1 className="font-display font-bold uppercase leading-[0.95] text-[58px] [text-shadow:0_2px_16px_rgba(0,0,0,0.7)]">
             <span className="block text-white">{line1}</span>
             <span className="block text-amber-400">{line2}</span>
           </h1>
-          <p className="font-display font-medium text-lg uppercase mt-4 text-white">
+          <p className="font-display font-bold text-xl uppercase mt-4 text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.65)]">
             {eyebrowPrefix} <span className="text-red-500">{eyebrowAccent}</span>
           </p>
-          <p className="text-[13px] text-zinc-200 mt-3">{subcopy}</p>
-          <div className="flex flex-wrap gap-3 mt-6">
+          <p className="text-[15px] text-zinc-100 mt-3 [text-shadow:0_1px_8px_rgba(0,0,0,0.75)]">{subcopy}</p>
+          <div className="flex flex-wrap gap-3.5 mt-6">
             <Link href={primaryHref} className={BTN_RED}>
               {primaryLabel} <ArrowRight className="w-4 h-4" />
             </Link>

@@ -22,6 +22,7 @@ import {
   type MatchResultRow,
 } from "@/components/home/figma-home-sections";
 import { HomeScrollReset } from "@/components/home/home-scroll-reset";
+import { ScrollReveal } from "@/components/home/motion-primitives";
 
 export const dynamic = "force-dynamic";
 
@@ -134,71 +135,87 @@ export default async function HomePage({
 
       <div className="px-4 lg:px-[42px] py-4 grid gap-4">
         {showSection("hero") && portal.banners.length > 0 ? (
-          <FigmaAnnouncements banners={portal.banners} />
+          <ScrollReveal className="min-w-0">
+            <FigmaAnnouncements banners={portal.banners} />
+          </ScrollReveal>
         ) : null}
 
-        <FigmaOverviewRow
-          tournaments={displayTournaments}
-          seasonStandings={portal.standings}
-          overallRows={leaderboardRes.rows}
-          games={games}
-          sections={portal.sections}
-          branding={branding}
-          showLeaderboards={features.leaderboards}
-          showRoadmap={showSection("series") && features.schedule}
-          viewerTeamIds={viewerTeamIds}
-        />
-
-        <FigmaGamesAndNewsRow
-          games={games}
-          news={newsRes.data}
-          sections={portal.sections}
-          branding={branding}
-          showGames={showSection("games")}
-          showNews={showSection("news")}
-        />
-
-        {showSection("standings") && features.standings ? (
-          <FigmaPointsStandings
-            standings={portal.standings}
+        <ScrollReveal className="min-w-0">
+          <FigmaOverviewRow
+            tournaments={displayTournaments}
+            seasonStandings={portal.standings}
+            overallRows={leaderboardRes.rows}
             games={games}
             sections={portal.sections}
             branding={branding}
+            showLeaderboards={features.leaderboards}
+            showRoadmap={showSection("series") && features.schedule}
             viewerTeamIds={viewerTeamIds}
           />
+        </ScrollReveal>
+
+        <ScrollReveal className="min-w-0">
+          <FigmaGamesAndNewsRow
+            games={games}
+            news={newsRes.data}
+            sections={portal.sections}
+            branding={branding}
+            showGames={showSection("games")}
+            showNews={showSection("news")}
+          />
+        </ScrollReveal>
+
+        {showSection("standings") && features.standings ? (
+          <ScrollReveal className="min-w-0">
+            <FigmaPointsStandings
+              standings={portal.standings}
+              games={games}
+              sections={portal.sections}
+              branding={branding}
+              viewerTeamIds={viewerTeamIds}
+            />
+          </ScrollReveal>
         ) : null}
 
         {showSection("results") && features.results ? (
-          <FigmaLatestResults
-            results={matchResults}
-            sections={portal.sections}
-            branding={branding}
-          />
+          <ScrollReveal className="min-w-0">
+            <FigmaLatestResults
+              results={matchResults}
+              sections={portal.sections}
+              branding={branding}
+            />
+          </ScrollReveal>
         ) : null}
 
         {showSection("media") && features.media ? (
-          <FigmaMediaPanel
-            videos={portal.videos}
-            tournaments={allTournaments}
-            games={games}
-            sections={portal.sections}
-            branding={branding}
-          />
+          <ScrollReveal className="min-w-0">
+            <FigmaMediaPanel
+              videos={portal.videos}
+              tournaments={allTournaments}
+              games={games}
+              sections={portal.sections}
+              branding={branding}
+            />
+          </ScrollReveal>
         ) : null}
 
         {showSection("social") && features.social ? (
-          <FigmaSocialPanel
-            links={portal.socialLinks}
-            posts={portal.socialPosts}
-            sections={portal.sections}
-          />
+          <ScrollReveal className="min-w-0">
+            <FigmaSocialPanel
+              links={portal.socialLinks}
+              posts={portal.socialPosts}
+              sections={portal.sections}
+            />
+          </ScrollReveal>
         ) : null}
 
         {showSection("partners") && features.partners ? (
-          <FigmaPartnersPanel
-            partners={portal.partners}
-            sections={portal.sections}
-          />
+          <ScrollReveal className="min-w-0">
+            <FigmaPartnersPanel
+              partners={portal.partners}
+              sections={portal.sections}
+            />
+          </ScrollReveal>
         ) : null}
       </div>
     </div>

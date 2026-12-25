@@ -240,14 +240,14 @@ function ClerkAuthControls() {
       <div className="flex shrink-0 items-center gap-2">
         <Link
           href="/sign-in"
-          className="border border-line-strong hover:border-red-600 text-fg font-display font-medium uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+          className="ca-press border border-line-strong hover:border-red-600 text-fg font-display font-bold uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
         >
           <LogIn className="h-4 w-4 shrink-0" />
           Sign In
         </Link>
         <Link
           href="/sign-up"
-          className="bg-crimson hover:bg-red-500 text-white font-display font-medium uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+          className="ca-press bg-crimson hover:bg-red-500 text-white font-display font-bold uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
         >
           <UserPlus className="h-4 w-4 shrink-0" />
           Sign Up
@@ -274,7 +274,7 @@ function ClerkMobileTopAuth() {
   return (
     <Link
       href="/sign-in"
-      className="inline-flex h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[11px] font-condensed font-bold uppercase tracking-[0.1em] text-fg transition-colors hover:border-red-600"
+      className="ca-press inline-flex h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[11px] font-condensed font-bold uppercase tracking-[0.1em] text-fg transition-colors hover:border-red-600"
     >
       <LogIn className="h-4 w-4" />
       Sign In

@@ -346,6 +346,19 @@ h3,
   letter-spacing: 0.015em;
 }
 
+/* Oswald & Barlow are loaded up to weight 700 only. Without this the browser
+   synthesizes a faux-bold for `font-extrabold`/800 text, which renders soft and
+   blurry. Disabling weight synthesis makes it fall back to the real 700 face. */
+h1,
+h2,
+h3,
+.font-display,
+.font-condensed,
+.font-display *,
+.font-condensed * {
+  font-synthesis-weight: none;
+}
+
 .arena-container {
   margin-left: auto;
   margin-right: auto;
@@ -1107,6 +1120,49 @@ thead .sticky-col-team {
 }
 .roadmap-diamond-inner {
   transform: rotate(-45deg);
+}
+
+/* Tactile press feedback shared by CTAs across the site */
+.ca-press {
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease-out,
+    color 150ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out;
+  will-change: transform;
+}
+.ca-press:hover {
+  transform: translateY(-1px);
+}
+.ca-press:active {
+  transform: translateY(0) scale(0.955);
+}
+
+/* Thin top-of-page reading progress bar driven by scroll position */
+.ca-scroll-progress {
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    var(--figma-red) 0%,
+    var(--figma-gold) 52%,
+    var(--figma-cyan) 100%
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--figma-gold) 55%, transparent);
+}
+
+/* Route-change curtain that lifts upward to reveal the incoming page */
+@keyframes ca-curtain-lift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+.ca-curtain {
+  animation: ca-curtain-lift 620ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
 
 /* Reduced-motion compliance */
