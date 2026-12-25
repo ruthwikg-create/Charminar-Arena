@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
-import { Menu, PlaySquare, X } from "lucide-react";
+import { LogIn, Menu, PlaySquare, UserPlus, X } from "lucide-react";
 import { cn, isSafeExternalUrl } from "@/lib/utils";
 import type { PartnerItem, SiteNavItem, SponsorAd } from "@/lib/types";
 import { DEFAULT_SITE_FEATURES, type SiteFeatures } from "@/lib/site-settings";
@@ -171,18 +171,21 @@ export function SiteHeader({
               {branding.headerRegisterLabel}
             </Link>
 
-            {clerkEnabled ? <ClerkAccountIcon /> : null}
+            {clerkEnabled ? <ClerkAuthControls /> : null}
           </div>
 
-          <button
-            type="button"
-            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-sm border border-line text-fg cursor-pointer hover:border-red-600 transition-colors"
-            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            {clerkEnabled ? <ClerkMobileTopAuth /> : null}
+            <button
+              type="button"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-line text-fg cursor-pointer hover:border-red-600 transition-colors"
+              aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
 
         {open ? (
@@ -230,13 +233,52 @@ export function SiteHeader({
   );
 }
 
-function ClerkAccountIcon() {
+function ClerkAuthControls() {
   const { isSignedIn } = useAuth();
-  if (!isSignedIn) return null;
+  if (!isSignedIn) {
+    return (
+      <div className="flex shrink-0 items-center gap-2">
+        <Link
+          href="/sign-in"
+          className="border border-line-strong hover:border-red-600 text-fg font-display font-medium uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+        >
+          <LogIn className="h-4 w-4 shrink-0" />
+          Sign In
+        </Link>
+        <Link
+          href="/sign-up"
+          className="bg-crimson hover:bg-red-500 text-white font-display font-medium uppercase text-[11px] xl:text-xs px-3 xl:px-4 h-10 inline-flex items-center gap-2 rounded-sm whitespace-nowrap transition-colors"
+        >
+          <UserPlus className="h-4 w-4 shrink-0" />
+          Sign Up
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="inline-flex items-center pl-1">
       <UserButton />
     </div>
+  );
+}
+
+function ClerkMobileTopAuth() {
+  const { isSignedIn } = useAuth();
+  if (isSignedIn) {
+    return (
+      <div className="inline-flex items-center">
+        <UserButton />
+      </div>
+    );
+  }
+  return (
+    <Link
+      href="/sign-in"
+      className="inline-flex h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[11px] font-condensed font-bold uppercase tracking-[0.1em] text-fg transition-colors hover:border-red-600"
+    >
+      <LogIn className="h-4 w-4" />
+      Sign In
+    </Link>
   );
 }
 
