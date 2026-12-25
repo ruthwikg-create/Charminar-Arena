@@ -17,7 +17,7 @@ import {
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { isClerkPublicConfigured } from "@/lib/env";
-import { getSessionActor, isStaffRole } from "@/lib/auth";
+import { getSessionActor, isStaffRole, isSuperAdminRole } from "@/lib/auth";
 import {
   getPartnersPublic,
   getSiteNavigation,
@@ -109,7 +109,8 @@ export default async function RootLayout({
     getActiveSponsorAds(),
   ]);
   const isAdmin = isStaffRole(actor?.role);
-  const aboutContent = isAdmin ? await getPageContent("about") : null;
+  const canEditWebsite = isSuperAdminRole(actor?.role);
+  const aboutContent = canEditWebsite ? await getPageContent("about") : null;
   const aboutBody = (aboutContent?.content?.body ?? {}) as Record<string, string>;
   const features = settings.features;
   const partnerTeams =
@@ -167,7 +168,7 @@ export default async function RootLayout({
             />
           </PublicShell>
           <LiveRefreshListener />
-          {isAdmin ? (
+          {canEditWebsite ? (
             <Suspense fallback={null}>
               <LiveSiteEditor
                 initialBranding={branding}

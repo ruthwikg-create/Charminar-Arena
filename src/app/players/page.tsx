@@ -12,6 +12,8 @@ import {
 import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
+import { extractPlayerMeta, formatKdRatio } from "@/lib/player-meta";
+import { resolvePlayerTitle } from "@/lib/titles";
 import { getServiceSupabase } from "@/lib/supabase";
 import { PageBanner } from "@/components/ui/page-banner";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
@@ -41,29 +43,55 @@ export default async function PlayersPage() {
     card_theme: string;
     signature_font: string;
     title: string | null;
+    primary_game_id: string | null;
+    in_game_name: string | null;
+    in_game_id: string | null;
+    play_role: string | null;
+    instagram_url: string | null;
+    youtube_url: string | null;
+    x_url: string | null;
+    discord_handle: string | null;
+    twitch_url: string | null;
   } | null = null;
 
   if (actor?.playerId && isSupabaseConfigured()) {
     const sb = getServiceSupabase();
     const { data } = await sb
       .from("players")
-      .select("display_name, handle, bio, avatar_url, signature, signature_url, card_theme, signature_font, title")
+      .select("display_name, handle, bio, avatar_url, signature, signature_url, card_theme, signature_font, title, primary_game_id, in_game_name, in_game_id, in_game_ids, instagram_url, youtube_url, x_url, discord_handle, twitch_url")
       .eq("id", actor.playerId)
       .maybeSingle();
     if (data) {
-      ownProfile = data as {
-        display_name: string;
-        handle: string;
-        bio: string;
-        avatar_url: string | null;
-        signature: string | null;
-        signature_url: string | null;
-        card_theme: string;
-        signature_font: string;
-        title: string | null;
+      const row = data as Record<string, unknown>;
+      const meta = extractPlayerMeta(row.in_game_ids);
+      ownProfile = {
+        display_name: String(row.display_name ?? ""),
+        handle: String(row.handle ?? ""),
+        bio: String(row.bio ?? ""),
+        avatar_url: (row.avatar_url as string | null) ?? null,
+        signature: (row.signature as string | null) ?? null,
+        signature_url: (row.signature_url as string | null) ?? null,
+        card_theme: String(row.card_theme ?? "default"),
+        signature_font: String(row.signature_font ?? "classic"),
+        title: (row.title as string | null) ?? null,
+        primary_game_id: (row.primary_game_id as string | null) ?? null,
+        in_game_name: (row.in_game_name as string | null) ?? null,
+        in_game_id: (row.in_game_id as string | null) ?? null,
+        play_role: meta.play_role,
+        instagram_url: (row.instagram_url as string | null) ?? null,
+        youtube_url: (row.youtube_url as string | null) ?? null,
+        x_url: (row.x_url as string | null) ?? null,
+        discord_handle: (row.discord_handle as string | null) ?? null,
+        twitch_url: (row.twitch_url as string | null) ?? null,
       };
     }
   }
+
+  const gameChoices = gamesRes.data.map((g) => ({
+    id: g.id,
+    name: g.name,
+    short_name: g.short_name,
+  }));
 
   const [trophiesByPlayer, badgesByPlayer, ownerTrophies, ownerBadges] = await Promise.all([
     getTrophiesForPlayers(playersRes.data.map((p) => p.id)),
@@ -105,6 +133,16 @@ export default async function PlayersPage() {
               initialTitle={ownProfile.title}
               initialCardTheme={ownProfile.card_theme}
               initialSignatureFont={ownProfile.signature_font}
+              initialPrimaryGameId={ownProfile.primary_game_id}
+              initialInGameName={ownProfile.in_game_name}
+              initialInGameId={ownProfile.in_game_id}
+              initialPlayRole={ownProfile.play_role}
+              initialInstagramUrl={ownProfile.instagram_url}
+              initialYoutubeUrl={ownProfile.youtube_url}
+              initialXUrl={ownProfile.x_url}
+              initialDiscordHandle={ownProfile.discord_handle}
+              initialTwitchUrl={ownProfile.twitch_url}
+              games={gameChoices}
               isStaff={isStaffRole(actor?.role)}
               trophies={showcaseTrophies}
               badges={showcaseBadges}
@@ -112,9 +150,9 @@ export default async function PlayersPage() {
           ) : (
             <Link
               href="/sign-in?redirect_url=/players"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] bg-surface-stage px-5 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-fg-on-stage hover:opacity-90 transition-opacity"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] border border-white/25 bg-white px-5 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[#0a0a0c] hover:bg-neutral-200 transition-colors"
             >
-              Sign In to Add Your Photo
+              Sign In to Edit Your Profile
             </Link>
           )
         }
@@ -132,6 +170,9 @@ export default async function PlayersPage() {
             const team = teamsRes.data.find((t) => t.captain_player_id === p.id);
             const trophies = trophiesByPlayer[p.id] ?? [];
             const badges = badgesByPlayer[p.id] ?? [];
+            const titleDef = resolvePlayerTitle(p.title);
+            const tags = p.tags ?? [];
+            const kd = formatKdRatio(p.kills, p.deaths);
             return (
               <Link
                 key={p.id}
@@ -160,10 +201,15 @@ export default async function PlayersPage() {
                       </span>
                     </div>
                   )}
-                  <div className="absolute top-3 left-3 flex items-center gap-2">
+                  <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                     <span className="bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-ink">
                       {game?.short_name ?? "ARENA"}
                     </span>
+                    {p.play_role ? (
+                      <span className="border border-white/40 bg-surface-stage/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        {p.play_role}
+                      </span>
+                    ) : null}
                     {team ? (
                       <span className="border border-line bg-surface-stage/85 px-2 py-0.5 font-mono text-[10px] text-white">
                         [{team.tag}]
@@ -190,9 +236,35 @@ export default async function PlayersPage() {
                         </span>
                       ) : null}
                     </h2>
+                    {titleDef ? (
+                      <div className="mt-1.5">
+                        <span
+                          className="inline-flex border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                          style={{
+                            color: `var(--badge-${titleDef.tone}-fg)`,
+                            borderColor: `var(--badge-${titleDef.tone}-border)`,
+                            backgroundColor: `var(--badge-${titleDef.tone}-bg)`,
+                          }}
+                        >
+                          {titleDef.label}
+                        </span>
+                      </div>
+                    ) : null}
                     <p className="text-xs text-ivory-muted mt-1.5 line-clamp-2">
-                      {p.bio || "Competitive esports contender in Hyderabad."}
+                      {p.bio || "Competitive esports player on Charminar Arena."}
                     </p>
+                    {tags.length > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {tags.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className="border border-brand/50 bg-brand-tint px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-brand-strong"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                     {badges.length > 0 ? (
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
                         {badges.slice(0, 4).map((b) => (
@@ -206,11 +278,18 @@ export default async function PlayersPage() {
                       </div>
                     ) : null}
                   </div>
-                  <div className="flex items-center justify-between border-t brass-hairline pt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory/75">
-                    <span>{team ? team.name : "Free Agent"}</span>
-                    <span className="inline-flex items-center gap-1 text-brass">
-                      Profile <ArrowUpRight className="h-3 w-3" />
-                    </span>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-ivory-muted tabular-nums">
+                      <span>{p.matches_played} MP</span>
+                      <span>{p.kills}K</span>
+                      <span className="text-brass">K/D {kd}</span>
+                    </div>
+                    <div className="flex items-center justify-between border-t brass-hairline pt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory/75">
+                      <span>{team ? team.name : "Free Agent"}</span>
+                      <span className="inline-flex items-center gap-1 text-brass">
+                        Profile <ArrowUpRight className="h-3 w-3" />
+                      </span>
+                    </div>
                   </div>
                 </div>
                 </PlayerCardSkin>

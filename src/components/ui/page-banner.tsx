@@ -27,8 +27,8 @@ export function PageBanner({
       if (!items?.length) return;
       gsap.fromTo(
         items,
-        { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, duration: 0.42, stagger: 0.05, ease: "power2.out" },
+        { opacity: 0.4, y: 10 },
+        { opacity: 1, y: 0, duration: 0.36, stagger: 0.04, ease: "power2.out", overwrite: "auto" },
       );
     },
     { scope: ref },

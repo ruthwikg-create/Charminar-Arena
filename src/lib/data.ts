@@ -15,6 +15,7 @@ import {
   SAMPLE_TOURNAMENTS,
   SAMPLE_TROPHIES,
 } from "@/lib/sample-data";
+import { extractPlayerMeta } from "@/lib/player-meta";
 import { aggregateLeaderboard, DEFAULT_TIE_BREAK_ORDER, type TieBreakKey } from "@/lib/scoring";
 import type {
   Badge,
@@ -394,13 +395,35 @@ export async function getPublicPlayers(): Promise<{ data: PublicPlayer[]; meta: 
     return { data: SAMPLE_PLAYERS, meta: { isSampleMode: true } };
   }
   const sb = getServiceSupabase();
-  // Uses safe public_players view (NO phone, email, guardian_name)
+  // Uses safe public_players view (NO phone, email, guardian_name), then enriches
+  // ONLY sanitized non-PII esports metadata (`play_role`, `tags`, `wins`).
   const { data, error } = await sb
     .from("public_players")
     .select("*")
     .order("display_name", { ascending: true });
   if (error) throw new Error("Failed to load players.");
-  return { data: (data ?? []) as PublicPlayer[], meta: { isSampleMode: false } };
+  const rows = (data ?? []) as PublicPlayer[];
+  if (rows.length === 0) return { data: [], meta: { isSampleMode: false } };
+  const ids = rows.map((p) => p.id);
+  const { data: metaRows } = await sb
+    .from("players")
+    .select("id, in_game_ids")
+    .in("id", ids)
+    .is("deleted_at", null);
+  const metaMap = new Map<string, ReturnType<typeof extractPlayerMeta>>();
+  for (const m of (metaRows ?? []) as Array<{ id: string; in_game_ids: unknown }>) {
+    metaMap.set(m.id, extractPlayerMeta(m.in_game_ids));
+  }
+  const enriched = rows.map((p) => {
+    const meta = metaMap.get(p.id);
+    return {
+      ...p,
+      play_role: meta?.play_role ?? null,
+      tags: meta?.tags ?? [],
+      wins: meta?.wins ?? 0,
+    };
+  });
+  return { data: enriched, meta: { isSampleMode: false } };
 }
 
 export async function getPublicPlayerByHandle(handle: string): Promise<{
@@ -422,15 +445,33 @@ export async function getPublicPlayerByHandle(handle: string): Promise<{
     .maybeSingle();
   if (!player) return { player: null, teams: [], meta: { isSampleMode: false } };
 
-  const { data: memberships } = await sb
-    .from("team_members")
-    .select("team:teams(*)")
-    .eq("player_id", player.id);
+  const [{ data: memberships }, { data: metaRow }] = await Promise.all([
+    sb
+      .from("team_members")
+      .select("team:teams(*)")
+      .eq("player_id", player.id),
+    sb
+      .from("players")
+      .select("in_game_ids")
+      .eq("id", player.id)
+      .is("deleted_at", null)
+      .maybeSingle(),
+  ]);
   const teams = (memberships ?? [])
     .map((m) => (m as unknown as { team: Team | null }).team)
     .filter((t): t is Team => Boolean(t));
+  const meta = extractPlayerMeta(metaRow?.in_game_ids);
 
-  return { player: player as PublicPlayer, teams, meta: { isSampleMode: false } };
+  return {
+    player: {
+      ...(player as PublicPlayer),
+      play_role: meta.play_role,
+      tags: meta.tags,
+      wins: meta.wins,
+    },
+    teams,
+    meta: { isSampleMode: false },
+  };
 }
 
 /** Team IDs the given player belongs to (used to tag "Your team" on the public leaderboard). */

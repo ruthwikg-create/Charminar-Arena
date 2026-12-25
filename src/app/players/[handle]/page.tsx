@@ -11,7 +11,8 @@ import {
 import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { BADGE_CATEGORIES } from "@/lib/badges";
-import { getSpecialTitle } from "@/lib/titles";
+import { formatKdRatio } from "@/lib/player-meta";
+import { resolvePlayerTitle } from "@/lib/titles";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
 import { BadgeShelf } from "@/components/players/player-badge-chip";
@@ -45,7 +46,14 @@ export default async function PlayerProfilePage({
   if (!player) notFound();
 
   const isOwner = Boolean(actor?.playerId && actor.playerId === player.id);
-  const specialTitle = getSpecialTitle(player.title);
+  const specialTitle = resolvePlayerTitle(player.title);
+  const playerTags = player.tags ?? [];
+  const playerWins = player.wins ?? 0;
+  const gameChoices = gamesRes.data.map((g) => ({
+    id: g.id,
+    name: g.name,
+    short_name: g.short_name,
+  }));
 
   const [trophies, visibleBadges, ownerTrophies, ownerBadges] = await Promise.all([
     getTrophiesForPlayer(player.id),
@@ -77,7 +85,7 @@ export default async function PlayerProfilePage({
   const rankIndex = ranked.findIndex((p) => p.id === player.id);
   const overallRank = rankIndex >= 0 ? rankIndex + 1 : null;
   const totalPlayers = ranked.length;
-  const kd = player.deaths > 0 ? (player.kills / player.deaths).toFixed(2) : player.kills > 0 ? "∞" : "—";
+  const kd = formatKdRatio(player.kills, player.deaths);
 
   const socials: Array<{ label: string; href: string }> = [
     player.instagram_url ? { label: "Instagram", href: player.instagram_url } : null,
@@ -132,13 +140,18 @@ export default async function PlayerProfilePage({
         <div className="md:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-night"
                   style={{ backgroundColor: accent }}
                 >
                   {game?.name ?? "Esports Contender"}
                 </span>
+                {player.play_role ? (
+                  <span className="border border-brass/70 bg-brand-tint px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-strong">
+                    {player.play_role}
+                  </span>
+                ) : null}
                 <span className="inline-flex items-center gap-1 border border-teal/50 bg-success-bg px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-bright">
                   <Shield className="h-3 w-3" /> Verified Public Profile
                 </span>
@@ -166,6 +179,16 @@ export default async function PlayerProfilePage({
                   initialTitle={player.title}
                   initialCardTheme={player.card_theme}
                   initialSignatureFont={player.signature_font}
+                  initialPrimaryGameId={player.primary_game_id}
+                  initialInGameName={player.in_game_name}
+                  initialInGameId={player.in_game_id}
+                  initialPlayRole={player.play_role ?? null}
+                  initialInstagramUrl={player.instagram_url}
+                  initialYoutubeUrl={player.youtube_url}
+                  initialXUrl={player.x_url}
+                  initialDiscordHandle={player.discord_handle}
+                  initialTwitchUrl={player.twitch_url}
+                  games={gameChoices}
                   isStaff={isStaffRole(actor?.role)}
                   trophies={showcaseTrophies}
                   badges={showcaseBadges}
@@ -183,8 +206,20 @@ export default async function PlayerProfilePage({
               ) : null}
             </h1>
             <p className="text-sm sm:text-base text-ivory-muted leading-relaxed">
-              {player.bio || "Competitive Hyderabad player on Charminar Arena."}
+              {player.bio || "Competitive esports player on Charminar Arena."}
             </p>
+            {playerTags.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {playerTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="border border-brand/50 bg-brand-tint px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-strong"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
             {player.in_game_name || player.in_game_id ? (
               <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 font-mono text-xs text-ivory-muted">
                 {player.in_game_name ? (
@@ -245,7 +280,7 @@ export default async function PlayerProfilePage({
           Career Card
         </h2>
         <div className="border brass-hairline bg-night-elevated">
-          <div className="grid grid-cols-2 divide-x divide-y brass-hairline sm:grid-cols-4 sm:divide-y-0">
+          <div className="grid grid-cols-2 divide-x divide-y brass-hairline sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
             <div className="p-5 text-center">
               <div className="font-display font-black text-3xl text-ivory tabular-nums">{kd}</div>
               <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
@@ -261,6 +296,22 @@ export default async function PlayerProfilePage({
               </div>
             </div>
             <div className="p-5 text-center">
+              <div className="font-display font-black text-3xl text-ivory tabular-nums">
+                {player.matches_played}
+              </div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                Games Played
+              </div>
+            </div>
+            <div className="p-5 text-center">
+              <div className="font-display font-black text-3xl text-brass tabular-nums">
+                {playerWins}
+              </div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
+                Wins
+              </div>
+            </div>
+            <div className="p-5 text-center">
               <div className="font-display font-black text-3xl text-teal-bright tabular-nums">
                 {player.kills}
               </div>
@@ -270,10 +321,10 @@ export default async function PlayerProfilePage({
             </div>
             <div className="p-5 text-center">
               <div className="font-display font-black text-3xl text-ivory tabular-nums">
-                {player.matches_played}
+                {player.deaths}
               </div>
               <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
-                Matches Played
+                Deaths
               </div>
             </div>
           </div>

@@ -53,7 +53,26 @@ export function getSpecialTitle(value: string | null | undefined): SpecialTitleD
 
 /** Resolve a stored title slug to its display label (null when unknown/empty). */
 export function getTitleLabel(value: string | null | undefined): string | null {
-  return getSpecialTitle(value)?.label ?? null;
+  const resolved = resolvePlayerTitle(value);
+  return resolved?.label ?? null;
+}
+
+/**
+ * Resolve either a curated catalog title slug OR a custom title typed by an
+ * admin in the Admin Desk so both render consistently on public player profiles.
+ */
+export function resolvePlayerTitle(value: string | null | undefined): SpecialTitleDef | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const catalog = getSpecialTitle(trimmed);
+  if (catalog) return catalog;
+  return {
+    value: trimmed,
+    label: trimmed,
+    tone: "gold",
+    staffOnly: false,
+  };
 }
 
 /** Titles a given role is allowed to self-assign. */

@@ -62,8 +62,14 @@ export interface PublicPlayer {
   signature_url: string | null;
   card_theme: string;
   signature_font: string;
-  /** Admin/special title slug (see lib/titles.ts), e.g. "charminar-arena-admin". */
+  /** Admin/special title slug (see lib/titles.ts) or custom admin-assigned title. */
   title: string | null;
+  /** Player-editable in-game esports role (stored safely in `players.in_game_ids`). */
+  play_role?: string | null;
+  /** Admin-managed custom player tags (stored safely in `players.in_game_ids`). */
+  tags?: string[];
+  /** Admin-managed career wins (stored safely in `players.in_game_ids`). */
+  wins?: number;
   is_sample: boolean;
   created_at: string;
 }

@@ -16,6 +16,8 @@ import {
   type RelationKey,
 } from "@/components/admin/admin-schemas";
 import { getBadgeCategory } from "@/lib/badges";
+import { formatKdRatio } from "@/lib/player-meta";
+import { resolvePlayerTitle } from "@/lib/titles";
 
 export interface RelationOption {
   id: string;
@@ -91,6 +93,7 @@ export function AdminRecordForm({
   const [previewMdField, setPreviewMdField] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [uploadNotice, setUploadNotice] = useState<Record<string, { kind: "ok" | "err"; text: string }>>({});
+  const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
 
   const setField = (name: string, nextVal: unknown) => {
     onChange({ ...value, [name]: nextVal });
@@ -230,6 +233,55 @@ export function AdminRecordForm({
             className="h-4 w-4 accent-brass"
           />
         </label>
+      );
+    }
+
+    if (tab === "players" && field.name === "title") {
+      const currentTitle = typeof raw === "string" ? raw : "";
+      const isPreset = (field.options ?? []).some((opt) => opt.value === currentTitle);
+      const resolved = resolvePlayerTitle(currentTitle);
+      return (
+        <div key={field.name} className={`space-y-1.5 ${field.fullWidth ? "sm:col-span-2" : ""}`}>
+          {labelEl}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value={isPreset ? currentTitle : ""}
+              onChange={(e) => setField(field.name, e.target.value || null)}
+              className="input-ds h-10 py-0"
+            >
+              {(field.options ?? []).map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              maxLength={60}
+              value={currentTitle}
+              placeholder="Or type custom title (e.g. MVP Season 1)"
+              onChange={(e) => setField(field.name, e.target.value === "" ? null : e.target.value)}
+              className="input-ds h-10"
+            />
+          </div>
+          {resolved ? (
+            <div className="pt-1 flex items-center gap-2 text-[11px] text-ivory-muted">
+              <span>Preview:</span>
+              <span
+                className="inline-flex items-center border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                style={{
+                  color: `var(--badge-${resolved.tone}-fg)`,
+                  borderColor: `var(--badge-${resolved.tone}-border)`,
+                  backgroundColor: `var(--badge-${resolved.tone}-bg)`,
+                }}
+              >
+                {resolved.label}
+              </span>
+            </div>
+          ) : null}
+          {helpEl}
+          {errEl}
+        </div>
       );
     }
 
@@ -429,24 +481,47 @@ export function AdminRecordForm({
 
     if (field.kind === "tags") {
       const arr = Array.isArray(raw) ? raw.map(String) : [];
+      const draftKey = `${editingId ?? "new"}:${field.name}`;
+      const inputVal = tagDrafts[draftKey] ?? arr.join(", ");
+      const parseTags = (txt: string) =>
+        txt
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
       return (
-        <div key={field.name} className="space-y-1.5">
+        <div key={field.name} className={`space-y-1.5 ${field.fullWidth ? "sm:col-span-2" : ""}`}>
           {labelEl}
           <input
             type="text"
-            value={arr.join(", ")}
-            placeholder="season-1, hyderabad, finals"
-            onChange={(e) =>
-              setField(
-                field.name,
-                e.target.value
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              )
-            }
+            value={inputVal}
+            placeholder={field.placeholder ?? "season-1, mvp, finals"}
+            onChange={(e) => {
+              const txt = e.target.value;
+              setTagDrafts((cur) => ({ ...cur, [draftKey]: txt }));
+              setField(field.name, parseTags(txt));
+            }}
+            onBlur={() => {
+              setTagDrafts((cur) => {
+                const next = { ...cur };
+                delete next[draftKey];
+                return next;
+              });
+            }}
             className="input-ds"
           />
+          {arr.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {arr.map((t) => (
+                <span
+                  key={t}
+                  className="border border-brand/50 bg-brand-tint px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-strong"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {helpEl}
           {errEl}
         </div>
       );
@@ -602,7 +677,43 @@ export function AdminRecordForm({
           {jsonError ? <p className="text-xs text-danger">{jsonError}</p> : null}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">{fields.map(renderField)}</div>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">{fields.map(renderField)}</div>
+          {tab === "players" ? (() => {
+            const mp = Math.max(0, Number(value.matches_played) || 0);
+            const wins = Math.max(0, Number(value.wins) || 0);
+            const kills = Math.max(0, Number(value.kills) || 0);
+            const deaths = Math.max(0, Number(value.deaths) || 0);
+            const kd = formatKdRatio(kills, deaths);
+            const winRate = mp > 0 ? `${Math.round((Math.min(wins, mp) / mp) * 100)}%` : "—";
+            return (
+              <div className="grid grid-cols-2 gap-2 border brass-hairline bg-night p-3 sm:grid-cols-5">
+                <div>
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-ivory-muted">Games</div>
+                  <div className="font-display text-lg font-black text-ivory tabular-nums">{mp}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-ivory-muted">Wins</div>
+                  <div className="font-display text-lg font-black text-brass tabular-nums">{wins}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-ivory-muted">Kills</div>
+                  <div className="font-display text-lg font-black text-teal-bright tabular-nums">{kills}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-ivory-muted">Deaths</div>
+                  <div className="font-display text-lg font-black text-ivory tabular-nums">{deaths}</div>
+                </div>
+                <div>
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-ivory-muted">Live K/D · Win%</div>
+                  <div className="font-display text-lg font-black text-brass tabular-nums">
+                    {kd} <span className="text-[10px] font-normal text-ivory-muted">· {winRate}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })() : null}
+        </>
       )}
 
       <div className="flex flex-wrap gap-2 pt-2">

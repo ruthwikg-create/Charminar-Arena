@@ -295,7 +295,16 @@ export const playerAdminSchema = z.object({
     .max(40)
     .regex(/^[a-z0-9_-]+$/, "Use lowercase letters, numbers, hyphens, or underscores."),
   display_name: z.string().trim().min(2).max(80),
-  email_private: z.string().trim().email().max(120).nullable().optional(),
+  email_private: z
+    .string()
+    .trim()
+    .max(120)
+    .nullable()
+    .optional()
+    .refine(
+      (v) => !v || v === "" || z.string().email().safeParse(v).success,
+      "Enter a valid email address.",
+    ),
   phone_private: z
     .string()
     .trim()
@@ -311,9 +320,12 @@ export const playerAdminSchema = z.object({
   avatar_url: safeImageUrl,
   in_game_name: nullableTrimmed(40),
   in_game_id: nullableTrimmed(40),
+  play_role: nullableTrimmed(40),
+  tags: z.array(z.string().trim().min(1).max(32)).max(12).optional(),
   kills: z.coerce.number().int().min(0).max(1000000).default(0),
   deaths: z.coerce.number().int().min(0).max(1000000).default(0),
   matches_played: z.coerce.number().int().min(0).max(100000).default(0),
+  wins: z.coerce.number().int().min(0).max(100000).optional(),
   instagram_url: safeOptionalUrl,
   youtube_url: safeOptionalUrl,
   x_url: safeOptionalUrl,

@@ -12,6 +12,7 @@ import {
   SUPER_ADMIN_ONLY_RESOURCES,
   resourceToPermissionArea,
 } from "@/lib/permissions";
+import { flattenAdminPlayerRow, mergePlayerMeta } from "@/lib/player-meta";
 import { revalidateForResource } from "@/lib/revalidate";
 import {
   checkRateLimit,
@@ -332,11 +333,50 @@ export async function PATCH(
     }
   }
 
-  if (resource === "page_content" && beforeRow.page_key === "security_settings" && actor.role !== "admin") {
+  if (
+    resource === "page_content" &&
+    (beforeRow.page_key === "security_settings" || updates.page_key === "security_settings") &&
+    actor.role !== "admin"
+  ) {
     return NextResponse.json(
       { error: "Only a Super Admin can modify security settings." },
       { status: 403 },
     );
+  }
+  if (
+    resource === "page_content" &&
+    (beforeRow.page_key === "site_settings" ||
+      updates.page_key === "site_settings" ||
+      beforeRow.page_key === "site_branding" ||
+      updates.page_key === "site_branding") &&
+    actor.role === "sub_admin" &&
+    config?.permissions?.settings?.edit !== true
+  ) {
+    return NextResponse.json(
+      { error: "You do not have permission to edit site settings or branding." },
+      { status: 403 },
+    );
+  }
+
+  if (resource === "players") {
+    const hasPlayRole = "play_role" in updates;
+    const hasTags = "tags" in updates;
+    const hasWins = "wins" in updates;
+    const playRole = updates.play_role as string | null | undefined;
+    const tags = updates.tags as string[] | undefined;
+    const wins = updates.wins as number | undefined;
+    delete updates.play_role;
+    delete updates.tags;
+    delete updates.wins;
+    if (hasPlayRole || hasTags || hasWins) {
+      updates.in_game_ids = mergePlayerMeta(beforeRow.in_game_ids, {
+        ...(hasPlayRole ? { play_role: playRole ?? null } : {}),
+        ...(hasTags ? { tags: tags ?? [] } : {}),
+        ...(hasWins ? { wins: wins ?? 0 } : {}),
+      });
+    }
+    if (updates.email_private === "") updates.email_private = null;
+    if (updates.title === "") updates.title = null;
   }
 
   if (resource === "deletion_requests" && updates.status === "completed") {
@@ -370,7 +410,8 @@ export async function PATCH(
     return NextResponse.json({ error: fmt.message, code: fmt.code }, { status: fmt.status });
   }
 
-  const afterRow = afterData as Record<string, unknown>;
+  const afterRaw = afterData as Record<string, unknown>;
+  const afterRow = resource === "players" ? flattenAdminPlayerRow(afterRaw) : afterRaw;
 
   // Record score revision snapshot for one-click Undo
   if (resource === "scores") {
@@ -433,13 +474,18 @@ export async function PATCH(
     });
   }
 
+  if (resource === "players" && typeof beforeRow.handle === "string" && beforeRow.handle !== afterRow.handle) {
+    revalidateForResource("players", beforeRow.handle);
+  }
   revalidateForResource(
     resource,
-    typeof afterRow.slug === "string"
-      ? afterRow.slug
-      : typeof beforeRow.slug === "string"
-        ? beforeRow.slug
-        : null,
+    resource === "players" && typeof afterRow.handle === "string"
+      ? afterRow.handle
+      : typeof afterRow.slug === "string"
+        ? afterRow.slug
+        : typeof beforeRow.slug === "string"
+          ? beforeRow.slug
+          : null,
   );
 
   await logAdminAudit({

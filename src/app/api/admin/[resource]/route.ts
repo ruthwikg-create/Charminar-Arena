@@ -6,6 +6,7 @@ import {
   SUPER_ADMIN_ONLY_RESOURCES,
   resourceToPermissionArea,
 } from "@/lib/permissions";
+import { flattenAdminPlayerRow, mergePlayerMeta } from "@/lib/player-meta";
 import { revalidateForResource } from "@/lib/revalidate";
 import {
   checkRateLimit,
@@ -286,15 +287,36 @@ export async function GET(
   }
 
   let rows = (data ?? []) as Array<Record<string, unknown>>;
+  if (resource === "players") {
+    rows = rows.map(flattenAdminPlayerRow);
+  }
 
   // Optional safe in-memory text search on common label fields
   if (search && !badgeSearchHandled) {
     const needle = search.toLowerCase();
-    rows = rows.filter((r) =>
-      ["title", "headline", "name", "display_name", "handle", "slug", "team_name", "email_private", "captain_ign", "action", "entity_type"].some(
-        (k) => typeof r[k] === "string" && (r[k] as string).toLowerCase().includes(needle),
-      ),
-    );
+    rows = rows.filter((r) => {
+      const textHit = [
+        "title",
+        "headline",
+        "name",
+        "display_name",
+        "handle",
+        "slug",
+        "team_name",
+        "email_private",
+        "captain_ign",
+        "in_game_name",
+        "in_game_id",
+        "play_role",
+        "action",
+        "entity_type",
+      ].some((k) => typeof r[k] === "string" && (r[k] as string).toLowerCase().includes(needle));
+      if (textHit) return true;
+      if (Array.isArray(r.tags)) {
+        return r.tags.some((t) => typeof t === "string" && t.toLowerCase().includes(needle));
+      }
+      return false;
+    });
   }
 
   return NextResponse.json(
@@ -398,16 +420,16 @@ export async function POST(
     }
   }
 
-  // Sub-admin may never edit security/settings through page_content without settings.edit
+  // Sub-admin may never edit security/settings/branding through page_content without settings.edit
   if (
     resource === "page_content" &&
-    payload.page_key === "site_settings" &&
+    (payload.page_key === "site_settings" || payload.page_key === "site_branding") &&
     actor.role === "sub_admin"
   ) {
     const settingsPerm = config?.permissions?.settings?.edit === true;
     if (!settingsPerm) {
       return NextResponse.json(
-        { error: "You do not have permission to edit site feature settings." },
+        { error: "You do not have permission to edit site settings or branding." },
         { status: 403 },
       );
     }
@@ -421,6 +443,18 @@ export async function POST(
       { error: "Only a Super Admin can modify security settings." },
       { status: 403 },
     );
+  }
+
+  if (resource === "players") {
+    const playRole = payload.play_role as string | null | undefined;
+    const tags = payload.tags as string[] | undefined;
+    const wins = payload.wins as number | undefined;
+    delete payload.play_role;
+    delete payload.tags;
+    delete payload.wins;
+    payload.in_game_ids = mergePlayerMeta({}, { play_role: playRole, tags, wins });
+    if (payload.email_private === "") payload.email_private = null;
+    if (payload.title === "") payload.title = null;
   }
 
   // Strip null optional values on news/tournaments only if caller didn't supply them
@@ -482,7 +516,8 @@ export async function POST(
     return NextResponse.json({ error: fmt.message, code: fmt.code }, { status: fmt.status });
   }
 
-  const created = data as Record<string, unknown>;
+  const createdRaw = data as Record<string, unknown>;
+  const created = resource === "players" ? flattenAdminPlayerRow(createdRaw) : createdRaw;
   if (resource === "scores") {
     await sb.from("score_revisions").insert({
       score_id: created.id,
@@ -496,7 +531,14 @@ export async function POST(
     });
   }
 
-  revalidateForResource(resource, typeof created.slug === "string" ? created.slug : null);
+  revalidateForResource(
+    resource,
+    resource === "players" && typeof created.handle === "string"
+      ? created.handle
+      : typeof created.slug === "string"
+        ? created.slug
+        : null,
+  );
 
   await logAdminAudit({
     actor,

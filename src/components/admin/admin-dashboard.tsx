@@ -39,6 +39,8 @@ import {
   type PermissionMatrix,
 } from "@/lib/permissions";
 import { formatIST } from "@/lib/utils";
+import { formatKdRatio } from "@/lib/player-meta";
+import { resolvePlayerTitle } from "@/lib/titles";
 import type { PlayerRole } from "@/lib/types";
 import {
   AdminRecordForm,
@@ -259,6 +261,7 @@ const READONLY_EDIT_KEYS = new Set([
   "disqualified_reason",
   "entered_by_player_id",
   "updated_by_player_id",
+  "in_game_ids",
 ]);
 
 function sanitizeRowForEdit(tab: TabKey, row: GenericRow): Record<string, unknown> {
@@ -1988,15 +1991,31 @@ export function AdminDashboard({
                 </label>
               ) : null}
               {tab === "players" ? (
-                <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[3px] border border-danger/40 bg-danger-bg px-3 text-xs text-danger">
-                  <input
-                    type="checkbox"
-                    checked={bannedOnly}
-                    onChange={(e) => setBannedOnly(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-danger"
-                  />
-                  Ban List Only
-                </label>
+                <>
+                  <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[3px] border border-danger/40 bg-danger-bg px-3 text-xs text-danger">
+                    <input
+                      type="checkbox"
+                      checked={bannedOnly}
+                      onChange={(e) => setBannedOnly(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-danger"
+                    />
+                    Ban List Only
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => selectTab("trophies")}
+                    className="h-9 rounded-[3px] border border-line bg-surface-elevated px-3 text-xs font-semibold text-fg-secondary hover:border-brass cursor-pointer"
+                  >
+                    Trophies
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectTab("player_badges")}
+                    className="h-9 rounded-[3px] border border-line bg-surface-elevated px-3 text-xs font-semibold text-fg-secondary hover:border-brass cursor-pointer"
+                  >
+                    Grant Badges
+                  </button>
+                </>
               ) : null}
             </div>
             {canDeleteTab && selectedIds.length > 0 ? (
@@ -2079,6 +2098,35 @@ export function AdminDashboard({
                                 You
                               </span>
                             ) : null}
+                            {tab === "players" && typeof row.title === "string" && row.title.trim() ? (() => {
+                              const tDef = resolvePlayerTitle(row.title);
+                              return tDef ? (
+                                <span
+                                  className="border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                                  style={{
+                                    color: `var(--badge-${tDef.tone}-fg)`,
+                                    borderColor: `var(--badge-${tDef.tone}-border)`,
+                                    backgroundColor: `var(--badge-${tDef.tone}-bg)`,
+                                  }}
+                                >
+                                  {tDef.label}
+                                </span>
+                              ) : null;
+                            })() : null}
+                            {tab === "players" && typeof row.play_role === "string" && row.play_role.trim() ? (
+                              <span className="border border-teal/50 bg-success-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-bright">
+                                {String(row.play_role)}
+                              </span>
+                            ) : null}
+                            {tab === "players" && typeof row.primary_game_id === "string" ? (() => {
+                              const gOpt = relations.games.find((g) => g.id === row.primary_game_id);
+                              const short = gOpt?.data?.short_name;
+                              return short ? (
+                                <span className="border border-line bg-night px-1.5 py-0.5 text-[10px] font-bold uppercase text-brass">
+                                  {String(short)}
+                                </span>
+                              ) : null;
+                            })() : null}
                             {row.status ? <StatusBadge status={String(row.status)} /> : null}
                             {isDeleted ? (
                               <span className="border border-danger bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
@@ -2146,11 +2194,27 @@ export function AdminDashboard({
                             {row.location ? `${String(row.location)} · ` : ""}
                             {row.youtube_video_id ? `YT:${String(row.youtube_video_id)} · ` : ""}
                             {tab === "players" && row.handle ? `@${String(row.handle)} · ` : ""}
+                            {tab === "players"
+                              ? `${Number(row.matches_played ?? 0)} MP · ${Number(row.wins ?? 0)} W · ${Number(row.kills ?? 0)}K/${Number(row.deaths ?? 0)}D · K/D ${formatKdRatio(Number(row.kills ?? 0), Number(row.deaths ?? 0))} · `
+                              : ""}
                             {tab === "scores"
                               ? `P#${String(row.placement)} · ${String(row.kills)}K · ${String(row.total_points)} pts · `
                               : ""}
                             {row.created_at ? formatIST(String(row.created_at)) : row.id}
                           </div>
+
+                          {tab === "players" && Array.isArray(row.tags) && row.tags.length > 0 ? (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {row.tags.map((t) => (
+                                <span
+                                  key={String(t)}
+                                  className="border border-brand/50 bg-brand-tint px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-strong"
+                                >
+                                  #{String(t)}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
 
                           {tab === "players" && row.suspension_reason ? (
                             <div className="text-danger">

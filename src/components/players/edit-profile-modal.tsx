@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Camera, Eye, EyeOff, ImageUp, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CARD_THEMES } from "@/lib/card-themes";
 import { SIGNATURE_FONTS } from "@/lib/signature-fonts";
 import { getBadgeTone } from "@/lib/badges";
-import { getSpecialTitle, titlesForRole } from "@/lib/titles";
+import { PLAYER_ROLE_OPTIONS } from "@/lib/player-meta";
+import { resolvePlayerTitle, titlesForRole } from "@/lib/titles";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
 import { SignatureText } from "@/components/players/signature-text";
 import { BadgeIcon } from "@/components/players/badge-icon";
+import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
 import { playSfx } from "@/lib/sound";
 
 export interface ShowcaseTrophy {
@@ -30,6 +32,12 @@ export interface ShowcaseBadge {
   is_visible: boolean;
 }
 
+export interface GameChoice {
+  id: string;
+  name: string;
+  short_name: string;
+}
+
 export function EditProfileButton({
   initialDisplayName,
   initialHandle,
@@ -40,6 +48,16 @@ export function EditProfileButton({
   initialTitle,
   initialCardTheme,
   initialSignatureFont,
+  initialPrimaryGameId = null,
+  initialInGameName = null,
+  initialInGameId = null,
+  initialPlayRole = null,
+  initialInstagramUrl = null,
+  initialYoutubeUrl = null,
+  initialXUrl = null,
+  initialDiscordHandle = null,
+  initialTwitchUrl = null,
+  games = [],
   isStaff = false,
   trophies = [],
   badges = [],
@@ -53,15 +71,35 @@ export function EditProfileButton({
   initialTitle: string | null;
   initialCardTheme: string | null;
   initialSignatureFont: string | null;
+  initialPrimaryGameId?: string | null;
+  initialInGameName?: string | null;
+  initialInGameId?: string | null;
+  initialPlayRole?: string | null;
+  initialInstagramUrl?: string | null;
+  initialYoutubeUrl?: string | null;
+  initialXUrl?: string | null;
+  initialDiscordHandle?: string | null;
+  initialTwitchUrl?: string | null;
+  games?: GameChoice[];
   isStaff?: boolean;
   trophies?: ShowcaseTrophy[];
   badges?: ShowcaseBadge[];
 }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [handle, setHandle] = useState(initialHandle);
+  const [primaryGameId, setPrimaryGameId] = useState(initialPrimaryGameId ?? "");
+  const [playRole, setPlayRole] = useState(initialPlayRole ?? "");
+  const [inGameName, setInGameName] = useState(initialInGameName ?? "");
+  const [inGameId, setInGameId] = useState(initialInGameId ?? "");
   const [bio, setBio] = useState(initialBio);
+  const [instagramUrl, setInstagramUrl] = useState(initialInstagramUrl ?? "");
+  const [youtubeUrl, setYoutubeUrl] = useState(initialYoutubeUrl ?? "");
+  const [xUrl, setXUrl] = useState(initialXUrl ?? "");
+  const [discordHandle, setDiscordHandle] = useState(initialDiscordHandle ?? "");
+  const [twitchUrl, setTwitchUrl] = useState(initialTwitchUrl ?? "");
   const [signature, setSignature] = useState(initialSignature ?? "");
   const [signatureUrl, setSignatureUrl] = useState<string | null>(initialSignatureUrl);
   const [title, setTitle] = useState(initialTitle ?? "");
@@ -74,7 +112,7 @@ export function EditProfileButton({
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const availableTitles = titlesForRole(isStaff);
-  const titlePreview = title ? getSpecialTitle(title) : null;
+  const titlePreview = title ? resolvePlayerTitle(title) : null;
 
   // Player-owned showcase (trophies + badges). Admin awards/revokes; players only
   // toggle visibility (and trophies can be reordered).
@@ -100,6 +138,7 @@ export function EditProfileButton({
         void playSfx("error");
       } else {
         setShowcaseMsg("Showcase updated.");
+        broadcastSiteUpdate();
         router.refresh();
       }
     } catch {
@@ -153,6 +192,7 @@ export function EditProfileButton({
         setAvatarUrl(json.avatar_url);
         setMsg({ kind: "ok", text: "Profile photo updated!" });
         void playSfx("success");
+        broadcastSiteUpdate();
         router.refresh();
       }
     } catch {
@@ -179,6 +219,7 @@ export function EditProfileButton({
         setSignatureUrl(json.signature_url);
         setMsg({ kind: "ok", text: "Signature image updated!" });
         void playSfx("success");
+        broadcastSiteUpdate();
         router.refresh();
       }
     } catch {
@@ -198,13 +239,23 @@ export function EditProfileButton({
     setSaving(true);
     setMsg(null);
     try {
+      const nextHandle = handle.trim().toLowerCase();
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           display_name: displayName.trim(),
-          handle: handle.trim().toLowerCase(),
+          handle: nextHandle,
+          primary_game_id: primaryGameId || null,
+          play_role: playRole || null,
+          in_game_name: inGameName.trim() || null,
+          in_game_id: inGameId.trim() || null,
           bio: bio.trim(),
+          instagram_url: instagramUrl.trim() || null,
+          youtube_url: youtubeUrl.trim() || null,
+          x_url: xUrl.trim() || null,
+          discord_handle: discordHandle.trim() || null,
+          twitch_url: twitchUrl.trim() || null,
           signature: signature.trim(),
           signature_url: signatureUrl,
           card_theme: cardTheme,
@@ -212,14 +263,21 @@ export function EditProfileButton({
           ...(isStaff ? { title: title.trim() || null } : {}),
         }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as { data?: { handle?: string }; error?: string };
       if (!res.ok) {
         setMsg({ kind: "err", text: json.error || "Could not update profile." });
         void playSfx("error");
       } else {
-        setMsg({ kind: "ok", text: "Profile saved." });
+        setMsg({ kind: "ok", text: "Profile saved & synced live." });
         void playSfx("success");
-        router.refresh();
+        broadcastSiteUpdate();
+        const savedHandle = json.data?.handle || nextHandle;
+        if (savedHandle && savedHandle !== initialHandle && pathname === `/players/${initialHandle}`) {
+          setOpen(false);
+          router.replace(`/players/${savedHandle}`);
+        } else {
+          router.refresh();
+        }
       }
     } catch {
       setMsg({ kind: "err", text: "Network error." });
@@ -231,7 +289,7 @@ export function EditProfileButton({
   return (
     <>
       <Button variant="brass" size="sm" onClick={() => setOpen(true)}>
-        <Pencil className="h-3.5 w-3.5" /> Edit My Profile & Photo
+        <Pencil className="h-3.5 w-3.5" /> Edit My Profile
       </Button>
 
       {open ? createPortal(
@@ -243,7 +301,7 @@ export function EditProfileButton({
           onClick={() => setOpen(false)}
         >
           <div
-            className="relative flex max-h-[90vh] w-full max-w-lg flex-col border brass-rule bg-night-elevated"
+            className="relative flex max-h-[90vh] w-full max-w-xl flex-col border brass-rule bg-night-elevated"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 border-b brass-hairline px-6 py-4 sm:px-8">
@@ -252,7 +310,7 @@ export function EditProfileButton({
                   Player Card Settings
                 </div>
                 <h2 className="mt-1 font-display font-black text-2xl text-ivory">
-                  Edit Profile & Photo
+                  Edit My Profile &amp; Photo
                 </h2>
               </div>
               <button
@@ -305,57 +363,131 @@ export function EditProfileButton({
             </div>
 
             <form id="edit-profile-form" onSubmit={handleSave} className="space-y-4">
-              <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Display Name
-                </span>
-                <input
-                  required
-                  minLength={2}
-                  maxLength={60}
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                />
-              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    Display Name
+                  </span>
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    Handle (@username)
+                  </span>
+                  <input
+                    required
+                    minLength={3}
+                    maxLength={32}
+                    pattern="[a-z0-9_-]+"
+                    value={handle}
+                    onChange={(e) => setHandle(e.target.value.toLowerCase())}
+                    className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    Selected Game
+                  </span>
+                  <select
+                    value={primaryGameId}
+                    onChange={(e) => setPrimaryGameId(e.target.value)}
+                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                  >
+                    <option value="">— Choose your main game —</option>
+                    {games.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} ({g.short_name})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    In-Game Role
+                  </span>
+                  <select
+                    value={playRole}
+                    onChange={(e) => setPlayRole(e.target.value)}
+                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                  >
+                    <option value="">— Select your role —</option>
+                    {PLAYER_ROLE_OPTIONS.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    In-Game Name (IGN)
+                  </span>
+                  <input
+                    maxLength={40}
+                    value={inGameName}
+                    onChange={(e) => setInGameName(e.target.value)}
+                    placeholder="e.g. NightSniper"
+                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    In-Game ID
+                  </span>
+                  <input
+                    maxLength={40}
+                    value={inGameId}
+                    onChange={(e) => setInGameId(e.target.value)}
+                    placeholder="e.g. 517220099"
+                    className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory"
+                  />
+                </label>
+              </div>
 
               <label className="block space-y-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Public Handle (@username)
-                </span>
-                <input
-                  required
-                  minLength={3}
-                  maxLength={32}
-                  pattern="[a-z0-9_-]+"
-                  value={handle}
-                  onChange={(e) => setHandle(e.target.value.toLowerCase())}
-                  className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory"
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Short Bio / Role
+                  Short Bio
                 </span>
                 <textarea
                   rows={3}
                   maxLength={320}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="e.g. IGL & Entry Fragger · Hyderabad"
+                  placeholder="e.g. Aggressive entry fragger grinding scrims every night."
                   className="w-full border border-line bg-night p-3 text-sm text-ivory"
                 />
               </label>
 
-              {availableTitles.length > 0 ? (
+              {!isStaff ? (
+                <div className="border brass-hairline bg-night px-3.5 py-2.5 text-[11px] text-ivory-muted">
+                  Titles, custom tags, games played, wins, kills, deaths, K/D ratio, trophies, and granted badges are managed by Charminar Arena Admins.
+                </div>
+              ) : null}
+
+              {isStaff && availableTitles.length > 0 ? (
                 <label className="block space-y-1">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    Special Title
+                    Special Title (Staff)
                   </span>
                   <div className="flex items-center gap-2">
                     <select
-                      value={title}
+                      value={availableTitles.some((t) => t.value === title) ? title : ""}
                       onChange={(e) => setTitle(e.target.value)}
                       className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
                     >
@@ -380,15 +512,58 @@ export function EditProfileButton({
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-[11px] text-ivory-muted">
-                    {isStaff
-                      ? "Staff title shown beside your name. Admins can wear any title including Charminar Arena Admin."
-                      : "An honorary title shown on your public profile. Staff-only titles are hidden."}
-                  </p>
                 </label>
               ) : null}
 
-              <div className="block space-y-1">
+              <div className="space-y-3 border-t brass-hairline pt-4">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                  Social Links (Optional)
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="url"
+                    maxLength={240}
+                    value={instagramUrl}
+                    onChange={(e) => setInstagramUrl(e.target.value)}
+                    placeholder="Instagram URL (https://...)"
+                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                  />
+                  <input
+                    type="url"
+                    maxLength={240}
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    placeholder="YouTube URL (https://...)"
+                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                  />
+                  <input
+                    type="url"
+                    maxLength={240}
+                    value={xUrl}
+                    onChange={(e) => setXUrl(e.target.value)}
+                    placeholder="X / Twitter URL (https://...)"
+                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                  />
+                  <input
+                    type="url"
+                    maxLength={240}
+                    value={twitchUrl}
+                    onChange={(e) => setTwitchUrl(e.target.value)}
+                    placeholder="Twitch URL (https://...)"
+                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                  />
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={discordHandle}
+                    onChange={(e) => setDiscordHandle(e.target.value)}
+                    placeholder="Discord handle"
+                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory sm:col-span-2"
+                  />
+                </div>
+              </div>
+
+              <div className="block space-y-1 border-t brass-hairline pt-4">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
                   Signature Catchphrase
                 </span>
@@ -440,14 +615,14 @@ export function EditProfileButton({
                         <button
                           type="button"
                           onClick={removeSignature}
-                          className="inline-flex items-center gap-1.5 border border-danger/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-danger hover:bg-danger-bg"
+                          className="inline-flex items-center gap-1.5 border border-danger/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-danger hover:bg-danger-bg cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" /> Remove
                         </button>
                       ) : null}
                     </div>
                     <p className="text-[11px] text-ivory-muted">
-                      Upload a transparent PNG of your handwritten signature. It replaces the typed catchphrase on your profile. Max 5 MB.
+                      Upload a transparent PNG of your handwritten signature. Max 5 MB.
                     </p>
                   </div>
                 </div>
@@ -468,9 +643,6 @@ export function EditProfileButton({
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-ivory-muted">
-                  Pick a cursive script for your signature. Preview updates above.
-                </p>
               </label>
 
               <div className="block space-y-2">
@@ -503,9 +675,6 @@ export function EditProfileButton({
                     ))}
                   </select>
                 </div>
-                <p className="text-[11px] text-ivory-muted">
-                  70 animated skins, or keep the classic non-animated card.
-                </p>
               </div>
 
               {/* Trophy showcase: players only show/hide and reorder what admins awarded */}
@@ -535,7 +704,7 @@ export function EditProfileButton({
                             aria-label="Move up"
                             onClick={() => moveTrophy(i, -1)}
                             disabled={i === 0 || showcaseBusy}
-                            className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30"
+                            className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -544,7 +713,7 @@ export function EditProfileButton({
                             aria-label="Move down"
                             onClick={() => moveTrophy(i, 1)}
                             disabled={i === trophyList.length - 1 || showcaseBusy}
-                            className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30"
+                            className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -553,7 +722,7 @@ export function EditProfileButton({
                             aria-label={t.hidden_by_player ? "Show on profile" : "Hide from profile"}
                             onClick={() => toggleTrophy(t.id)}
                             disabled={showcaseBusy}
-                            className={`border p-1 ${
+                            className={`border p-1 cursor-pointer ${
                               t.hidden_by_player
                                 ? "border-line text-ivory-muted hover:border-brass"
                                 : "border-teal/50 text-teal-bright"
@@ -605,7 +774,7 @@ export function EditProfileButton({
                             aria-label={b.is_visible ? "Hide badge" : "Show badge"}
                             onClick={() => toggleBadge(b.id)}
                             disabled={showcaseBusy}
-                            className={`shrink-0 border p-1 ${
+                            className={`shrink-0 border p-1 cursor-pointer ${
                               b.is_visible
                                 ? "border-teal/50 text-teal-bright"
                                 : "border-line text-ivory-muted hover:border-brass"
@@ -626,7 +795,6 @@ export function EditProfileButton({
                   ) : null}
                 </div>
               ) : null}
-
             </form>
             </div>
 

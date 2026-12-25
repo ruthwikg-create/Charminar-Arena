@@ -3,6 +3,7 @@ import { TROPHY_KINDS } from "@/lib/trophies";
 import { CARD_THEMES } from "@/lib/card-themes";
 import { SIGNATURE_FONTS } from "@/lib/signature-fonts";
 import { SPECIAL_TITLES } from "@/lib/titles";
+import { PLAYER_ROLE_OPTIONS } from "@/lib/player-meta";
 import {
   BADGE_CATEGORIES,
   BADGE_ICON_KEYS,
@@ -444,16 +445,46 @@ export const ADMIN_FIELD_SCHEMAS: Record<string, FieldDef[]> = {
   players: [
     { name: "handle", label: "Handle", kind: "text", required: true, placeholder: "deccan-ace" },
     { name: "display_name", label: "Display Name", kind: "text", required: true },
+    { name: "primary_game_id", label: "Selected / Primary Game", kind: "relation", relation: "games", nullable: true },
+    {
+      name: "play_role",
+      label: "In-Game Role",
+      kind: "select",
+      nullable: true,
+      options: [
+        { value: "", label: "— Not set —" },
+        ...PLAYER_ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label })),
+      ],
+      defaultValue: "",
+      help: "Squad play role shown on the player profile. Players can also update this themselves.",
+    },
     { name: "in_game_name", label: "In-Game Name (IGN)", kind: "text", nullable: true, placeholder: "e.g. DeccanAce" },
     { name: "in_game_id", label: "In-Game ID", kind: "text", nullable: true, placeholder: "e.g. 517220099" },
-    { name: "email_private", label: "Private Email", kind: "text", nullable: true },
-    { name: "phone_private", label: "Private Phone", kind: "text", nullable: true },
-    { name: "primary_game_id", label: "Primary Game", kind: "relation", relation: "games", nullable: true },
-    { name: "avatar_url", label: "Avatar Image", kind: "image", nullable: true, imageSpec: "avatar", fullWidth: true },
-    { name: "bio", label: "Bio", kind: "textarea", fullWidth: true },
+    {
+      name: "title",
+      label: "Special Title (Admin Only)",
+      kind: "select",
+      options: [{ value: "", label: "— None —" }, ...SPECIAL_TITLES.map((t) => ({ value: t.value, label: t.staffOnly ? `${t.label} (Staff)` : t.label }))],
+      defaultValue: "",
+      help: "Pick a preset title OR type any custom title (max 60 chars). Only admins can assign titles.",
+      fullWidth: true,
+    },
+    {
+      name: "tags",
+      label: "Player Tags (Admin Only)",
+      kind: "tags",
+      placeholder: "e.g. MVP, S1 Veteran, Top Fragger",
+      help: "Comma-separated custom tags displayed on the player card and profile. Only admins can edit tags.",
+      fullWidth: true,
+    },
+    { name: "matches_played", label: "Games / Matches Played", kind: "number", defaultValue: 0 },
+    { name: "wins", label: "Career Wins", kind: "number", defaultValue: 0 },
     { name: "kills", label: "Career Kills", kind: "number", defaultValue: 0 },
     { name: "deaths", label: "Career Deaths", kind: "number", defaultValue: 0 },
-    { name: "matches_played", label: "Career Matches Played", kind: "number", defaultValue: 0 },
+    { name: "email_private", label: "Private Email", kind: "text", nullable: true },
+    { name: "phone_private", label: "Private Phone", kind: "text", nullable: true },
+    { name: "avatar_url", label: "Avatar Image", kind: "image", nullable: true, imageSpec: "avatar", fullWidth: true },
+    { name: "bio", label: "Bio", kind: "textarea", fullWidth: true },
     { name: "instagram_url", label: "Instagram", kind: "text", nullable: true, placeholder: "https://instagram.com/..." },
     { name: "youtube_url", label: "YouTube", kind: "text", nullable: true, placeholder: "https://youtube.com/@..." },
     { name: "x_url", label: "X (Twitter)", kind: "text", nullable: true, placeholder: "https://x.com/..." },
@@ -463,7 +494,6 @@ export const ADMIN_FIELD_SCHEMAS: Record<string, FieldDef[]> = {
     { name: "signature_url", label: "Signature Image (PNG)", kind: "image", nullable: true, imageSpec: "square_logo", help: "Uploaded PNG signature image. Shown on the profile instead of the typed catchphrase.", fullWidth: true },
     { name: "card_theme", label: "Animated Card Skin", kind: "select", options: CARD_THEMES.map((t) => ({ value: t.value, label: t.label })), defaultValue: "default", help: "70 animated card skins, or keep the classic non-animated card.", fullWidth: true },
     { name: "signature_font", label: "Signature Font", kind: "select", options: SIGNATURE_FONTS.map((f) => ({ value: f.value, label: f.label })), defaultValue: "classic", help: "Cursive script used for the player's signature. Players can change this from their own profile.", fullWidth: true },
-    { name: "title", label: "Special Title", kind: "select", options: [{ value: "", label: "— None —" }, ...SPECIAL_TITLES.map((t) => ({ value: t.value, label: t.staffOnly ? `${t.label} (Staff)` : t.label }))], defaultValue: "", help: "Prestigious title shown on the player profile, e.g. Charminar Arena Admin.", fullWidth: true },
     { name: "is_minor", label: "Under 18 (Minor)", kind: "boolean", defaultValue: false },
     { name: "guardian_consent", label: "Guardian Consent Given", kind: "boolean", defaultValue: false },
     { name: "guardian_name", label: "Guardian Name", kind: "text", nullable: true },

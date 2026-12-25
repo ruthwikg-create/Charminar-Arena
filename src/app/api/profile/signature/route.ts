@@ -9,6 +9,7 @@ import {
   validateImageUploadBytes,
   verifyCsrfOrigin,
 } from "@/lib/security";
+import { revalidateForResource } from "@/lib/revalidate";
 import { getServiceSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -77,5 +78,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to save signature URL." }, { status: 500 });
   }
 
+  revalidateForResource("players");
   return NextResponse.json({ signature_url: pub.publicUrl }, { status: 201 });
 }

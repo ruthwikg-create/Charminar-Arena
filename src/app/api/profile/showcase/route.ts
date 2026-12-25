@@ -8,6 +8,7 @@ import {
   rateLimitResponse,
   verifyCsrfOrigin,
 } from "@/lib/security";
+import { revalidateForResource } from "@/lib/revalidate";
 import { getServiceSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -113,5 +114,6 @@ export async function PATCH(request: NextRequest) {
     }
   }
 
+  revalidateForResource("players");
   return NextResponse.json({ ok: true }, { status: 200, headers: { "Cache-Control": "no-store" } });
 }
