@@ -168,6 +168,7 @@ export default async function HomePage({
         games={homeArenas}
         clerkEnabled={isClerkPublicConfigured()}
         isSignedIn={Boolean(actor)}
+        playerHandle={actor?.playerHandle ?? null}
         isAdmin={isStaffRole(actor?.role)}
         activeCountsByGame={activeCountsByGame}
       />

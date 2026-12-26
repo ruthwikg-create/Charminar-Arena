@@ -248,7 +248,7 @@ export function SignaturePad({
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 border border-[#f0a02c] bg-[#f0a02c] px-3 text-[10px] font-black uppercase tracking-wider text-[#0a0a0a] hover:bg-[#f8bf59] disabled:opacity-40"
         >
           <Check className="h-3.5 w-3.5" />
-          {saving ? "Saving…" : "Use Drawn Signature"}
+          {saving ? "Saving…" : "Save Drawn Signature"}
         </button>
       </div>
     </div>

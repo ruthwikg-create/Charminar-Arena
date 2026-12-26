@@ -19,13 +19,18 @@ import { PageBanner } from "@/components/ui/page-banner";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
 import { BadgeChip } from "@/components/players/player-badge-chip";
-import { SignatureImage, SignatureText } from "@/components/players/signature-text";
+import { SignatureImage } from "@/components/players/signature-text";
 import { TrophyBadge } from "@/components/players/trophy-badge";
 
 export const metadata = { title: "Players" };
 export const dynamic = "force-dynamic";
 
-export default async function PlayersPage() {
+export default async function PlayersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string }>;
+}) {
+  const sp = await searchParams;
   await checkPageFeature("players");
   const [playersRes, gamesRes, teamsRes, actor] = await Promise.all([
     getPublicPlayers(),
@@ -135,11 +140,9 @@ export default async function PlayersPage() {
               initialHandle={ownProfile.handle}
               initialBio={ownProfile.bio}
               initialAvatarUrl={ownProfile.avatar_url}
-              initialSignature={ownProfile.signature}
               initialSignatureUrl={ownProfile.signature_url}
               initialTitle={ownProfile.title}
               initialCardTheme={ownProfile.card_theme}
-              initialSignatureFont={ownProfile.signature_font}
               initialPrimaryGameId={ownProfile.primary_game_id}
               initialInGameName={ownProfile.in_game_name}
               initialInGameId={ownProfile.in_game_id}
@@ -154,6 +157,7 @@ export default async function PlayersPage() {
               initialIgIdChangesUsed={ownProfile.in_game_id_changes_used}
               games={gameChoices}
               isStaff={isStaffRole(actor?.role)}
+              autoOpen={sp.edit === "1"}
               trophies={showcaseTrophies}
               badges={showcaseBadges}
             />
@@ -288,18 +292,9 @@ export default async function PlayersPage() {
                       </div>
                     ) : null}
                   </div>
-                  {p.signature_url || p.signature ? (
+                  {p.signature_url ? (
                     <div className="pt-2 border-t brass-hairline/60 flex items-center min-h-[34px]">
-                      {p.signature_url ? (
-                        <SignatureImage src={p.signature_url} alt={`${p.display_name} signature`} size="xs" />
-                      ) : (
-                        <SignatureText
-                          text={p.signature}
-                          fontValue={p.signature_font}
-                          size="xs"
-                          className="truncate"
-                        />
-                      )}
+                      <SignatureImage src={p.signature_url} alt={`${p.display_name} signature`} size="xs" />
                     </div>
                   ) : null}
                   <div className="space-y-2">

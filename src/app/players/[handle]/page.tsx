@@ -18,7 +18,7 @@ import { resolvePlayerTitle } from "@/lib/titles";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
 import { BadgeShelf } from "@/components/players/player-badge-chip";
-import { SignatureImage, SignatureText } from "@/components/players/signature-text";
+import { SignatureImage } from "@/components/players/signature-text";
 import { BackButton } from "@/components/layout/back-button";
 import { TrophyCabinet, TrophyCornerStrip } from "@/components/players/trophy-badge";
 
@@ -34,10 +34,13 @@ export const dynamic = "force-dynamic";
 
 export default async function PlayerProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ handle: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }) {
   const { handle } = await params;
+  const sp = await searchParams;
   await checkPageFeature("players");
   const [{ player, teams }, gamesRes, actor, playersRes] = await Promise.all([
     getPublicPlayerByHandle(handle),
@@ -180,11 +183,9 @@ export default async function PlayerProfilePage({
                   initialHandle={player.handle}
                   initialBio={player.bio}
                   initialAvatarUrl={player.avatar_url}
-                  initialSignature={player.signature}
                   initialSignatureUrl={player.signature_url}
                   initialTitle={player.title}
                   initialCardTheme={player.card_theme}
-                  initialSignatureFont={player.signature_font}
                   initialPrimaryGameId={player.primary_game_id}
                   initialInGameName={player.in_game_name}
                   initialInGameId={player.in_game_id}
@@ -199,6 +200,7 @@ export default async function PlayerProfilePage({
                   initialIgIdChangesUsed={ownerMeta.in_game_id_changes_used}
                   games={gameChoices}
                   isStaff={isStaffRole(actor?.role)}
+                  autoOpen={sp.edit === "1"}
                   trophies={showcaseTrophies}
                   badges={showcaseBadges}
                 />
@@ -243,18 +245,10 @@ export default async function PlayerProfilePage({
                 ) : null}
               </div>
             ) : null}
-            {player.signature_url || player.signature ? (
+            {player.signature_url ? (
               <div className="flex items-center gap-3 pt-3">
                 <span className="h-px w-6 shrink-0 bg-brand/60" aria-hidden />
-                {player.signature_url ? (
-                  <SignatureImage src={player.signature_url} alt={`${player.display_name} signature`} size="md" />
-                ) : (
-                  <SignatureText
-                    text={player.signature}
-                    fontValue={player.signature_font}
-                    size="md"
-                  />
-                )}
+                <SignatureImage src={player.signature_url} alt={`${player.display_name} signature`} size="md" />
               </div>
             ) : null}
             {visibleBadges.length > 0 ? (

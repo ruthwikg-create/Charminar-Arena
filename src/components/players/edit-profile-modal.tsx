@@ -9,18 +9,14 @@ import {
   Camera,
   Eye,
   EyeOff,
-  ImageUp,
   Lock,
-  PenLine,
   Pencil,
   Send,
   Trash2,
-  Type,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CARD_THEMES } from "@/lib/card-themes";
-import { SIGNATURE_FONTS } from "@/lib/signature-fonts";
 import { getBadgeTone } from "@/lib/badges";
 import {
   CHANGE_REQUEST_FIELDS,
@@ -29,7 +25,7 @@ import {
 } from "@/lib/player-meta";
 import { resolvePlayerTitle, titlesForRole } from "@/lib/titles";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
-import { SignatureImage, SignatureText } from "@/components/players/signature-text";
+import { SignatureImage } from "@/components/players/signature-text";
 import { SignaturePad } from "@/components/players/signature-pad";
 import { BadgeIcon } from "@/components/players/badge-icon";
 import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
@@ -62,11 +58,9 @@ export function EditProfileButton({
   initialHandle,
   initialBio,
   initialAvatarUrl,
-  initialSignature,
   initialSignatureUrl,
   initialTitle,
   initialCardTheme,
-  initialSignatureFont,
   initialPrimaryGameId = null,
   initialInGameName = null,
   initialInGameId = null,
@@ -81,6 +75,7 @@ export function EditProfileButton({
   initialIgIdChangesUsed = 0,
   games = [],
   isStaff = false,
+  autoOpen = false,
   trophies = [],
   badges = [],
 }: {
@@ -88,11 +83,9 @@ export function EditProfileButton({
   initialHandle: string;
   initialBio: string;
   initialAvatarUrl: string | null;
-  initialSignature: string | null;
   initialSignatureUrl: string | null;
   initialTitle: string | null;
   initialCardTheme: string | null;
-  initialSignatureFont: string | null;
   initialPrimaryGameId?: string | null;
   initialInGameName?: string | null;
   initialInGameId?: string | null;
@@ -107,12 +100,13 @@ export function EditProfileButton({
   initialIgIdChangesUsed?: number;
   games?: GameChoice[];
   isStaff?: boolean;
+  autoOpen?: boolean;
   trophies?: ShowcaseTrophy[];
   badges?: ShowcaseBadge[];
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [handle, setHandle] = useState(initialHandle);
   const [primaryGameId, setPrimaryGameId] = useState(initialPrimaryGameId ?? "");
@@ -125,12 +119,9 @@ export function EditProfileButton({
   const [xUrl, setXUrl] = useState(initialXUrl ?? "");
   const [discordHandle, setDiscordHandle] = useState(initialDiscordHandle ?? "");
   const [twitchUrl, setTwitchUrl] = useState(initialTwitchUrl ?? "");
-  const [signature, setSignature] = useState(initialSignature ?? "");
   const [signatureUrl, setSignatureUrl] = useState<string | null>(initialSignatureUrl);
-  const [signatureTab, setSignatureTab] = useState<"draw" | "upload" | "text">("draw");
   const [title, setTitle] = useState(initialTitle ?? "");
   const [cardTheme, setCardTheme] = useState(initialCardTheme ?? "default");
-  const [signatureFont, setSignatureFont] = useState(initialSignatureFont ?? "classic");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl);
   const [nameChangesUsed, setNameChangesUsed] = useState(initialNameChangesUsed);
   const [handleChangesUsed, setHandleChangesUsed] = useState(initialHandleChangesUsed);
@@ -266,15 +257,9 @@ export function EditProfileButton({
     }
   };
 
-  const handleSignatureFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await uploadSignatureBlob(file, file.name);
-  };
-
   const removeSignature = () => {
     setSignatureUrl(null);
-    setMsg({ kind: "ok", text: "Signature image removed — click Save Profile to apply." });
+    setMsg({ kind: "ok", text: "Signature removed — click Save Profile to apply." });
   };
 
   const openChangeRequest = (field: ChangeRequestField) => {
@@ -339,10 +324,9 @@ export function EditProfileButton({
           x_url: xUrl.trim() || null,
           discord_handle: discordHandle.trim() || null,
           twitch_url: twitchUrl.trim() || null,
-          signature: signature.trim(),
+          signature: "",
           signature_url: signatureUrl,
           card_theme: cardTheme,
-          signature_font: signatureFont,
           ...(isStaff ? { title: title.trim() || null } : {}),
         }),
       });
@@ -724,109 +708,25 @@ export function EditProfileButton({
                   </label>
                 ) : null}
 
-                {/* Signature: Draw (default Charminar Gold), Upload PNG, or Typed Text */}
+                {/* Drawable Signature (Charminar Gold default, shown on Player Card) */}
                 <div className="space-y-3 border-t brass-hairline pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                      Player Signature (Default: Charminar Gold)
+                      Draw Your Signature (Shown on Player Card)
                     </span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setSignatureTab("draw")}
-                        className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase ${
-                          signatureTab === "draw"
-                            ? "border-[#f0a02c] bg-[#f0a02c] text-[#0a0a0a]"
-                            : "border-line bg-night text-ivory-muted"
-                        }`}
-                      >
-                        <PenLine className="h-3 w-3" /> Draw
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSignatureTab("upload")}
-                        className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase ${
-                          signatureTab === "upload"
-                            ? "border-[#f0a02c] bg-[#f0a02c] text-[#0a0a0a]"
-                            : "border-line bg-night text-ivory-muted"
-                        }`}
-                      >
-                        <ImageUp className="h-3 w-3" /> Upload
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSignatureTab("text")}
-                        className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase ${
-                          signatureTab === "text"
-                            ? "border-[#f0a02c] bg-[#f0a02c] text-[#0a0a0a]"
-                            : "border-line bg-night text-ivory-muted"
-                        }`}
-                      >
-                        <Type className="h-3 w-3" /> Type
-                      </button>
-                    </div>
+                    <p className="text-[11px] text-ivory-muted">
+                      Draw with mouse, touch, or stylus. Default ink matches the Charminar Gold logo.
+                    </p>
                   </div>
 
-                  {signatureTab === "draw" ? (
-                    <SignaturePad
-                      saving={uploadingSignature}
-                      onSaveBlob={(blob) => uploadSignatureBlob(blob, "drawn-signature.png")}
-                    />
-                  ) : null}
-
-                  {signatureTab === "upload" ? (
-                    <div className="flex items-center gap-4 border brass-hairline bg-night p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <label className="inline-flex items-center gap-2 border border-fg/40 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
-                          <ImageUp className="h-3.5 w-3.5 text-brass" />
-                          {uploadingSignature ? "Uploading…" : signatureUrl ? "Replace PNG" : "Upload PNG"}
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            onChange={(e) => void handleSignatureFile(e)}
-                            disabled={uploadingSignature}
-                            className="hidden"
-                          />
-                        </label>
-                        <p className="text-[11px] text-ivory-muted">
-                          PNG, JPEG, or WebP · Max 5 MB
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {signatureTab === "text" ? (
-                    <div className="space-y-2">
-                      <input
-                        maxLength={120}
-                        value={signature}
-                        onChange={(e) => setSignature(e.target.value)}
-                        placeholder="e.g. Hold the line. Rule the night."
-                        className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                      />
-                      <select
-                        value={signatureFont}
-                        onChange={(e) => setSignatureFont(e.target.value)}
-                        className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                      >
-                        {SIGNATURE_FONTS.map((f) => (
-                          <option key={f.value} value={f.value}>
-                            {f.label}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="flex min-h-10 items-center justify-between gap-3 border brass-hairline bg-[#0a0a0c] px-3 py-2">
-                        <SignatureText text={signature} fontValue={signatureFont} size="sm" className="truncate" />
-                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">
-                          Preview
-                        </span>
-                      </div>
-                    </div>
-                  ) : null}
+                  <SignaturePad
+                    saving={uploadingSignature}
+                    onSaveBlob={(blob) => uploadSignatureBlob(blob, "drawn-signature.png")}
+                  />
 
                   {signatureUrl ? (
                     <div className="flex items-center justify-between gap-3 border brass-hairline bg-[#0a0a0c] px-3 py-2">
-                      <SignatureImage src={signatureUrl} alt="Saved signature preview" size="sm" />
+                      <SignatureImage src={signatureUrl} alt="Saved drawn signature preview" size="sm" />
                       <button
                         type="button"
                         onClick={removeSignature}

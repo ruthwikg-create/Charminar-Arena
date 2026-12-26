@@ -150,6 +150,7 @@ export default async function RootLayout({
             <SiteHeader
               clerkEnabled={clerkEnabled}
               isAdmin={isAdmin}
+              playerHandle={actor?.playerHandle ?? null}
               navLinks={headerLinks}
               partnerTeams={partnerTeams}
               features={features}

@@ -26,6 +26,7 @@ import type { PlayerRole } from "@/lib/types";
 export interface SessionActor {
   clerkUserId: string;
   playerId: string | null;
+  playerHandle?: string | null;
   role: PlayerRole;
   displayName: string;
   email: string | null;
@@ -124,6 +125,7 @@ export async function getSessionActor(): Promise<SessionActor | null> {
     null;
 
   let playerId: string | null = null;
+  let playerHandle: string | null = null;
   let suspended = false;
   let suspensionReason: string | null = null;
   let suspendedUntil: string | null = null;
@@ -132,12 +134,13 @@ export async function getSessionActor(): Promise<SessionActor | null> {
     const sb = getServiceSupabase();
     const { data: existing } = await sb
       .from("players")
-      .select("id, role, display_name, deleted_at")
+      .select("id, handle, role, display_name, deleted_at")
       .eq("clerk_user_id", user.id)
       .maybeSingle();
 
     if (existing && !existing.deleted_at) {
       playerId = existing.id as string;
+      playerHandle = (existing.handle as string | null) ?? null;
       if (existing.role !== dbRole) {
         await sb.from("players").update({ role: dbRole }).eq("id", playerId);
       }
@@ -173,12 +176,14 @@ export async function getSessionActor(): Promise<SessionActor | null> {
         inserted = (await sb.from("players").insert(baseInsert).select("id").maybeSingle()).data;
       }
       playerId = (inserted?.id as string | undefined) ?? null;
+      if (playerId) playerHandle = uniqueHandle;
     }
   }
 
   return {
     clerkUserId: user.id,
     playerId,
+    playerHandle,
     role,
     displayName,
     email: primaryEmail,

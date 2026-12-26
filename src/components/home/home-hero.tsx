@@ -118,6 +118,7 @@ export function HomeHero({
   games = [],
   clerkEnabled = false,
   isSignedIn = false,
+  playerHandle = null,
   isAdmin = false,
   activeCountsByGame = {},
 }: {
@@ -126,9 +127,11 @@ export function HomeHero({
   games?: HomeArena[];
   clerkEnabled?: boolean;
   isSignedIn?: boolean;
+  playerHandle?: string | null;
   isAdmin?: boolean;
   activeCountsByGame?: Record<string, number>;
 }) {
+  const profileHref = playerHandle ? `/players/${playerHandle}?edit=1` : "/players";
   const arenas =
     games.length > 0
       ? games.map((g, i) => ({
@@ -549,7 +552,18 @@ export function HomeHero({
                     >
                       My Matches
                     </Link>
-                    {!isSignedIn ? (
+                    {isSignedIn ? (
+                      <Link
+                        href={profileHref}
+                        onClick={() => {
+                          void playSfx("navigate");
+                          closeAll();
+                        }}
+                        className="ca-pill border-[#f0a02c] text-[#f0a02c] hover:bg-[#f0a02c] hover:text-[#0a0a0a]"
+                      >
+                        Edit Profile
+                      </Link>
+                    ) : (
                       <>
                         <Link
                           href="/sign-in"
@@ -572,7 +586,7 @@ export function HomeHero({
                           Sign Up
                         </Link>
                       </>
-                    ) : null}
+                    )}
                   </>
                 ) : null}
                 {isSignedIn && isAdmin ? (

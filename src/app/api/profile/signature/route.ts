@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
   const { data: pub } = sb.storage.from("arena-media").getPublicUrl(objectPath);
   const { error: dbErr } = await sb
     .from("players")
-    .update({ signature_url: pub.publicUrl })
+    .update({ signature_url: pub.publicUrl, signature: null })
     .eq("id", actor.playerId);
 
   if (dbErr) {

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
-import { LogIn, Menu, PlaySquare, ShieldCheck, UserPlus, X } from "lucide-react";
+import { LogIn, Menu, PlaySquare, ShieldCheck, UserPen, UserPlus, X } from "lucide-react";
 import { cn, isSafeExternalUrl } from "@/lib/utils";
 import type { PartnerItem, SiteNavItem, SponsorAd } from "@/lib/types";
 import { DEFAULT_SITE_FEATURES, type SiteFeatures } from "@/lib/site-settings";
@@ -32,6 +32,7 @@ const HEADER_NAV_LINKS: Array<{
 export function SiteHeader({
   clerkEnabled,
   isAdmin,
+  playerHandle = null,
   navLinks = [],
   features = DEFAULT_SITE_FEATURES,
   sponsorAds = { marquee: [], banners: [] },
@@ -39,12 +40,14 @@ export function SiteHeader({
 }: {
   clerkEnabled: boolean;
   isAdmin: boolean;
+  playerHandle?: string | null;
   navLinks?: SiteNavItem[];
   partnerTeams?: PartnerItem[];
   features?: SiteFeatures;
   sponsorAds?: { marquee: SponsorAd[]; banners: SponsorAd[] };
   branding?: SiteBranding;
 }) {
+  const profileHref = playerHandle ? `/players/${playerHandle}?edit=1` : "/players";
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -179,11 +182,15 @@ export function SiteHeader({
               {branding.headerRegisterLabel}
             </Link>
 
-            {clerkEnabled ? <ClerkAuthControls isAdmin={isAdmin} /> : null}
+            {clerkEnabled ? (
+              <ClerkAuthControls isAdmin={isAdmin} profileHref={profileHref} />
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2 xl:hidden">
-            {clerkEnabled ? <ClerkMobileTopAuth isAdmin={isAdmin} /> : null}
+            {clerkEnabled ? (
+              <ClerkMobileTopAuth isAdmin={isAdmin} profileHref={profileHref} />
+            ) : null}
             <button
               type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-line text-fg cursor-pointer hover:border-red-600 transition-colors"
@@ -233,7 +240,9 @@ export function SiteHeader({
                 </Link>
               ) : null}
             </nav>
-            {clerkEnabled ? <ClerkMobileAuth isAdmin={isAdmin} /> : null}
+            {clerkEnabled ? (
+              <ClerkMobileAuth isAdmin={isAdmin} profileHref={profileHref} onClose={() => setOpen(false)} />
+            ) : null}
           </div>
         ) : null}
       </header>
@@ -241,22 +250,40 @@ export function SiteHeader({
   );
 }
 
-function AdminUserButton({ isAdmin }: { isAdmin: boolean }) {
-  if (!isAdmin) return <UserButton />;
+function AdminUserButton({
+  isAdmin,
+  profileHref,
+}: {
+  isAdmin: boolean;
+  profileHref: string;
+}) {
   return (
     <UserButton>
       <UserButton.MenuItems>
         <UserButton.Link
-          label="Admin Dashboard"
-          labelIcon={<ShieldCheck className="h-3.5 w-3.5" />}
-          href="/admin"
+          label="Edit Profile"
+          labelIcon={<UserPen className="h-3.5 w-3.5" />}
+          href={profileHref}
         />
+        {isAdmin ? (
+          <UserButton.Link
+            label="Admin Dashboard"
+            labelIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+            href="/admin"
+          />
+        ) : null}
       </UserButton.MenuItems>
     </UserButton>
   );
 }
 
-function ClerkAuthControls({ isAdmin }: { isAdmin: boolean }) {
+function ClerkAuthControls({
+  isAdmin,
+  profileHref,
+}: {
+  isAdmin: boolean;
+  profileHref: string;
+}) {
   const { isSignedIn } = useAuth();
   if (!isSignedIn) {
     return (
@@ -280,17 +307,23 @@ function ClerkAuthControls({ isAdmin }: { isAdmin: boolean }) {
   }
   return (
     <div className="inline-flex items-center pl-1">
-      <AdminUserButton isAdmin={isAdmin} />
+      <AdminUserButton isAdmin={isAdmin} profileHref={profileHref} />
     </div>
   );
 }
 
-function ClerkMobileTopAuth({ isAdmin }: { isAdmin: boolean }) {
+function ClerkMobileTopAuth({
+  isAdmin,
+  profileHref,
+}: {
+  isAdmin: boolean;
+  profileHref: string;
+}) {
   const { isSignedIn } = useAuth();
   if (isSignedIn) {
     return (
       <div className="inline-flex items-center">
-        <AdminUserButton isAdmin={isAdmin} />
+        <AdminUserButton isAdmin={isAdmin} profileHref={profileHref} />
       </div>
     );
   }
@@ -305,7 +338,15 @@ function ClerkMobileTopAuth({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-function ClerkMobileAuth({ isAdmin }: { isAdmin: boolean }) {
+function ClerkMobileAuth({
+  isAdmin,
+  profileHref,
+  onClose,
+}: {
+  isAdmin: boolean;
+  profileHref: string;
+  onClose: () => void;
+}) {
   const { isSignedIn } = useAuth();
   return (
     <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
@@ -327,11 +368,16 @@ function ClerkMobileAuth({ isAdmin }: { isAdmin: boolean }) {
           </Link>
         </>
       ) : (
-        <div className="flex w-full items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted">
-            Signed In
-          </span>
-          <AdminUserButton isAdmin={isAdmin} />
+        <div className="flex w-full items-center justify-between gap-2">
+          <Link
+            href={profileHref}
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#f0a02c] px-3 py-2 text-[11px] font-condensed font-bold uppercase tracking-[0.12em] text-[#f0a02c]"
+          >
+            <UserPen className="h-3.5 w-3.5" />
+            Edit Profile
+          </Link>
+          <AdminUserButton isAdmin={isAdmin} profileHref={profileHref} />
         </div>
       )}
     </div>
