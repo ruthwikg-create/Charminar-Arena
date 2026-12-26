@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
-import { LogIn, Menu, PlaySquare, UserPlus, X } from "lucide-react";
+import { LogIn, Menu, PlaySquare, ShieldCheck, UserPlus, X } from "lucide-react";
 import { cn, isSafeExternalUrl } from "@/lib/utils";
 import type { PartnerItem, SiteNavItem, SponsorAd } from "@/lib/types";
 import { DEFAULT_SITE_FEATURES, type SiteFeatures } from "@/lib/site-settings";
@@ -179,11 +179,11 @@ export function SiteHeader({
               {branding.headerRegisterLabel}
             </Link>
 
-            {clerkEnabled ? <ClerkAuthControls /> : null}
+            {clerkEnabled ? <ClerkAuthControls isAdmin={isAdmin} /> : null}
           </div>
 
           <div className="flex items-center gap-2 xl:hidden">
-            {clerkEnabled ? <ClerkMobileTopAuth /> : null}
+            {clerkEnabled ? <ClerkMobileTopAuth isAdmin={isAdmin} /> : null}
             <button
               type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-line text-fg cursor-pointer hover:border-red-600 transition-colors"
@@ -229,11 +229,11 @@ export function SiteHeader({
                   onClick={closeMenus}
                   className="col-span-2 rounded-[2px] border border-danger bg-danger-bg px-3 py-2.5 text-[11px] font-condensed font-bold uppercase tracking-[0.12em] text-danger text-center"
                 >
-                  Admin
+                  Admin Dashboard
                 </Link>
               ) : null}
             </nav>
-            {clerkEnabled ? <ClerkMobileAuth /> : null}
+            {clerkEnabled ? <ClerkMobileAuth isAdmin={isAdmin} /> : null}
           </div>
         ) : null}
       </header>
@@ -241,7 +241,22 @@ export function SiteHeader({
   );
 }
 
-function ClerkAuthControls() {
+function AdminUserButton({ isAdmin }: { isAdmin: boolean }) {
+  if (!isAdmin) return <UserButton />;
+  return (
+    <UserButton>
+      <UserButton.MenuItems>
+        <UserButton.Link
+          label="Admin Dashboard"
+          labelIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+          href="/admin"
+        />
+      </UserButton.MenuItems>
+    </UserButton>
+  );
+}
+
+function ClerkAuthControls({ isAdmin }: { isAdmin: boolean }) {
   const { isSignedIn } = useAuth();
   if (!isSignedIn) {
     return (
@@ -265,17 +280,17 @@ function ClerkAuthControls() {
   }
   return (
     <div className="inline-flex items-center pl-1">
-      <UserButton />
+      <AdminUserButton isAdmin={isAdmin} />
     </div>
   );
 }
 
-function ClerkMobileTopAuth() {
+function ClerkMobileTopAuth({ isAdmin }: { isAdmin: boolean }) {
   const { isSignedIn } = useAuth();
   if (isSignedIn) {
     return (
       <div className="inline-flex items-center">
-        <UserButton />
+        <AdminUserButton isAdmin={isAdmin} />
       </div>
     );
   }
@@ -290,7 +305,7 @@ function ClerkMobileTopAuth() {
   );
 }
 
-function ClerkMobileAuth() {
+function ClerkMobileAuth({ isAdmin }: { isAdmin: boolean }) {
   const { isSignedIn } = useAuth();
   return (
     <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
@@ -316,7 +331,7 @@ function ClerkMobileAuth() {
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted">
             Signed In
           </span>
-          <UserButton />
+          <AdminUserButton isAdmin={isAdmin} />
         </div>
       )}
     </div>

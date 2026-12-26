@@ -423,7 +423,9 @@ export async function POST(
   // Sub-admin may never edit security/settings/branding through page_content without settings.edit
   if (
     resource === "page_content" &&
-    (payload.page_key === "site_settings" || payload.page_key === "site_branding") &&
+    (payload.page_key === "site_settings" ||
+      payload.page_key === "site_branding" ||
+      payload.page_key === "site-branding") &&
     actor.role === "sub_admin"
   ) {
     const settingsPerm = config?.permissions?.settings?.edit === true;
@@ -499,18 +501,31 @@ export async function POST(
     }
   }
 
-  let query;
-  if (resource === "page_content") {
-    query = sb.from(resource).upsert(payload, { onConflict: "page_key" }).select("*").single();
-  } else if (resource === "home_sections") {
-    query = sb.from(resource).upsert(payload, { onConflict: "section_key" }).select("*").single();
-  } else if (resource === "legal_pages") {
-    query = sb.from(resource).upsert(payload, { onConflict: "slug" }).select("*").single();
-  } else {
-    query = sb.from(resource).insert(payload).select("*").single();
-  }
+  const runWrite = () => {
+    if (resource === "page_content") {
+      return sb.from(resource).upsert(payload, { onConflict: "page_key" }).select("*").single();
+    }
+    if (resource === "home_sections") {
+      return sb.from(resource).upsert(payload, { onConflict: "section_key" }).select("*").single();
+    }
+    if (resource === "legal_pages") {
+      return sb.from(resource).upsert(payload, { onConflict: "slug" }).select("*").single();
+    }
+    return sb.from(resource).insert(payload).select("*").single();
+  };
 
-  const { data, error } = await query;
+  let { data, error } = await runWrite();
+  // One automatic retry on transient PostgREST/network hiccups (empty error code)
+  if (
+    error &&
+    !String(error.code ?? "").trim() &&
+    /fetch failed|econnreset|etimedout|socket|network|timeout/i.test(String(error.message ?? ""))
+  ) {
+    await new Promise((r) => setTimeout(r, 350));
+    const retry = await runWrite();
+    data = retry.data;
+    error = retry.error;
+  }
   if (error) {
     const fmt = formatDbError(error, resource);
     return NextResponse.json({ error: fmt.message, code: fmt.code }, { status: fmt.status });

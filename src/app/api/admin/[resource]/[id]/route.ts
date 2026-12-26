@@ -348,7 +348,9 @@ export async function PATCH(
     (beforeRow.page_key === "site_settings" ||
       updates.page_key === "site_settings" ||
       beforeRow.page_key === "site_branding" ||
-      updates.page_key === "site_branding") &&
+      updates.page_key === "site_branding" ||
+      beforeRow.page_key === "site-branding" ||
+      updates.page_key === "site-branding") &&
     actor.role === "sub_admin" &&
     config?.permissions?.settings?.edit !== true
   ) {

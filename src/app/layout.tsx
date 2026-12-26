@@ -178,6 +178,9 @@ export default async function RootLayout({
                   intro: aboutBody.intro,
                   mission: aboutBody.mission,
                   training_note: aboutBody.training_note,
+                  founder_name: aboutBody.founder_name,
+                  founder_handle: aboutBody.founder_handle,
+                  founder_profile_url: aboutBody.founder_profile_url,
                   instagram_url: aboutBody.instagram_url,
                   instagram_handle: aboutBody.instagram_handle,
                 }}

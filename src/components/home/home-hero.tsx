@@ -13,7 +13,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, ChevronDown, Gamepad2, Menu, X } from "lucide-react";
+import { ArrowUpRight, Gamepad2, Menu, X } from "lucide-react";
 import { InkBlobs } from "@/components/home/ink-blobs";
 import { CharminarLogo } from "@/components/ui/charminar-logo";
 import { playSfx } from "@/lib/sound";
@@ -157,7 +157,6 @@ export function HomeHero({
   const nameRef = useRef<HTMLHeadingElement>(null);
   const markWrapRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
-  const statusRef = useRef<HTMLDivElement>(null);
   const glitchRef = useRef<HTMLDivElement>(null);
   const glitchTl = useRef<gsap.core.Timeline | null>(null);
 
@@ -235,11 +234,6 @@ export function HomeHero({
             invalidateOnRefresh: true,
           },
         });
-
-        // The status pill and chips step aside as the reveal begins.
-        if (statusRef.current) {
-          tl.to(statusRef.current, { opacity: 0, duration: 0.12, ease: "none" }, 0);
-        }
 
         // 1. The white wordmark rises out of the frame and fades to transparent…
         if (nameRef.current) {
@@ -447,26 +441,6 @@ export function HomeHero({
           </div>
         </nav>
 
-        {/* Status + tagline + scroll cue */}
-        <div
-          ref={statusRef}
-          className="ca-hero-copy pointer-events-none absolute inset-x-0 z-50 flex flex-col items-center gap-2 px-4"
-        >
-          <span className="ca-status">
-            <span className="ca-status-dot" aria-hidden="true" />
-            Now playing · {activeArena.label}
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <p className="ca-chipline">
-              {branding.heroLine1} {branding.heroLine2}
-            </p>
-            <span className="ca-chipline">
-              <span>Scroll</span>
-              <ChevronDown className="ca-scroll-cue h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
-        </div>
-
         {/* Bottom bar — the four arenas + Register */}
         <div className="ca-bottombar absolute inset-x-0 bottom-0 z-50 flex items-center gap-2 px-3 md:gap-3 md:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
@@ -604,7 +578,7 @@ export function HomeHero({
                     }}
                     className="ca-pill border-[#f0a02c] text-[#f0a02c] hover:bg-[#f0a02c] hover:text-[#0a0a0a]"
                   >
-                    Admin Desk
+                    Admin Dashboard
                   </Link>
                 ) : null}
                 <Link

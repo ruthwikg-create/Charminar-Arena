@@ -16,8 +16,20 @@ export interface FormattedDbError {
  * without leaking raw SQL, secrets, connection strings, or stack traces.
  */
 export function formatDbError(error: PostgrestErrorLike | null | undefined, resource: string): FormattedDbError {
-  const code = String(error?.code ?? "UNKNOWN");
-  const rawMessage = String(error?.message ?? "");
+  const rawCode = String(error?.code ?? "").trim();
+  const code = rawCode || "UNKNOWN";
+  const rawMessage = String(error?.message ?? "").trim();
+
+  if (
+    !rawCode &&
+    /fetch failed|econnreset|etimedout|socket|network|timeout|aborted/i.test(rawMessage)
+  ) {
+    return {
+      status: 503,
+      code: "NETWORK_TRANSIENT",
+      message: `Temporary connection error while saving '${resource}'. Please click Save again.`,
+    };
+  }
 
   if (code === "PGRST205" || code === "42P01") {
     return {
@@ -122,6 +134,8 @@ export function formatDbError(error: PostgrestErrorLike | null | undefined, reso
   return {
     status: 400,
     code,
-    message: `Could not save to '${resource}' (error ${code}).`,
+    message: rawMessage
+      ? `Could not save to '${resource}' (${code}: ${rawMessage.slice(0, 120)}).`
+      : `Could not save to '${resource}' (error ${code}).`,
   };
 }

@@ -72,7 +72,16 @@ export function SiteFooter({
           </nav>
         ) : null}
 
-        <span>{copyrightText}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span>
+            Founded by{" "}
+            <Link href="/players/ruthwik" className="text-fg hover:text-[#f0a02c] transition-colors">
+              @Ruthwik Goparaju
+            </Link>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{copyrightText}</span>
+        </div>
       </div>
     </footer>
   );

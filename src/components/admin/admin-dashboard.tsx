@@ -1254,12 +1254,15 @@ export function AdminDashboard({
                 {createFormOpen ? "Close Form" : "Add New"}
               </Button>
             ) : null}
-            <Link
-              href="/?edit=1"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-[#f0a02c] bg-[#f0a02c] px-3 text-xs font-display font-black uppercase tracking-wider text-[#0a0a0a] transition-colors hover:bg-[#f8bf59]"
-            >
-              <FilePenLine className="h-3.5 w-3.5" /> Edit Live Site
-            </Link>
+            {isSuperAdmin ? (
+              <Link
+                href="/?edit=1"
+                title="Open discreet live page editor"
+                className="inline-flex h-8 items-center gap-1 rounded-[3px] border border-line bg-surface-elevated px-2.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
+              >
+                <FilePenLine className="h-3 w-3" /> Edit Pages
+              </Link>
+            ) : null}
             <a
               href={previewHref}
               target="_blank"
