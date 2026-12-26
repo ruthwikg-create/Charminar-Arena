@@ -310,12 +310,164 @@ export function FigmaHero({
   );
 }
 
-/* 2. Announcement Banner Carousel */
-export function FigmaAnnouncements({ banners }: { banners: HomeBanner[] }) {
-  const slides = useMemo(
-    () => (banners.length > 1 ? banners.slice(1) : banners),
-    [banners],
+/* 2. Live Tournament & Announcement Banner Carousel (ONLY real added records) */
+type BannerSlide =
+  | {
+      kind: "tournament";
+      id: string;
+      badge: string;
+      badgeTone: "red" | "gold";
+      headline: string;
+      subheadline: string;
+      imageUrl: string | null;
+      startsAt: string;
+      isLive: boolean;
+      primaryLabel: string;
+      primaryHref: string;
+      secondaryLabel: string;
+      secondaryHref: string;
+    }
+  | {
+      kind: "banner";
+      id: string;
+      badge: string;
+      badgeTone: "red" | "gold";
+      headline: string;
+      subheadline: string;
+      imageUrl: string | null;
+      startsAt: null;
+      isLive: false;
+      primaryLabel: string;
+      primaryHref: string;
+      secondaryLabel: null;
+      secondaryHref: null;
+    };
+
+function BannerCountdown({ targetIso }: { targetIso: string }) {
+  const [parts, setParts] = useState<{ d: string; h: string; m: string; s: string; done: boolean }>({
+    d: "--",
+    h: "--",
+    m: "--",
+    s: "--",
+    done: false,
+  });
+
+  useEffect(() => {
+    const update = () => {
+      const diff = new Date(targetIso).getTime() - Date.now();
+      if (!Number.isFinite(diff) || diff <= 0) {
+        setParts({ d: "00", h: "00", m: "00", s: "00", done: true });
+        return;
+      }
+      const totalSec = Math.floor(diff / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      setParts({
+        d: String(d).padStart(2, "0"),
+        h: String(h).padStart(2, "0"),
+        m: String(m).padStart(2, "0"),
+        s: String(s).padStart(2, "0"),
+        done: false,
+      });
+    };
+    update();
+    const id = window.setInterval(update, 1000);
+    return () => window.clearInterval(id);
+  }, [targetIso]);
+
+  if (parts.done) {
+    return (
+      <span className="inline-flex items-center gap-1.5 border border-red-500 bg-red-600/90 px-2.5 py-1 font-display text-[11px] font-black uppercase tracking-wider text-white">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Starting / Live Now
+      </span>
+    );
+  }
+
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1.5" aria-label="Tournament countdown">
+      {[
+        { v: parts.d, l: "D" },
+        { v: parts.h, l: "H" },
+        { v: parts.m, l: "M" },
+        { v: parts.s, l: "S" },
+      ].map((unit) => (
+        <span
+          key={unit.l}
+          className="inline-flex min-w-[44px] flex-col items-center border border-[#f0a02c]/60 bg-black/75 px-2 py-1 text-center backdrop-blur-sm"
+        >
+          <span className="font-display text-sm sm:text-base font-black leading-none text-[#f8bf59] tabular-nums">
+            {unit.v}
+          </span>
+          <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-white/70">
+            {unit.l}
+          </span>
+        </span>
+      ))}
+    </div>
   );
+}
+
+export function FigmaAnnouncements({
+  banners,
+  tournaments = [],
+}: {
+  banners: HomeBanner[];
+  tournaments?: Tournament[];
+}) {
+  const slides = useMemo<BannerSlide[]>(() => {
+    const tournamentSlides: BannerSlide[] = tournaments
+      .filter((t) => t.status === "live" || t.status === "registration_open" || t.status === "closed")
+      .map((t) => {
+        const isLive = t.status === "live";
+        const isOpen = t.status === "registration_open";
+        const gameLabel = t.game?.short_name || t.game?.name || "Tournament";
+        const img =
+          t.banner_url && isSafeExternalUrl(t.banner_url) && !t.banner_url.startsWith("/art/")
+            ? t.banner_url
+            : null;
+        return {
+          kind: "tournament" as const,
+          id: `t-${t.id}`,
+          badge: `${gameLabel} · ${t.mode.toUpperCase()} · ${isLive ? "LIVE" : isOpen ? "OPEN" : "UPCOMING"}`,
+          badgeTone: isLive ? "red" : "gold",
+          headline: t.title,
+          subheadline: (t.description || "").replace(/\s+/g, " ").trim().slice(0, 140),
+          imageUrl: img,
+          startsAt: t.starts_at,
+          isLive,
+          primaryLabel: isOpen ? "Register Now" : "View Tournament",
+          primaryHref: isOpen ? `/register/${t.slug}` : `/tournaments/${t.slug}`,
+          secondaryLabel: "Details",
+          secondaryHref: `/tournaments/${t.slug}`,
+        };
+      });
+
+    const bannerSlides: BannerSlide[] = banners.map((b) => ({
+      kind: "banner" as const,
+      id: `b-${b.id}`,
+      badge: b.eyebrow || "Announcement",
+      badgeTone: "gold",
+      headline: b.headline,
+      subheadline: b.subheadline || "",
+      imageUrl:
+        b.image_url && isSafeExternalUrl(b.image_url) && !b.image_url.startsWith("/art/")
+          ? b.image_url
+          : null,
+      startsAt: null,
+      isLive: false,
+      primaryLabel: b.cta_label || "View Tournaments",
+      primaryHref:
+        (b.cta_url && isSafeExternalUrl(b.cta_url) ? b.cta_url : null) ??
+        (b.link_url && isSafeExternalUrl(b.link_url) ? b.link_url : "/tournaments"),
+      secondaryLabel: null,
+      secondaryHref: null,
+    }));
+
+    return [...tournamentSlides, ...bannerSlides];
+  }, [banners, tournaments]);
+
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
@@ -326,80 +478,108 @@ export function FigmaAnnouncements({ banners }: { banners: HomeBanner[] }) {
     ) {
       return;
     }
-    const id = window.setInterval(() => setIdx((x) => (x + 1) % slides.length), 6000);
+    const id = window.setInterval(() => setIdx((x) => (x + 1) % slides.length), 6500);
     return () => window.clearInterval(id);
   }, [slides.length]);
 
   if (slides.length === 0) return null;
   const activeIndex = idx % slides.length;
-  const b = slides[activeIndex]!;
-  const safeImg =
-    b.image_url && isSafeExternalUrl(b.image_url) && !b.image_url.startsWith("/art/")
-      ? b.image_url
-      : "/img/banner.jpg";
-  const ctaHref =
-    (b.cta_url && isSafeExternalUrl(b.cta_url) ? b.cta_url : null) ??
-    (b.link_url && isSafeExternalUrl(b.link_url) ? b.link_url : "/tournaments");
+  const slide = slides[activeIndex]!;
 
   return (
     <section
-      aria-roledescription="carousel"
-      aria-label="Announcements"
-      className="group relative border border-line rounded-sm overflow-hidden bg-black min-h-[220px] md:min-h-[280px] text-white"
+      aria-roledescription={slides.length > 1 ? "carousel" : undefined}
+      aria-label="Active Tournaments and Announcements"
+      className="group relative border border-line rounded-sm overflow-hidden bg-[#07070a] min-h-[260px] md:min-h-[300px] text-white"
     >
-      <img
-        src={safeImg}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover opacity-50"
-      />
+      {slide.imageUrl ? (
+        <img
+          src={slide.imageUrl}
+          alt={slide.headline}
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
+        />
+      ) : null}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent"
+        className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-black/30"
       />
-      <div className="relative p-6 md:p-10 flex flex-col justify-end min-h-[220px] md:min-h-[280px] max-w-2xl">
-        <h2 className="font-display font-bold uppercase text-3xl md:text-5xl leading-none text-white">
-          {b.headline}
-        </h2>
-        {b.subheadline ? (
-          <p className="text-sm text-zinc-200 mt-3 whitespace-pre-line">{b.subheadline}</p>
-        ) : null}
-        <Link href={ctaHref} className={`${BTN_RED} mt-5 w-fit`}>
-          {b.cta_label || "Register Now"} <ArrowRight className="w-4 h-4" />
-        </Link>
+      <div className="relative p-5 sm:p-8 md:p-10 flex flex-col justify-between gap-4 min-h-[260px] md:min-h-[300px] max-w-3xl">
+        <div className="space-y-3">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] ${
+              slide.badgeTone === "red"
+                ? "bg-red-600 text-white"
+                : "bg-[#f0a02c] text-[#0a0a0a]"
+            }`}
+          >
+            {slide.badge}
+          </span>
+          <h2 className="font-display font-bold uppercase text-2xl sm:text-4xl md:text-5xl leading-[1.02] text-white">
+            {slide.headline}
+          </h2>
+          {slide.subheadline ? (
+            <p className="text-xs sm:text-sm text-zinc-200 max-w-xl line-clamp-2">
+              {slide.subheadline}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap">
+          {slide.kind === "tournament" && slide.startsAt ? (
+            slide.isLive ? (
+              <span className="inline-flex items-center gap-1.5 border border-red-500 bg-red-600/90 px-3 py-1.5 font-display text-xs font-black uppercase tracking-wider text-white w-fit">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Live Now
+              </span>
+            ) : (
+              <BannerCountdown targetIso={slide.startsAt} />
+            )
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href={slide.primaryHref} className={BTN_RED}>
+              {slide.primaryLabel} <ArrowRight className="w-4 h-4" />
+            </Link>
+            {slide.secondaryLabel && slide.secondaryHref ? (
+              <Link href={slide.secondaryHref} className={BTN_GHOST}>
+                {slide.secondaryLabel}
+              </Link>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {slides.length > 1 ? (
         <>
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <div className="absolute right-3 top-3 sm:top-1/2 sm:-translate-y-1/2 flex items-center gap-1.5">
             <button
               type="button"
-              aria-label="Previous banner"
+              aria-label="Previous slide"
               onClick={() => setIdx((x) => (x - 1 + slides.length) % slides.length)}
-              className="h-8 w-8 grid place-items-center rounded-sm border border-white/25 bg-black/60 text-white hover:border-white cursor-pointer"
+              className="h-8 w-8 grid place-items-center rounded-sm border border-white/25 bg-black/65 text-white hover:border-white cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
-              aria-label="Next banner"
+              aria-label="Next slide"
               onClick={() => setIdx((x) => (x + 1) % slides.length)}
-              className="h-8 w-8 grid place-items-center rounded-sm border border-white/25 bg-black/60 text-white hover:border-white cursor-pointer"
+              className="h-8 w-8 grid place-items-center rounded-sm border border-white/25 bg-black/65 text-white hover:border-white cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div
             role="tablist"
-            aria-label="Announcement slides"
+            aria-label="Tournament and announcement slides"
             className="absolute bottom-3 right-4 flex gap-2"
           >
-            {slides.map((slide, k) => (
+            {slides.map((item, k) => (
               <button
-                key={slide.id}
+                key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={k === activeIndex}
-                aria-label={slide.headline}
+                aria-label={item.headline}
                 onClick={() => setIdx(k)}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
                   k === activeIndex ? "w-6 bg-red-600" : "w-3 bg-white/40 hover:bg-white"
@@ -414,7 +594,7 @@ export function FigmaAnnouncements({ banners }: { banners: HomeBanner[] }) {
 }
 
 function CountdownValue({ targetIso }: { targetIso: string }) {
-  const [text, setText] = useState("00D : 00H : 00M");
+  const [text, setText] = useState("00D : 00H : 00M : 00S");
 
   useEffect(() => {
     const update = () => {
@@ -423,20 +603,21 @@ function CountdownValue({ targetIso }: { targetIso: string }) {
         setText("LIVE SOON");
         return;
       }
-      const totalMins = Math.floor(diff / 60000);
-      const d = Math.floor(totalMins / (60 * 24));
-      const h = Math.floor((totalMins % (60 * 24)) / 60);
-      const m = totalMins % 60;
+      const totalSec = Math.floor(diff / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
       setText(
-        `${String(d).padStart(2, "0")}D : ${String(h).padStart(2, "0")}H : ${String(m).padStart(2, "0")}M`,
+        `${String(d).padStart(2, "0")}D : ${String(h).padStart(2, "0")}H : ${String(m).padStart(2, "0")}M : ${String(s).padStart(2, "0")}S`,
       );
     };
     update();
-    const id = window.setInterval(update, 30000);
+    const id = window.setInterval(update, 1000);
     return () => window.clearInterval(id);
   }, [targetIso]);
 
-  return <span className="font-display text-base text-fg tabular-nums">{text}</span>;
+  return <span className="font-display text-sm sm:text-base text-fg tabular-nums">{text}</span>;
 }
 
 /* 3. Overview 2-Column Row: Featured Tournaments | Live Leaderboard */
@@ -488,7 +669,9 @@ export function FigmaOverviewRow({
       }));
   }, [overallRows, seasonStandings, tab]);
 
-  const gridClass = showLeaderboards ? "lg:grid-cols-2" : "lg:grid-cols-1";
+  const hasLeaderboardData = overallRows.length > 0 || seasonStandings.length > 0;
+  const shouldShowLeaderboard = showLeaderboards && hasLeaderboardData;
+  const gridClass = shouldShowLeaderboard ? "lg:grid-cols-2" : "lg:grid-cols-1";
 
   return (
     <div className={`grid gap-4 ${gridClass}`}>
@@ -498,7 +681,7 @@ export function FigmaOverviewRow({
             No active tournaments published yet.
           </p>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className={`grid gap-4 ${featuredTwo.length === 1 ? "sm:grid-cols-1" : "sm:grid-cols-2"}`}>
             {featuredTwo.map((t, idx) => {
               const isPrimary = idx === 0;
               const isLive = t.status === "live";
@@ -513,28 +696,42 @@ export function FigmaOverviewRow({
               const subLabel =
                 t.stage_label ||
                 (isPrimary ? branding.featuredCard1Sub : branding.featuredCard2Sub);
+              const customBanner =
+                t.banner_url && isSafeExternalUrl(t.banner_url) && !t.banner_url.startsWith("/art/")
+                  ? t.banner_url
+                  : null;
 
               return (
                 <div
                   key={t.id}
-                  className="bg-surface-elevated border border-line rounded-sm p-3 text-center min-h-[208px] flex flex-col items-center"
+                  className="bg-surface-elevated border border-line rounded-sm p-4 text-center min-h-[208px] flex flex-col items-center"
                 >
                   <span
                     className={`self-start text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] uppercase ${tagCls}`}
                   >
                     {tag}
                   </span>
-                  <img
-                    src={
-                      isPrimary
-                        ? branding.featuredCard1Emblem
-                        : branding.featuredCard2Emblem
-                    }
-                    alt=""
-                    className="h-[84px] w-auto -mt-2 object-contain"
-                  />
+                  {customBanner ? (
+                    <div className="mt-2 w-full max-w-md overflow-hidden rounded-sm border border-line bg-black aspect-[16/7]">
+                      <img
+                        src={customBanner}
+                        alt={t.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <img
+                      src={
+                        isPrimary
+                          ? branding.featuredCard1Emblem
+                          : branding.featuredCard2Emblem
+                      }
+                      alt=""
+                      className="h-[84px] w-auto -mt-2 object-contain"
+                    />
+                  )}
                   <h3
-                    className={`font-display font-medium text-xl mt-2 uppercase leading-tight line-clamp-2 ${
+                    className={`font-display font-medium text-xl mt-3 uppercase leading-tight line-clamp-2 ${
                       isPrimary ? "text-brand-strong" : "text-cyan-text"
                     }`}
                   >
@@ -554,7 +751,11 @@ export function FigmaOverviewRow({
                     href={`/tournaments/${t.slug}`}
                     className="mt-auto border border-line-strong hover:bg-surface-card text-fg text-[11px] font-medium uppercase px-5 py-1.5 rounded-sm transition-colors"
                   >
-                    {isPrimary ? branding.featuredCard1Btn : branding.featuredCard2Btn}
+                    {t.status === "registration_open"
+                      ? "Register Now"
+                      : isPrimary
+                        ? branding.featuredCard1Btn
+                        : branding.featuredCard2Btn}
                   </Link>
                 </div>
               );
@@ -563,7 +764,7 @@ export function FigmaOverviewRow({
         )}
       </FigmaPanel>
 
-      {showLeaderboards ? (
+      {shouldShowLeaderboard ? (
         <FigmaPanel title={lbMeta.title} link={lbMeta.link} href={lbMeta.href}>
           <div
             role="tablist"
@@ -747,17 +948,18 @@ export function FigmaGamesAndNewsRow({
   showGames?: boolean;
   showNews?: boolean;
 }) {
-  if (!showGames && !showNews) return null;
+  const latest = news.slice(0, 3);
+  const shouldShowNews = showNews && latest.length > 0;
+  if (!showGames && !shouldShowNews) return null;
   const gamesMeta = getSectionMeta(sections, "games", "Play Your Game");
   const newsMeta = getSectionMeta(sections, "news", "Latest News", "VIEW ALL NEWS", "/news");
-  const latest = news.slice(0, 3);
 
   const visibleGames = games.filter((g) => g.active !== false);
 
   return (
     <div
       className={`grid gap-4 ${
-        showGames && showNews ? "lg:grid-cols-[5fr_4fr]" : "lg:grid-cols-1"
+        showGames && shouldShowNews ? "lg:grid-cols-[5fr_4fr]" : "lg:grid-cols-1"
       }`}
     >
       {showGames ? (
@@ -835,7 +1037,7 @@ export function FigmaGamesAndNewsRow({
         </section>
       ) : null}
 
-      {showNews ? (
+      {shouldShowNews ? (
         <section className="bg-surface-card border border-line rounded-sm p-4 overflow-hidden min-w-0">
           <div className="flex items-center gap-3 mb-4">
             <h2 className="font-display font-medium text-lg uppercase whitespace-nowrap text-fg">

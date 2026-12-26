@@ -8,7 +8,7 @@ import {
 import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { getLatestMatchResultsData, getPortalBundle } from "@/lib/portal-data";
 import { getSiteBranding } from "@/lib/site-branding";
-import { getSiteSettings, isHomeSectionEnabled } from "@/lib/site-settings";
+import { getSiteSettings, isHomeSectionEnabled, isHrefEnabled } from "@/lib/site-settings";
 import {
   FigmaAnnouncements,
   FigmaGamesAndNewsRow,
@@ -147,6 +147,12 @@ export default async function HomePage({
       accent: ["#f0a02c", "#f8bf59", "#dc8424", "#e8a54a"][i % 4]!,
     }));
 
+  const safeBanners = portal.banners.map((b) => ({
+    ...b,
+    cta_url: b.cta_url && isHrefEnabled(b.cta_url, features) ? b.cta_url : "/tournaments",
+    link_url: b.link_url && isHrefEnabled(b.link_url, features) ? b.link_url : "/tournaments",
+  }));
+
   return (
     <div className="w-full overflow-x-clip bg-surface text-fg">
       <HomeScrollReset />
@@ -166,9 +172,9 @@ export default async function HomePage({
       />
 
       <div className="px-4 lg:px-[42px] py-4 grid gap-4">
-        {showSection("hero") && portal.banners.length > 0 ? (
+        {showSection("hero") && (safeBanners.length > 0 || displayTournaments.length > 0) ? (
           <ScrollReveal className="min-w-0">
-            <FigmaAnnouncements banners={portal.banners} />
+            <FigmaAnnouncements banners={safeBanners} tournaments={displayTournaments} />
           </ScrollReveal>
         ) : null}
 

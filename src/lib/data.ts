@@ -115,8 +115,9 @@ export async function getTournaments(filters?: {
 
   let list = (data ?? [])
     .filter((row) => {
-      const r = row as { deleted_at?: string | null; is_hidden?: boolean };
+      const r = row as { deleted_at?: string | null; is_hidden?: boolean; is_sample?: boolean };
       if (r.deleted_at) return false;
+      if (!filters?.includeDrafts && r.is_sample === true) return false;
       if (!filters?.includeDrafts && r.is_hidden === true) return false;
       return true;
     })
@@ -173,7 +174,12 @@ export async function getTournamentBySlug(slug: string): Promise<{
     .neq("status", "draft")
     .maybeSingle();
 
-  if (!tRow || (tRow as { deleted_at?: string | null; is_hidden?: boolean }).deleted_at || (tRow as { is_hidden?: boolean }).is_hidden) {
+  if (
+    !tRow ||
+    (tRow as { deleted_at?: string | null; is_hidden?: boolean; is_sample?: boolean }).deleted_at ||
+    (tRow as { is_sample?: boolean }).is_sample === true ||
+    (tRow as { is_hidden?: boolean }).is_hidden
+  ) {
     return { tournament: null, matches: [], participants: [], meta: { isSampleMode: false } };
   }
 
@@ -230,7 +236,9 @@ export async function getMatches(tournamentId?: string): Promise<{ data: Match[]
   const { data, error } = await query;
   if (error) throw new Error("Failed to load matches.");
   return {
-    data: ((data ?? []) as Array<Match & { deleted_at?: string | null }>).filter((m) => !m.deleted_at) as Match[],
+    data: ((data ?? []) as Array<Match & { deleted_at?: string | null; is_sample?: boolean }>).filter(
+      (m) => !m.deleted_at && m.is_sample !== true,
+    ) as Match[],
     meta: { isSampleMode: false },
   };
 }
@@ -336,7 +344,9 @@ export async function getTeams(): Promise<{ data: Team[]; meta: CatalogMeta }> {
   const { data, error } = await sb.from("teams").select("*").order("name", { ascending: true });
   if (error) throw new Error("Failed to load teams.");
   return {
-    data: ((data ?? []) as Array<Team & { deleted_at?: string | null }>).filter((t) => !t.deleted_at) as Team[],
+    data: ((data ?? []) as Array<Team & { deleted_at?: string | null; is_sample?: boolean }>).filter(
+      (t) => !t.deleted_at && t.is_sample !== true,
+    ) as Team[],
     meta: { isSampleMode: false },
   };
 }
@@ -668,8 +678,8 @@ export async function getNews(includeDrafts = false): Promise<{
   if (!includeDrafts) query = query.eq("published", true);
   const { data, error } = await query;
   if (error) throw new Error("Failed to load news.");
-  let list = (data ?? []) as Array<NewsArticle & { deleted_at?: string | null }>;
-  list = list.filter((n) => !n.deleted_at);
+  let list = (data ?? []) as Array<NewsArticle & { deleted_at?: string | null; is_sample?: boolean }>;
+  list = list.filter((n) => !n.deleted_at && (includeDrafts || n.is_sample !== true));
   if (!includeDrafts) {
     // Filter safely in memory so queries work both before and after 0003_esports_portal.sql
     list = list.filter((n) => n.is_visible !== false && n.publish_status !== "draft");
@@ -717,7 +727,9 @@ export async function getGallery(): Promise<{ data: GalleryItem[]; meta: Catalog
     .order("sort_order", { ascending: true });
   if (error) throw new Error("Failed to load gallery.");
   return {
-    data: ((data ?? []) as Array<GalleryItem & { deleted_at?: string | null }>).filter((g) => !g.deleted_at) as GalleryItem[],
+    data: ((data ?? []) as Array<GalleryItem & { deleted_at?: string | null; is_sample?: boolean }>).filter(
+      (g) => !g.deleted_at && g.is_sample !== true,
+    ) as GalleryItem[],
     meta: { isSampleMode: false },
   };
 }

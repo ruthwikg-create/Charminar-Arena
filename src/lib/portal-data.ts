@@ -238,9 +238,9 @@ async function queryPortalTable<T>(
     // Graceful fallback before 0003_esports_portal.sql is pasted into Supabase
     return { data: fallback, needsMigration: true };
   }
-  const active = ((data ?? []) as Array<T & { deleted_at?: string | null }>).filter(
-    (r) => !r.deleted_at,
-  );
+  const active = (
+    (data ?? []) as Array<T & { deleted_at?: string | null; is_sample?: boolean }>
+  ).filter((r) => !r.deleted_at && (options?.allowDrafts || r.is_sample !== true));
   return { data: active as T[], needsMigration: false };
 }
 
