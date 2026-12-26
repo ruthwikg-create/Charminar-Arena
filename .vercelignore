@@ -1,0 +1,8 @@
+backups/
+.skills/
+gitleaks-report*.json
+semgrep-report*.json
+zap-report*
+playwright-report/
+test-results/
+lighthouse-reports/

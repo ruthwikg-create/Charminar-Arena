@@ -3,15 +3,34 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Camera, Eye, EyeOff, ImageUp, Pencil, Trash2, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Camera,
+  Eye,
+  EyeOff,
+  ImageUp,
+  Lock,
+  PenLine,
+  Pencil,
+  Send,
+  Trash2,
+  Type,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CARD_THEMES } from "@/lib/card-themes";
 import { SIGNATURE_FONTS } from "@/lib/signature-fonts";
 import { getBadgeTone } from "@/lib/badges";
-import { PLAYER_ROLE_OPTIONS } from "@/lib/player-meta";
+import {
+  CHANGE_REQUEST_FIELDS,
+  PLAYER_ROLE_OPTIONS,
+  type ChangeRequestField,
+} from "@/lib/player-meta";
 import { resolvePlayerTitle, titlesForRole } from "@/lib/titles";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
-import { SignatureText } from "@/components/players/signature-text";
+import { SignatureImage, SignatureText } from "@/components/players/signature-text";
+import { SignaturePad } from "@/components/players/signature-pad";
 import { BadgeIcon } from "@/components/players/badge-icon";
 import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
 import { playSfx } from "@/lib/sound";
@@ -57,6 +76,9 @@ export function EditProfileButton({
   initialXUrl = null,
   initialDiscordHandle = null,
   initialTwitchUrl = null,
+  initialNameChangesUsed = 0,
+  initialHandleChangesUsed = 0,
+  initialIgIdChangesUsed = 0,
   games = [],
   isStaff = false,
   trophies = [],
@@ -80,6 +102,9 @@ export function EditProfileButton({
   initialXUrl?: string | null;
   initialDiscordHandle?: string | null;
   initialTwitchUrl?: string | null;
+  initialNameChangesUsed?: number;
+  initialHandleChangesUsed?: number;
+  initialIgIdChangesUsed?: number;
   games?: GameChoice[];
   isStaff?: boolean;
   trophies?: ShowcaseTrophy[];
@@ -102,20 +127,34 @@ export function EditProfileButton({
   const [twitchUrl, setTwitchUrl] = useState(initialTwitchUrl ?? "");
   const [signature, setSignature] = useState(initialSignature ?? "");
   const [signatureUrl, setSignatureUrl] = useState<string | null>(initialSignatureUrl);
+  const [signatureTab, setSignatureTab] = useState<"draw" | "upload" | "text">("draw");
   const [title, setTitle] = useState(initialTitle ?? "");
   const [cardTheme, setCardTheme] = useState(initialCardTheme ?? "default");
   const [signatureFont, setSignatureFont] = useState(initialSignatureFont ?? "classic");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl);
+  const [nameChangesUsed, setNameChangesUsed] = useState(initialNameChangesUsed);
+  const [handleChangesUsed, setHandleChangesUsed] = useState(initialHandleChangesUsed);
+  const [igIdChangesUsed, setIgIdChangesUsed] = useState(initialIgIdChangesUsed);
   const [uploading, setUploading] = useState(false);
   const [uploadingSignature, setUploadingSignature] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
+  // Admin Change Request state
+  const [reqOpen, setReqOpen] = useState(false);
+  const [reqField, setReqField] = useState<ChangeRequestField>("display_name");
+  const [reqValue, setReqValue] = useState("");
+  const [reqReason, setReqReason] = useState("");
+  const [reqSending, setReqSending] = useState(false);
+  const [reqMsg, setReqMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const nameLocked = !isStaff && nameChangesUsed >= 1;
+  const handleLocked = !isStaff && handleChangesUsed >= 1;
+  const igIdLocked = !isStaff && igIdChangesUsed >= 1 && Boolean(initialInGameId);
+
   const availableTitles = titlesForRole(isStaff);
   const titlePreview = title ? resolvePlayerTitle(title) : null;
 
-  // Player-owned showcase (trophies + badges). Admin awards/revokes; players only
-  // toggle visibility (and trophies can be reordered).
   const [trophyList, setTrophyList] = useState<ShowcaseTrophy[]>(() => trophies.map((t) => ({ ...t })));
   const [badgeList, setBadgeList] = useState<ShowcaseBadge[]>(() => badges.map((b) => ({ ...b })));
   const [showcaseBusy, setShowcaseBusy] = useState(false);
@@ -202,13 +241,11 @@ export function EditProfileButton({
     }
   };
 
-  const handleSignatureFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadSignatureBlob = async (fileOrBlob: File | Blob, filename = "signature.png") => {
     setUploadingSignature(true);
     setMsg(null);
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", fileOrBlob, filename);
     try {
       const res = await fetch("/api/profile/signature", { method: "POST", body: fd });
       const json = (await res.json()) as { signature_url?: string; error?: string };
@@ -217,21 +254,67 @@ export function EditProfileButton({
         void playSfx("error");
       } else {
         setSignatureUrl(json.signature_url);
-        setMsg({ kind: "ok", text: "Signature image updated!" });
+        setMsg({ kind: "ok", text: "Signature saved & shown on your player card!" });
         void playSfx("success");
         broadcastSiteUpdate();
         router.refresh();
       }
     } catch {
-      setMsg({ kind: "err", text: "Network error uploading signature." });
+      setMsg({ kind: "err", text: "Network error saving signature." });
     } finally {
       setUploadingSignature(false);
     }
   };
 
+  const handleSignatureFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadSignatureBlob(file, file.name);
+  };
+
   const removeSignature = () => {
     setSignatureUrl(null);
-    setMsg({ kind: "ok", text: "Signature image removed — save to apply." });
+    setMsg({ kind: "ok", text: "Signature image removed — click Save Profile to apply." });
+  };
+
+  const openChangeRequest = (field: ChangeRequestField) => {
+    setReqField(field);
+    setReqMsg(null);
+    setReqOpen(true);
+  };
+
+  const handleSendChangeRequest = async () => {
+    if (!reqValue.trim() || !reqReason.trim()) {
+      setReqMsg({ kind: "err", text: "Enter the new value and a short reason." });
+      return;
+    }
+    setReqSending(true);
+    setReqMsg(null);
+    try {
+      const res = await fetch("/api/profile/change-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          field: reqField,
+          requested_value: reqValue.trim(),
+          reason: reqReason.trim(),
+        }),
+      });
+      const json = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setReqMsg({ kind: "err", text: json.error || "Could not submit request." });
+        void playSfx("error");
+      } else {
+        setReqMsg({ kind: "ok", text: json.message || "Change request sent to Admin!" });
+        setReqValue("");
+        setReqReason("");
+        void playSfx("success");
+      }
+    } catch {
+      setReqMsg({ kind: "err", text: "Network error submitting request." });
+    } finally {
+      setReqSending(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -263,11 +346,28 @@ export function EditProfileButton({
           ...(isStaff ? { title: title.trim() || null } : {}),
         }),
       });
-      const json = (await res.json()) as { data?: { handle?: string }; error?: string };
+      const json = (await res.json()) as {
+        data?: {
+          handle?: string;
+          name_changes_used?: number;
+          handle_changes_used?: number;
+          in_game_id_changes_used?: number;
+        };
+        error?: string;
+      };
       if (!res.ok) {
         setMsg({ kind: "err", text: json.error || "Could not update profile." });
         void playSfx("error");
       } else {
+        if (typeof json.data?.name_changes_used === "number") {
+          setNameChangesUsed(json.data.name_changes_used);
+        }
+        if (typeof json.data?.handle_changes_used === "number") {
+          setHandleChangesUsed(json.data.handle_changes_used);
+        }
+        if (typeof json.data?.in_game_id_changes_used === "number") {
+          setIgIdChangesUsed(json.data.in_game_id_changes_used);
+        }
         setMsg({ kind: "ok", text: "Profile saved & synced live." });
         void playSfx("success");
         broadcastSiteUpdate();
@@ -310,7 +410,7 @@ export function EditProfileButton({
                   Player Card Settings
                 </div>
                 <h2 className="mt-1 font-display font-black text-2xl text-ivory">
-                  Edit My Profile &amp; Photo
+                  Edit My Profile &amp; Signature
                 </h2>
               </div>
               <button
@@ -324,478 +424,617 @@ export function EditProfileButton({
             </div>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5 sm:px-8">
-            {msg ? (
-              <div
-                className={`border px-3.5 py-2.5 text-xs ${
-                  msg.kind === "ok"
-                    ? "border-teal/60 bg-success-bg text-teal-bright"
-                    : "border-danger bg-danger-bg text-danger"
-                }`}
-              >
-                {msg.text}
-              </div>
-            ) : null}
-
-            <div className="flex items-center gap-4 border brass-hairline bg-night p-4">
-              <div className="h-18 w-18 shrink-0 overflow-hidden border border-fg/40 bg-night-panel flex items-center justify-center">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="font-display text-2xl text-brass">
-                    {displayName.slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <label className="inline-flex items-center gap-2 border border-fg/40 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
-                  <Camera className="h-3.5 w-3.5 text-brass" />
-                  {uploading ? "Uploading…" : "Upload Photo"}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => void handleFile(e)}
-                    disabled={uploading}
-                    className="hidden"
-                  />
-                </label>
-                <p className="text-[11px] text-ivory-muted">PNG, JPEG, or WebP · Max 5 MB</p>
-              </div>
-            </div>
-
-            <form id="edit-profile-form" onSubmit={handleSave} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    Display Name
-                  </span>
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={60}
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    Handle (@username)
-                  </span>
-                  <input
-                    required
-                    minLength={3}
-                    maxLength={32}
-                    pattern="[a-z0-9_-]+"
-                    value={handle}
-                    onChange={(e) => setHandle(e.target.value.toLowerCase())}
-                    className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory"
-                  />
-                </label>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    Selected Game
-                  </span>
-                  <select
-                    value={primaryGameId}
-                    onChange={(e) => setPrimaryGameId(e.target.value)}
-                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                  >
-                    <option value="">— Choose your main game —</option>
-                    {games.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name} ({g.short_name})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    In-Game Role
-                  </span>
-                  <select
-                    value={playRole}
-                    onChange={(e) => setPlayRole(e.target.value)}
-                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                  >
-                    <option value="">— Select your role —</option>
-                    {PLAYER_ROLE_OPTIONS.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    In-Game Name (IGN)
-                  </span>
-                  <input
-                    maxLength={40}
-                    value={inGameName}
-                    onChange={(e) => setInGameName(e.target.value)}
-                    placeholder="e.g. NightSniper"
-                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    In-Game ID
-                  </span>
-                  <input
-                    maxLength={40}
-                    value={inGameId}
-                    onChange={(e) => setInGameId(e.target.value)}
-                    placeholder="e.g. 517220099"
-                    className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory"
-                  />
-                </label>
-              </div>
-
-              <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Short Bio
-                </span>
-                <textarea
-                  rows={3}
-                  maxLength={320}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="e.g. Aggressive entry fragger grinding scrims every night."
-                  className="w-full border border-line bg-night p-3 text-sm text-ivory"
-                />
-              </label>
-
-              {!isStaff ? (
-                <div className="border brass-hairline bg-night px-3.5 py-2.5 text-[11px] text-ivory-muted">
-                  Titles, custom tags, games played, wins, kills, deaths, K/D ratio, trophies, and granted badges are managed by Charminar Arena Admins.
+              {msg ? (
+                <div
+                  className={`border px-3.5 py-2.5 text-xs ${
+                    msg.kind === "ok"
+                      ? "border-teal/60 bg-success-bg text-teal-bright"
+                      : "border-danger bg-danger-bg text-danger"
+                  }`}
+                >
+                  {msg.text}
                 </div>
               ) : null}
 
-              {isStaff && availableTitles.length > 0 ? (
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                    Special Title (Staff)
-                  </span>
-                  <div className="flex items-center gap-2">
+              <div className="flex items-center gap-4 border brass-hairline bg-night p-4">
+                <div className="h-18 w-18 shrink-0 overflow-hidden border border-fg/40 bg-night-panel flex items-center justify-center">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="font-display text-2xl text-brass">
+                      {displayName.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <label className="inline-flex items-center gap-2 border border-fg/40 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
+                    <Camera className="h-3.5 w-3.5 text-brass" />
+                    {uploading ? "Uploading…" : "Upload Photo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => void handleFile(e)}
+                      disabled={uploading}
+                      className="hidden"
+                    />
+                  </label>
+                  <p className="text-[11px] text-ivory-muted">PNG, JPEG, or WebP · Max 5 MB</p>
+                </div>
+              </div>
+
+              <form id="edit-profile-form" onSubmit={handleSave} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                        Display Name
+                      </span>
+                      {!isStaff ? (
+                        nameLocked ? (
+                          <button
+                            type="button"
+                            onClick={() => openChangeRequest("display_name")}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold uppercase text-danger hover:underline"
+                          >
+                            <Lock className="h-2.5 w-2.5" /> Request Change
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-ivory-muted">1 free edit left</span>
+                        )
+                      ) : null}
+                    </div>
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={60}
+                      disabled={nameLocked}
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory disabled:cursor-not-allowed disabled:opacity-60"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                        Handle (@username)
+                      </span>
+                      {!isStaff ? (
+                        handleLocked ? (
+                          <button
+                            type="button"
+                            onClick={() => openChangeRequest("handle")}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold uppercase text-danger hover:underline"
+                          >
+                            <Lock className="h-2.5 w-2.5" /> Request Change
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-ivory-muted">1 free edit left</span>
+                        )
+                      ) : null}
+                    </div>
+                    <input
+                      required
+                      minLength={3}
+                      maxLength={32}
+                      pattern="[a-z0-9_-]+"
+                      disabled={handleLocked}
+                      value={handle}
+                      onChange={(e) => setHandle(e.target.value.toLowerCase())}
+                      className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory disabled:cursor-not-allowed disabled:opacity-60"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                      Selected Game
+                    </span>
                     <select
-                      value={availableTitles.some((t) => t.value === title) ? title : ""}
-                      onChange={(e) => setTitle(e.target.value)}
+                      value={primaryGameId}
+                      onChange={(e) => setPrimaryGameId(e.target.value)}
                       className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
                     >
-                      <option value="">— No title —</option>
-                      {availableTitles.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                          {t.staffOnly ? " (Staff)" : ""}
+                      <option value="">— Choose your main game —</option>
+                      {games.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name} ({g.short_name})
                         </option>
                       ))}
                     </select>
-                    {titlePreview ? (
-                      <span
-                        className="shrink-0 border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
-                        style={{
-                          color: `var(--badge-${titlePreview.tone}-fg)`,
-                          borderColor: `var(--badge-${titlePreview.tone}-border)`,
-                          backgroundColor: `var(--badge-${titlePreview.tone}-bg)`,
-                        }}
-                      >
-                        {titlePreview.label}
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                      In-Game Role
+                    </span>
+                    <select
+                      value={playRole}
+                      onChange={(e) => setPlayRole(e.target.value)}
+                      className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                    >
+                      <option value="">— Select your role —</option>
+                      {PLAYER_ROLE_OPTIONS.map((r) => (
+                        <option key={r.value} value={r.value}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                      In-Game Name (IGN)
+                    </span>
+                    <input
+                      maxLength={40}
+                      value={inGameName}
+                      onChange={(e) => setInGameName(e.target.value)}
+                      placeholder="e.g. NightSniper"
+                      className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                        In-Game ID
                       </span>
-                    ) : null}
-                  </div>
-                </label>
-              ) : null}
-
-              <div className="space-y-3 border-t brass-hairline pt-4">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Social Links (Optional)
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input
-                    type="url"
-                    maxLength={240}
-                    value={instagramUrl}
-                    onChange={(e) => setInstagramUrl(e.target.value)}
-                    placeholder="Instagram URL (https://...)"
-                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
-                  />
-                  <input
-                    type="url"
-                    maxLength={240}
-                    value={youtubeUrl}
-                    onChange={(e) => setYoutubeUrl(e.target.value)}
-                    placeholder="YouTube URL (https://...)"
-                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
-                  />
-                  <input
-                    type="url"
-                    maxLength={240}
-                    value={xUrl}
-                    onChange={(e) => setXUrl(e.target.value)}
-                    placeholder="X / Twitter URL (https://...)"
-                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
-                  />
-                  <input
-                    type="url"
-                    maxLength={240}
-                    value={twitchUrl}
-                    onChange={(e) => setTwitchUrl(e.target.value)}
-                    placeholder="Twitch URL (https://...)"
-                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
-                  />
-                  <input
-                    type="text"
-                    maxLength={60}
-                    value={discordHandle}
-                    onChange={(e) => setDiscordHandle(e.target.value)}
-                    placeholder="Discord handle"
-                    className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory sm:col-span-2"
-                  />
-                </div>
-              </div>
-
-              <div className="block space-y-1 border-t brass-hairline pt-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Signature Catchphrase
-                </span>
-                <input
-                  maxLength={120}
-                  value={signature}
-                  onChange={(e) => setSignature(e.target.value)}
-                  placeholder="e.g. Hold the line. Rule the night."
-                  className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                />
-                <span className="mt-2 flex min-h-10 items-center justify-between gap-3 border brass-hairline bg-night px-3 py-2">
-                  <SignatureText text={signature} fontValue={signatureFont} size="sm" className="truncate" />
-                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-ivory-muted">
-                    Preview
-                  </span>
-                </span>
-              </div>
-
-              <div className="block space-y-2 border-t brass-hairline pt-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Signature Image (PNG)
-                </span>
-                <div className="flex items-center gap-4 border brass-hairline bg-night p-3">
-                  <span className="flex h-16 w-32 shrink-0 items-center justify-center overflow-hidden border border-fg/30 bg-white/95">
-                    {signatureUrl ? (
-                      <img
-                        src={signatureUrl}
-                        alt="Signature preview"
-                        className="h-full w-full object-contain p-1"
-                      />
-                    ) : (
-                      <span className="text-[10px] uppercase tracking-wider text-night/50">No image</span>
-                    )}
-                  </span>
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="inline-flex items-center gap-2 border border-fg/40 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
-                        <ImageUp className="h-3.5 w-3.5 text-brass" />
-                        {uploadingSignature ? "Uploading…" : signatureUrl ? "Replace PNG" : "Upload PNG"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={(e) => void handleSignatureFile(e)}
-                          disabled={uploadingSignature}
-                          className="hidden"
-                        />
-                      </label>
-                      {signatureUrl ? (
+                      {!isStaff && igIdLocked ? (
                         <button
                           type="button"
-                          onClick={removeSignature}
-                          className="inline-flex items-center gap-1.5 border border-danger/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-danger hover:bg-danger-bg cursor-pointer"
+                          onClick={() => openChangeRequest("in_game_id")}
+                          className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold uppercase text-danger hover:underline"
                         >
-                          <Trash2 className="h-3.5 w-3.5" /> Remove
+                          <Lock className="h-2.5 w-2.5" /> Request Change
                         </button>
                       ) : null}
                     </div>
-                    <p className="text-[11px] text-ivory-muted">
-                      Upload a transparent PNG of your handwritten signature. Max 5 MB.
-                    </p>
-                  </div>
+                    <input
+                      maxLength={40}
+                      disabled={igIdLocked}
+                      value={inGameId}
+                      onChange={(e) => setInGameId(e.target.value)}
+                      placeholder="e.g. 517220099"
+                      className="h-10 w-full border border-line bg-night px-3 text-sm font-mono text-ivory disabled:cursor-not-allowed disabled:opacity-60"
+                    />
+                  </label>
                 </div>
-              </div>
 
-              <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Signature Font
-                </span>
-                <select
-                  value={signatureFont}
-                  onChange={(e) => setSignatureFont(e.target.value)}
-                  className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                >
-                  {SIGNATURE_FONTS.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    Short Bio
+                  </span>
+                  <textarea
+                    rows={3}
+                    maxLength={320}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="e.g. Aggressive entry fragger grinding scrims every night."
+                    className="w-full border border-line bg-night p-3 text-sm text-ivory"
+                  />
+                </label>
 
-              <div className="block space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                  Animated Card Skin
-                </span>
-                <div className="flex items-center gap-3">
-                  <PlayerCardSkin
-                    cardTheme={cardTheme}
-                    className="flex h-20 w-20 shrink-0 items-center justify-center border brass-hairline bg-night-elevated"
-                  >
-                    <span className="relative z-[3] font-display text-2xl font-black text-brand">
-                      {(displayName.trim() || "YOU")
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </span>
-                  </PlayerCardSkin>
-                  <select
-                    value={cardTheme}
-                    onChange={(e) => setCardTheme(e.target.value)}
-                    className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
-                  >
-                    {CARD_THEMES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Trophy showcase: players only show/hide and reorder what admins awarded */}
-              {trophyList.length > 0 ? (
-                <div className="block space-y-2 border-t brass-hairline pt-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                      Trophy Showcase
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider text-ivory-muted">
-                      Show / hide &amp; reorder
-                    </span>
+                {/* Request Important Change from Admin */}
+                <div className="border brass-hairline bg-night p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] text-ivory-muted">
+                      Name, @handle, and existing In-Game ID can be changed once. Titles, tags, stats, wins, kills, deaths, and K/D are admin-managed.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setReqOpen((v) => !v)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 border border-[#f0a02c]/70 bg-[#f0a02c]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#f0a02c] hover:bg-[#f0a02c] hover:text-[#0a0a0a]"
+                    >
+                      <Send className="h-3 w-3" />
+                      {reqOpen ? "Hide Request Form" : "Request Change from Admin"}
+                    </button>
                   </div>
-                  <ul className="space-y-1.5">
-                    {trophyList.map((t, i) => (
-                      <li
-                        key={t.id}
-                        className="flex items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2"
-                      >
-                        <span className="min-w-0 truncate text-xs text-ivory">
-                          {t.title}
-                          {t.count > 1 ? <span className="text-ivory-muted"> ×{t.count}</span> : null}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            aria-label="Move up"
-                            onClick={() => moveTrophy(i, -1)}
-                            disabled={i === 0 || showcaseBusy}
-                            className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30 cursor-pointer"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Move down"
-                            onClick={() => moveTrophy(i, 1)}
-                            disabled={i === trophyList.length - 1 || showcaseBusy}
-                            className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30 cursor-pointer"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={t.hidden_by_player ? "Show on profile" : "Hide from profile"}
-                            onClick={() => toggleTrophy(t.id)}
-                            disabled={showcaseBusy}
-                            className={`border p-1 cursor-pointer ${
-                              t.hidden_by_player
-                                ? "border-line text-ivory-muted hover:border-brass"
-                                : "border-teal/50 text-teal-bright"
-                            }`}
-                          >
-                            {t.hidden_by_player ? (
-                              <EyeOff className="h-3.5 w-3.5" />
-                            ) : (
-                              <Eye className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
 
-              {/* Badges were granted by an admin — the player only shows/hides them */}
-              {badgeList.length > 0 ? (
-                <div className="block space-y-2 border-t brass-hairline pt-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                      My Badges
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider text-ivory-muted">
-                      Granted by admin
-                    </span>
-                  </div>
-                  <ul className="space-y-1.5">
-                    {badgeList.map((b) => {
-                      const tone = getBadgeTone(b.tone);
-                      return (
-                        <li
-                          key={b.id}
-                          className="flex items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2"
+                  {reqOpen ? (
+                    <div className="space-y-2.5 border-t brass-hairline pt-3">
+                      {reqMsg ? (
+                        <div
+                          className={`border px-3 py-2 text-xs ${
+                            reqMsg.kind === "ok"
+                              ? "border-teal/60 bg-success-bg text-teal-bright"
+                              : "border-danger bg-danger-bg text-danger"
+                          }`}
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span
-                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border"
-                              style={{ color: tone.fg, borderColor: tone.border, backgroundColor: tone.bg }}
-                            >
-                              <BadgeIcon iconKey={b.icon_key} size={13} />
-                            </span>
-                            <span className="truncate text-xs text-ivory">{b.label}</span>
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={b.is_visible ? "Hide badge" : "Show badge"}
-                            onClick={() => toggleBadge(b.id)}
-                            disabled={showcaseBusy}
-                            className={`shrink-0 border p-1 cursor-pointer ${
-                              b.is_visible
-                                ? "border-teal/50 text-teal-bright"
-                                : "border-line text-ivory-muted hover:border-brass"
-                            }`}
-                          >
-                            {b.is_visible ? (
-                              <Eye className="h-3.5 w-3.5" />
-                            ) : (
-                              <EyeOff className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {showcaseMsg ? (
-                    <p className="text-[11px] text-ivory-muted">{showcaseMsg}</p>
+                          {reqMsg.text}
+                        </div>
+                      ) : null}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <select
+                          value={reqField}
+                          onChange={(e) => setReqField(e.target.value as ChangeRequestField)}
+                          className="h-9 w-full border border-line bg-night-elevated px-2.5 text-xs text-ivory"
+                        >
+                          {CHANGE_REQUEST_FIELDS.map((f) => (
+                            <option key={f.value} value={f.value}>
+                              {f.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={reqValue}
+                          onChange={(e) => setReqValue(e.target.value)}
+                          placeholder="Requested new value"
+                          className="h-9 w-full border border-line bg-night-elevated px-2.5 text-xs text-ivory"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={reqReason}
+                        onChange={(e) => setReqReason(e.target.value)}
+                        placeholder="Short reason for Admin review"
+                        className="h-9 w-full border border-line bg-night-elevated px-2.5 text-xs text-ivory"
+                      />
+                      <button
+                        type="button"
+                        disabled={reqSending}
+                        onClick={() => void handleSendChangeRequest()}
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 border border-[#f0a02c] bg-[#f0a02c] px-3 text-[10px] font-black uppercase tracking-wider text-[#0a0a0a] hover:bg-[#f8bf59] disabled:opacity-50"
+                      >
+                        <Send className="h-3 w-3" />
+                        {reqSending ? "Sending…" : "Send Request to Admin"}
+                      </button>
+                    </div>
                   ) : null}
                 </div>
-              ) : null}
-            </form>
+
+                {isStaff && availableTitles.length > 0 ? (
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                      Special Title (Staff)
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={availableTitles.some((t) => t.value === title) ? title : ""}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                      >
+                        <option value="">— No title —</option>
+                        {availableTitles.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.label}
+                            {t.staffOnly ? " (Staff)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {titlePreview ? (
+                        <span
+                          className="shrink-0 border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                          style={{
+                            color: `var(--badge-${titlePreview.tone}-fg)`,
+                            borderColor: `var(--badge-${titlePreview.tone}-border)`,
+                            backgroundColor: `var(--badge-${titlePreview.tone}-bg)`,
+                          }}
+                        >
+                          {titlePreview.label}
+                        </span>
+                      ) : null}
+                    </div>
+                  </label>
+                ) : null}
+
+                {/* Signature: Draw (default Charminar Gold), Upload PNG, or Typed Text */}
+                <div className="space-y-3 border-t brass-hairline pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                      Player Signature (Default: Charminar Gold)
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSignatureTab("draw")}
+                        className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase ${
+                          signatureTab === "draw"
+                            ? "border-[#f0a02c] bg-[#f0a02c] text-[#0a0a0a]"
+                            : "border-line bg-night text-ivory-muted"
+                        }`}
+                      >
+                        <PenLine className="h-3 w-3" /> Draw
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSignatureTab("upload")}
+                        className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase ${
+                          signatureTab === "upload"
+                            ? "border-[#f0a02c] bg-[#f0a02c] text-[#0a0a0a]"
+                            : "border-line bg-night text-ivory-muted"
+                        }`}
+                      >
+                        <ImageUp className="h-3 w-3" /> Upload
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSignatureTab("text")}
+                        className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase ${
+                          signatureTab === "text"
+                            ? "border-[#f0a02c] bg-[#f0a02c] text-[#0a0a0a]"
+                            : "border-line bg-night text-ivory-muted"
+                        }`}
+                      >
+                        <Type className="h-3 w-3" /> Type
+                      </button>
+                    </div>
+                  </div>
+
+                  {signatureTab === "draw" ? (
+                    <SignaturePad
+                      saving={uploadingSignature}
+                      onSaveBlob={(blob) => uploadSignatureBlob(blob, "drawn-signature.png")}
+                    />
+                  ) : null}
+
+                  {signatureTab === "upload" ? (
+                    <div className="flex items-center gap-4 border brass-hairline bg-night p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex items-center gap-2 border border-fg/40 bg-night-elevated px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ivory cursor-pointer hover:border-brass">
+                          <ImageUp className="h-3.5 w-3.5 text-brass" />
+                          {uploadingSignature ? "Uploading…" : signatureUrl ? "Replace PNG" : "Upload PNG"}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={(e) => void handleSignatureFile(e)}
+                            disabled={uploadingSignature}
+                            className="hidden"
+                          />
+                        </label>
+                        <p className="text-[11px] text-ivory-muted">
+                          PNG, JPEG, or WebP · Max 5 MB
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {signatureTab === "text" ? (
+                    <div className="space-y-2">
+                      <input
+                        maxLength={120}
+                        value={signature}
+                        onChange={(e) => setSignature(e.target.value)}
+                        placeholder="e.g. Hold the line. Rule the night."
+                        className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                      />
+                      <select
+                        value={signatureFont}
+                        onChange={(e) => setSignatureFont(e.target.value)}
+                        className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                      >
+                        {SIGNATURE_FONTS.map((f) => (
+                          <option key={f.value} value={f.value}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex min-h-10 items-center justify-between gap-3 border brass-hairline bg-[#0a0a0c] px-3 py-2">
+                        <SignatureText text={signature} fontValue={signatureFont} size="sm" className="truncate" />
+                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">
+                          Preview
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {signatureUrl ? (
+                    <div className="flex items-center justify-between gap-3 border brass-hairline bg-[#0a0a0c] px-3 py-2">
+                      <SignatureImage src={signatureUrl} alt="Saved signature preview" size="sm" />
+                      <button
+                        type="button"
+                        onClick={removeSignature}
+                        className="inline-flex cursor-pointer items-center gap-1 border border-danger/60 px-2.5 py-1 text-[10px] font-bold uppercase text-danger hover:bg-danger-bg"
+                      >
+                        <Trash2 className="h-3 w-3" /> Remove
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="space-y-3 border-t brass-hairline pt-4">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    Social Links (Optional)
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="url"
+                      maxLength={240}
+                      value={instagramUrl}
+                      onChange={(e) => setInstagramUrl(e.target.value)}
+                      placeholder="Instagram URL (https://...)"
+                      className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                    />
+                    <input
+                      type="url"
+                      maxLength={240}
+                      value={youtubeUrl}
+                      onChange={(e) => setYoutubeUrl(e.target.value)}
+                      placeholder="YouTube URL (https://...)"
+                      className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                    />
+                    <input
+                      type="url"
+                      maxLength={240}
+                      value={xUrl}
+                      onChange={(e) => setXUrl(e.target.value)}
+                      placeholder="X / Twitter URL (https://...)"
+                      className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                    />
+                    <input
+                      type="url"
+                      maxLength={240}
+                      value={twitchUrl}
+                      onChange={(e) => setTwitchUrl(e.target.value)}
+                      placeholder="Twitch URL (https://...)"
+                      className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory"
+                    />
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={discordHandle}
+                      onChange={(e) => setDiscordHandle(e.target.value)}
+                      placeholder="Discord handle"
+                      className="h-9 w-full border border-line bg-night px-3 text-xs text-ivory sm:col-span-2"
+                    />
+                  </div>
+                </div>
+
+                <div className="block space-y-2 border-t brass-hairline pt-4">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                    Animated Card Skin
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <PlayerCardSkin
+                      cardTheme={cardTheme}
+                      className="flex h-20 w-20 shrink-0 items-center justify-center border brass-hairline bg-night-elevated"
+                    >
+                      <span className="relative z-[3] font-display text-2xl font-black text-brand">
+                        {(displayName.trim() || "YOU")
+                          .split(" ")
+                          .map((w) => w[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </span>
+                    </PlayerCardSkin>
+                    <select
+                      value={cardTheme}
+                      onChange={(e) => setCardTheme(e.target.value)}
+                      className="h-10 w-full border border-line bg-night px-3 text-sm text-ivory"
+                    >
+                      {CARD_THEMES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {trophyList.length > 0 ? (
+                  <div className="block space-y-2 border-t brass-hairline pt-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                        Trophy Showcase
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wider text-ivory-muted">
+                        Show / hide &amp; reorder
+                      </span>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {trophyList.map((t, i) => (
+                        <li
+                          key={t.id}
+                          className="flex items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2"
+                        >
+                          <span className="min-w-0 truncate text-xs text-ivory">
+                            {t.title}
+                            {t.count > 1 ? <span className="text-ivory-muted"> ×{t.count}</span> : null}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              aria-label="Move up"
+                              onClick={() => moveTrophy(i, -1)}
+                              disabled={i === 0 || showcaseBusy}
+                              className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Move down"
+                              onClick={() => moveTrophy(i, 1)}
+                              disabled={i === trophyList.length - 1 || showcaseBusy}
+                              className="border border-line p-1 text-ivory-muted hover:border-brass hover:text-ivory disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={t.hidden_by_player ? "Show on profile" : "Hide from profile"}
+                              onClick={() => toggleTrophy(t.id)}
+                              disabled={showcaseBusy}
+                              className={`border p-1 cursor-pointer ${
+                                t.hidden_by_player
+                                  ? "border-line text-ivory-muted hover:border-brass"
+                                  : "border-teal/50 text-teal-bright"
+                              }`}
+                            >
+                              {t.hidden_by_player ? (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              ) : (
+                                <Eye className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {badgeList.length > 0 ? (
+                  <div className="block space-y-2 border-t brass-hairline pt-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-brass">
+                        My Badges
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wider text-ivory-muted">
+                        Granted by admin
+                      </span>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {badgeList.map((b) => {
+                        const tone = getBadgeTone(b.tone);
+                        return (
+                          <li
+                            key={b.id}
+                            className="flex items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2"
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border"
+                                style={{ color: tone.fg, borderColor: tone.border, backgroundColor: tone.bg }}
+                              >
+                                <BadgeIcon iconKey={b.icon_key} size={13} />
+                              </span>
+                              <span className="truncate text-xs text-ivory">{b.label}</span>
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={b.is_visible ? "Hide badge" : "Show badge"}
+                              onClick={() => toggleBadge(b.id)}
+                              disabled={showcaseBusy}
+                              className={`shrink-0 border p-1 cursor-pointer ${
+                                b.is_visible
+                                  ? "border-teal/50 text-teal-bright"
+                                  : "border-line text-ivory-muted hover:border-brass"
+                              }`}
+                            >
+                              {b.is_visible ? (
+                                <Eye className="h-3.5 w-3.5" />
+                              ) : (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {showcaseMsg ? (
+                      <p className="text-[11px] text-ivory-muted">{showcaseMsg}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </form>
             </div>
 
             <div className="flex justify-end gap-2 border-t brass-hairline px-6 py-4 sm:px-8">

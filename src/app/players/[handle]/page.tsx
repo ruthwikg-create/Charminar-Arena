@@ -11,7 +11,9 @@ import {
 import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { BADGE_CATEGORIES } from "@/lib/badges";
-import { formatKdRatio } from "@/lib/player-meta";
+import { extractPlayerMeta, formatKdRatio } from "@/lib/player-meta";
+import { isSupabaseConfigured } from "@/lib/env";
+import { getServiceSupabase } from "@/lib/supabase";
 import { resolvePlayerTitle } from "@/lib/titles";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
@@ -55,12 +57,16 @@ export default async function PlayerProfilePage({
     short_name: g.short_name,
   }));
 
-  const [trophies, visibleBadges, ownerTrophies, ownerBadges] = await Promise.all([
+  const [trophies, visibleBadges, ownerTrophies, ownerBadges, ownerMetaRes] = await Promise.all([
     getTrophiesForPlayer(player.id),
     getBadgesForPlayer(player.id),
     isOwner ? getTrophiesForPlayer(player.id, true) : Promise.resolve([]),
     isOwner ? getBadgesForPlayer(player.id, true) : Promise.resolve([]),
+    isOwner && isSupabaseConfigured()
+      ? getServiceSupabase().from("players").select("in_game_ids").eq("id", player.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const ownerMeta = extractPlayerMeta(ownerMetaRes?.data?.in_game_ids);
 
   const showcaseTrophies = ownerTrophies.map((t) => ({
     id: t.id,
@@ -188,6 +194,9 @@ export default async function PlayerProfilePage({
                   initialXUrl={player.x_url}
                   initialDiscordHandle={player.discord_handle}
                   initialTwitchUrl={player.twitch_url}
+                  initialNameChangesUsed={ownerMeta.name_changes_used}
+                  initialHandleChangesUsed={ownerMeta.handle_changes_used}
+                  initialIgIdChangesUsed={ownerMeta.in_game_id_changes_used}
                   games={gameChoices}
                   isStaff={isStaffRole(actor?.role)}
                   trophies={showcaseTrophies}

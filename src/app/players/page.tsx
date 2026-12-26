@@ -19,6 +19,7 @@ import { PageBanner } from "@/components/ui/page-banner";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
 import { BadgeChip } from "@/components/players/player-badge-chip";
+import { SignatureImage, SignatureText } from "@/components/players/signature-text";
 import { TrophyBadge } from "@/components/players/trophy-badge";
 
 export const metadata = { title: "Players" };
@@ -52,6 +53,9 @@ export default async function PlayersPage() {
     x_url: string | null;
     discord_handle: string | null;
     twitch_url: string | null;
+    name_changes_used: number;
+    handle_changes_used: number;
+    in_game_id_changes_used: number;
   } | null = null;
 
   if (actor?.playerId && isSupabaseConfigured()) {
@@ -83,6 +87,9 @@ export default async function PlayersPage() {
         x_url: (row.x_url as string | null) ?? null,
         discord_handle: (row.discord_handle as string | null) ?? null,
         twitch_url: (row.twitch_url as string | null) ?? null,
+        name_changes_used: meta.name_changes_used,
+        handle_changes_used: meta.handle_changes_used,
+        in_game_id_changes_used: meta.in_game_id_changes_used,
       };
     }
   }
@@ -142,6 +149,9 @@ export default async function PlayersPage() {
               initialXUrl={ownProfile.x_url}
               initialDiscordHandle={ownProfile.discord_handle}
               initialTwitchUrl={ownProfile.twitch_url}
+              initialNameChangesUsed={ownProfile.name_changes_used}
+              initialHandleChangesUsed={ownProfile.handle_changes_used}
+              initialIgIdChangesUsed={ownProfile.in_game_id_changes_used}
               games={gameChoices}
               isStaff={isStaffRole(actor?.role)}
               trophies={showcaseTrophies}
@@ -278,6 +288,20 @@ export default async function PlayersPage() {
                       </div>
                     ) : null}
                   </div>
+                  {p.signature_url || p.signature ? (
+                    <div className="pt-2 border-t brass-hairline/60 flex items-center min-h-[34px]">
+                      {p.signature_url ? (
+                        <SignatureImage src={p.signature_url} alt={`${p.display_name} signature`} size="xs" />
+                      ) : (
+                        <SignatureText
+                          text={p.signature}
+                          fontValue={p.signature_font}
+                          size="xs"
+                          className="truncate"
+                        />
+                      )}
+                    </div>
+                  ) : null}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-ivory-muted tabular-nums">
                       <span>{p.matches_played} MP</span>

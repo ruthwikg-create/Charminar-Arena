@@ -55,6 +55,9 @@ const FORBIDDEN_SELF_FIELDS = [
   "wins",
   "tags",
   "in_game_ids",
+  "name_changes_used",
+  "handle_changes_used",
+  "in_game_id_changes_used",
   "is_suspended",
   "is_permanent_ban",
   "suspended_until",
@@ -126,6 +129,9 @@ function formatProfileResponse(row: Record<string, unknown>) {
     discord_handle: row.discord_handle,
     twitch_url: row.twitch_url,
     play_role: meta.play_role,
+    name_changes_used: meta.name_changes_used,
+    handle_changes_used: meta.handle_changes_used,
+    in_game_id_changes_used: meta.in_game_id_changes_used,
   };
 }
 
@@ -186,7 +192,7 @@ export async function PATCH(request: NextRequest) {
   }
   const rawObj = raw as Record<string, unknown>;
 
-  // Strictly block any player attempt to self-modify admin-only stats, tags, wins, roles, or bans.
+  // Strictly block any player attempt to self-modify admin-only stats, tags, wins, counters, roles, or bans.
   const attemptedForbidden = FORBIDDEN_SELF_FIELDS.filter((k) => k in rawObj);
   if (attemptedForbidden.length > 0) {
     return NextResponse.json(
@@ -210,12 +216,58 @@ export async function PATCH(request: NextRequest) {
 
   const { data: currentRow } = await sb
     .from("players")
-    .select("handle, in_game_ids")
+    .select("display_name, handle, in_game_id, in_game_ids")
     .eq("id", actor.playerId)
     .maybeSingle();
 
   if (!currentRow) {
     return NextResponse.json({ error: "Profile not found." }, { status: 404 });
+  }
+
+  const currentMeta = extractPlayerMeta(currentRow.in_game_ids);
+  const oldName = String(currentRow.display_name ?? "").trim();
+  const oldHandle = String(currentRow.handle ?? "").trim();
+  const oldIgId = String(currentRow.in_game_id ?? "").trim();
+
+  const nameChanged = parsed.data.display_name !== oldName;
+  const handleChanged = parsed.data.handle !== oldHandle;
+  const nextIgId =
+    parsed.data.in_game_id !== undefined ? (parsed.data.in_game_id?.trim() || "") : oldIgId;
+  const igIdChanged = parsed.data.in_game_id !== undefined && nextIgId !== oldIgId;
+  // First-time setting of an empty In-Game ID is free; changing an existing ID counts as the 1 free edit.
+  const consumesIgIdChange = igIdChanged && oldIgId.length > 0;
+
+  if (!staff) {
+    if (nameChanged && currentMeta.name_changes_used >= 1) {
+      return NextResponse.json(
+        {
+          error:
+            "You already used your 1 free display name change. Use 'Request Change from Admin' below to change it again.",
+          code: "NAME_CHANGE_LOCKED",
+        },
+        { status: 403 },
+      );
+    }
+    if (handleChanged && currentMeta.handle_changes_used >= 1) {
+      return NextResponse.json(
+        {
+          error:
+            "You already used your 1 free @handle change. Use 'Request Change from Admin' below to change it again.",
+          code: "HANDLE_CHANGE_LOCKED",
+        },
+        { status: 403 },
+      );
+    }
+    if (consumesIgIdChange && currentMeta.in_game_id_changes_used >= 1) {
+      return NextResponse.json(
+        {
+          error:
+            "You already used your 1 free In-Game ID change. Use 'Request Change from Admin' below to change it again.",
+          code: "IG_ID_CHANGE_LOCKED",
+        },
+        { status: 403 },
+      );
+    }
   }
 
   // Strictly validate selected primary game exists when provided.
@@ -234,7 +286,6 @@ export async function PATCH(request: NextRequest) {
     }
   }
 
-  // Strictly whitelist editable non-privileged columns (never role/stats/tags/wins!).
   const patch: Record<string, unknown> = {
     display_name: parsed.data.display_name,
     handle: parsed.data.handle,
@@ -251,7 +302,7 @@ export async function PATCH(request: NextRequest) {
     patch.in_game_name = parsed.data.in_game_name?.trim() || null;
   }
   if (parsed.data.in_game_id !== undefined) {
-    patch.in_game_id = parsed.data.in_game_id?.trim() || null;
+    patch.in_game_id = nextIgId || null;
   }
   if (parsed.data.instagram_url !== undefined) {
     patch.instagram_url = parsed.data.instagram_url?.trim() || null;
@@ -271,11 +322,23 @@ export async function PATCH(request: NextRequest) {
   if (parsed.data.signature_url !== undefined) {
     patch.signature_url = parsed.data.signature_url?.trim() || null;
   }
+
+  // Merge play_role and any newly incremented one-time change counters safely into in_game_ids.
+  const metaPatch: Parameters<typeof mergePlayerMeta>[1] = {};
   if (parsed.data.play_role !== undefined) {
-    // Merge ONLY `play_role` into `in_game_ids` so admin `tags`, `wins`, and game IDs stay untouched!
-    patch.in_game_ids = mergePlayerMeta(currentRow.in_game_ids, {
-      play_role: parsed.data.play_role || null,
-    });
+    metaPatch.play_role = parsed.data.play_role || null;
+  }
+  if (!staff && nameChanged) {
+    metaPatch.name_changes_used = currentMeta.name_changes_used + 1;
+  }
+  if (!staff && handleChanged) {
+    metaPatch.handle_changes_used = currentMeta.handle_changes_used + 1;
+  }
+  if (!staff && consumesIgIdChange) {
+    metaPatch.in_game_id_changes_used = currentMeta.in_game_id_changes_used + 1;
+  }
+  if (Object.keys(metaPatch).length > 0) {
+    patch.in_game_ids = mergePlayerMeta(currentRow.in_game_ids, metaPatch);
   }
 
   if (parsed.data.title !== undefined) {
@@ -307,7 +370,6 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const oldHandle = typeof currentRow.handle === "string" ? currentRow.handle : null;
   const newHandle = typeof data.handle === "string" ? data.handle : null;
   if (oldHandle && oldHandle !== newHandle) {
     revalidateForResource("players", oldHandle);

@@ -57,6 +57,7 @@ import { SiteBrandingPanel } from "@/components/admin/site-branding-panel";
 import { DatabaseSetupPanel } from "@/components/admin/database-setup-panel";
 import { EmailQueuePanel } from "@/components/admin/email-queue-panel";
 import { ReportsPanel } from "@/components/admin/reports-panel";
+import { ChangeRequestsPanel } from "@/components/admin/change-requests-panel";
 import { safeFetchJson } from "@/components/admin/admin-http";
 import {
   broadcastSiteUpdate,
@@ -93,6 +94,7 @@ type TabKey =
   | "games"
   | "teams"
   | "players"
+  | "change_requests"
   | "trophies"
   | "badges"
   | "player_badges"
@@ -148,6 +150,7 @@ const SIDEBAR_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
       { key: "games", label: "Games", area: "content" },
       { key: "teams", label: "Teams", area: "teams" },
       { key: "players", label: "Players & Bans", area: "players" },
+      { key: "change_requests", label: "Change Requests", area: "players" },
       { key: "trophies", label: "Trophies & Awards", area: "players" },
       { key: "badges", label: "Badges & Roles", area: "players" },
       { key: "player_badges", label: "Grant Badges", area: "players" },
@@ -166,7 +169,15 @@ const SIDEBAR_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
   },
 ];
 
-const SPECIAL_TABS = new Set<TabKey>(["database", "branding", "features", "staff", "emails", "reports"]);
+const SPECIAL_TABS = new Set<TabKey>([
+  "database",
+  "branding",
+  "features",
+  "staff",
+  "emails",
+  "reports",
+  "change_requests",
+]);
 
 type GenericRow = Record<string, unknown> & { id: string };
 
@@ -1488,6 +1499,12 @@ export function AdminDashboard({
           onRecheck={recheckSchema}
           checking={checkingSchema}
         />
+      ) : tab === "change_requests" ? (
+        <ChangeRequestsPanel
+          supabaseEnabled={supabaseEnabled}
+          canEdit={can("players", "edit")}
+          onOpenPlayers={() => selectTab("players")}
+        />
       ) : tab === "reports" ? (
         <ReportsPanel canExport={can("export", "export")} tournaments={relations.tournaments} />
       ) : tab === "emails" ? (
@@ -2017,6 +2034,13 @@ export function AdminDashboard({
                     className="h-9 rounded-[3px] border border-line bg-surface-elevated px-3 text-xs font-semibold text-fg-secondary hover:border-brass cursor-pointer"
                   >
                     Grant Badges
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectTab("change_requests")}
+                    className="h-9 rounded-[3px] border border-line bg-surface-elevated px-3 text-xs font-semibold text-fg-secondary hover:border-brass cursor-pointer"
+                  >
+                    Change Requests
                   </button>
                 </>
               ) : null}
