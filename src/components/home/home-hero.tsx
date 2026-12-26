@@ -117,6 +117,7 @@ export function HomeHero({
   navItems = [],
   games = [],
   clerkEnabled = false,
+  isSignedIn = false,
   isAdmin = false,
   activeCountsByGame = {},
 }: {
@@ -124,6 +125,7 @@ export function HomeHero({
   navItems?: HomeNavItem[];
   games?: HomeArena[];
   clerkEnabled?: boolean;
+  isSignedIn?: boolean;
   isAdmin?: boolean;
   activeCountsByGame?: Record<string, number>;
 }) {
@@ -547,29 +549,33 @@ export function HomeHero({
                     >
                       My Matches
                     </Link>
-                    <Link
-                      href="/sign-in"
-                      onClick={() => {
-                        void playSfx("navigate");
-                        closeAll();
-                      }}
-                      className="ca-pill"
-                    >
-                      Sign In
-                    </Link>
-                    <Link
-                      href="/sign-up"
-                      onClick={() => {
-                        void playSfx("navigate");
-                        closeAll();
-                      }}
-                      className="ca-pill"
-                    >
-                      Sign Up
-                    </Link>
+                    {!isSignedIn ? (
+                      <>
+                        <Link
+                          href="/sign-in"
+                          onClick={() => {
+                            void playSfx("navigate");
+                            closeAll();
+                          }}
+                          className="ca-pill"
+                        >
+                          Sign In
+                        </Link>
+                        <Link
+                          href="/sign-up"
+                          onClick={() => {
+                            void playSfx("navigate");
+                            closeAll();
+                          }}
+                          className="ca-pill"
+                        >
+                          Sign Up
+                        </Link>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
-                {isAdmin ? (
+                {isSignedIn && isAdmin ? (
                   <Link
                     href="/admin"
                     onClick={() => {

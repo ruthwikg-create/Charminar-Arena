@@ -235,9 +235,9 @@ export function LiveSiteEditor({
     [dirtyBranding, dirtyAbout],
   );
 
-  // Stay completely invisible on Admin Desk and on public pages unless opened via `?edit=1`
-  // (or while an unpublished local draft exists so the admin can resume quietly).
-  if (isAdminRoute || (!open && !editParam && unsavedCount === 0)) return null;
+  // Stay completely invisible on Admin Desk and during normal browsing (even if a local draft exists).
+  // Opens only when Super Admin explicitly launches `?edit=1` from the Admin Dashboard.
+  if (isAdminRoute || (!open && !editParam)) return null;
 
   const closeEditor = () => {
     setOpen(false);
@@ -492,20 +492,10 @@ export function LiveSiteEditor({
     { id: "footer", label: "Footer" },
   ];
 
+  if (!open) return null;
+
   return (
-    <>
-      {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          title="Resume page draft"
-          className="fixed right-3 bottom-3 z-[60] inline-flex h-8 cursor-pointer items-center gap-1.5 border border-white/25 bg-[#0b0b0b]/90 px-2.5 text-[10px] font-bold uppercase tracking-wider text-white/85 backdrop-blur-sm hover:border-[#f0a02c] hover:text-[#f0a02c]"
-        >
-          <Settings2 className="h-3 w-3 text-[#f0a02c]" />
-          Page Draft
-        </button>
-      ) : (
-        <aside
+    <aside
           aria-label="Live page editor"
           className="fixed inset-y-0 right-0 z-[80] flex w-[min(390px,100vw)] flex-col border-l border-[#f0a02c]/70 bg-[#0b0b0b] text-[#fafafa] shadow-2xl"
         >
@@ -877,8 +867,6 @@ export function LiveSiteEditor({
             </button>
           </div>
         </aside>
-      )}
-    </>
   );
 }
 
