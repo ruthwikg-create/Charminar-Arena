@@ -281,12 +281,12 @@ function sanitizeRowForEdit(tab: TabKey, row: GenericRow): Record<string, unknow
 
 function getRowHeading(row: GenericRow): string {
   return String(
-    row.headline ??
+    row.display_name ??
+      row.headline ??
       row.title ??
       row.name ??
       row.label ??
       row.team_name ??
-      row.display_name ??
       row.section_key ??
       row.page_key ??
       row.author_handle ??
