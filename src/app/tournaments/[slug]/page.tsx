@@ -111,7 +111,8 @@ export default async function TournamentDetailsPage({
     <section className="panel-ds p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-xl text-ivory">Schedule & Matches</h2>
-        {tournament.format === "single_elimination" || tournament.format === "hybrid" ? (
+        {features.brackets &&
+        (tournament.format === "single_elimination" || tournament.format === "hybrid") ? (
           <Link
             href={`/brackets?tournament=${tournament.id}`}
             className="text-xs font-semibold uppercase tracking-wider text-brass hover:underline"

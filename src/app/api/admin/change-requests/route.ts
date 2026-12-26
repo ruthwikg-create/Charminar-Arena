@@ -128,6 +128,12 @@ export async function POST(request: NextRequest) {
   if (!msgRow || !String(msgRow.subject ?? "").startsWith(PREFIX)) {
     return NextResponse.json({ error: "Change request not found." }, { status: 404 });
   }
+  if (msgRow.status === "replied" || msgRow.status === "archived") {
+    return NextResponse.json(
+      { error: "This change request has already been processed." },
+      { status: 409 },
+    );
+  }
 
   if (parsed.data.action === "reject") {
     const { error } = await sb
@@ -180,6 +186,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (patch) {
+      const { data: currentPlayer } = await sb
+        .from("players")
+        .select("handle")
+        .eq("id", reqData.player_id)
+        .maybeSingle();
+      oldHandle = (currentPlayer?.handle as string | undefined) ?? oldHandle;
+
       const { error: updErr } = await sb
         .from("players")
         .update(patch)

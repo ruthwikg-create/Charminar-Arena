@@ -210,7 +210,9 @@ export async function getTournamentBySlug(slug: string): Promise<{
 
   return {
     tournament,
-    matches: (matchRows ?? []) as Match[],
+    matches: ((matchRows ?? []) as Array<Match & { deleted_at?: string | null; is_sample?: boolean }>).filter(
+      (m) => !m.deleted_at && m.is_sample !== true,
+    ) as Match[],
     participants: (regRows ?? []) as Array<{ id: string; team_name: string; status: string }>,
     meta: { isSampleMode: false },
   };
@@ -468,8 +470,8 @@ export async function getPublicPlayerByHandle(handle: string): Promise<{
       .maybeSingle(),
   ]);
   const teams = (memberships ?? [])
-    .map((m) => (m as unknown as { team: Team | null }).team)
-    .filter((t): t is Team => Boolean(t));
+    .map((m) => (m as unknown as { team: (Team & { deleted_at?: string | null; is_sample?: boolean }) | null }).team)
+    .filter((t): t is Team => Boolean(t && !t.deleted_at && t.is_sample !== true));
   const meta = extractPlayerMeta(metaRow?.in_game_ids);
 
   return {
