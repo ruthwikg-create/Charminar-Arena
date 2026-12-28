@@ -4,14 +4,18 @@ import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import {
   Allura,
+  Antonio,
+  Big_Shoulders,
   Caveat,
   Dancing_Script,
   Great_Vibes,
+  Montserrat,
   Pacifico,
   Parisienne,
   Pinyon_Script,
   Sacramento,
   Satisfy,
+  Six_Caps,
   Yellowtail,
 } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -77,6 +81,41 @@ const signatureFontVars = [
   caveat.variable,
 ].join(" ");
 
+// Official Player Card fonts — Big Shoulders matches the ultra-condensed front
+// display lettering (team backdrop + bottom player name), and Montserrat matches
+// the geometric bold sans-serif used on the back card stats and details.
+const cardBigShoulders = Big_Shoulders({
+  weight: "variable",
+  subsets: ["latin"],
+  variable: "--font-card-front",
+  display: "swap",
+  adjustFontFallback: false,
+});
+const cardAntonio = Antonio({
+  weight: "variable",
+  subsets: ["latin"],
+  variable: "--font-card-antonio",
+  display: "swap",
+});
+const cardSixCaps = Six_Caps({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-card-six-caps",
+  display: "swap",
+});
+const cardMontserrat = Montserrat({
+  weight: "variable",
+  subsets: ["latin"],
+  variable: "--font-card-back",
+  display: "swap",
+});
+const playerCardFontVars = [
+  cardBigShoulders.variable,
+  cardAntonio.variable,
+  cardSixCaps.variable,
+  cardMontserrat.variable,
+].join(" ");
+
 export const metadata: Metadata = {
   title: {
     default: "Charminar Arena — Battle Beyond Limits",
@@ -134,7 +173,7 @@ export default async function RootLayout({
   const bodyContent = (
     <html
       lang="en"
-      className={`${monocraft.variable} ${signatureFontVars}${isInitialDark ? " dark" : ""}`}
+      className={`${monocraft.variable} ${signatureFontVars} ${playerCardFontVars}${isInitialDark ? " dark" : ""}`}
       data-theme={isInitialDark ? "dark" : "light"}
       suppressHydrationWarning
     >

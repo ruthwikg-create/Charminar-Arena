@@ -55,6 +55,7 @@ const FORBIDDEN_SELF_FIELDS = [
   "wins",
   "tags",
   "in_game_ids",
+  "player_card",
   "name_changes_used",
   "handle_changes_used",
   "in_game_id_changes_used",

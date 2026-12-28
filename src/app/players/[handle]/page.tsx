@@ -12,11 +12,13 @@ import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { BADGE_CATEGORIES } from "@/lib/badges";
 import { extractPlayerMeta, formatKdRatio } from "@/lib/player-meta";
+import { extractPlayerCard, resolvePlayerCard } from "@/lib/player-card";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getServiceSupabase } from "@/lib/supabase";
 import { resolvePlayerTitle } from "@/lib/titles";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
+import { PlayerCardViewer } from "@/components/players/player-card-viewer";
 import { BadgeShelf } from "@/components/players/player-badge-chip";
 import { SignatureImage } from "@/components/players/signature-text";
 import { BackButton } from "@/components/layout/back-button";
@@ -60,7 +62,7 @@ export default async function PlayerProfilePage({
     short_name: g.short_name,
   }));
 
-  const [trophies, visibleBadges, ownerTrophies, ownerBadges, ownerMetaRes] = await Promise.all([
+  const [trophies, visibleBadges, ownerTrophies, ownerBadges, ownerMetaRes, ownerRoleRes] = await Promise.all([
     getTrophiesForPlayer(player.id),
     getBadgesForPlayer(player.id),
     isOwner ? getTrophiesForPlayer(player.id, true) : Promise.resolve([]),
@@ -68,8 +70,36 @@ export default async function PlayerProfilePage({
     isOwner && isSupabaseConfigured()
       ? getServiceSupabase().from("players").select("in_game_ids").eq("id", player.id).maybeSingle()
       : Promise.resolve({ data: null }),
+    isOwner && isSupabaseConfigured()
+      ? getServiceSupabase()
+          .from("team_members")
+          .select("team_id, role")
+          .eq("player_id", player.id)
+      : Promise.resolve({ data: null }),
   ]);
   const ownerMeta = extractPlayerMeta(ownerMetaRes?.data?.in_game_ids);
+
+  // Player Card is strictly private to the profile owner — NEVER computed or exposed to other visitors.
+  const ownerCard = (() => {
+    if (!isOwner) return null;
+    const rawMems = (ownerRoleRes?.data ?? []) as Array<{ team_id: string; role: string }>;
+    const teamIds = new Set(teams.map((t) => t.id));
+    const validMems = rawMems.filter((m) => teamIds.has(m.team_id));
+    const primaryMem = validMems.find((m) => m.role === "captain") ?? validMems[0] ?? null;
+    const primaryTeam = primaryMem
+      ? (teams.find((t) => t.id === primaryMem.team_id) ?? null)
+      : (teams[0] ?? null);
+    const storedCard = isSupabaseConfigured()
+      ? extractPlayerCard(ownerMetaRes?.data?.in_game_ids)
+      : null;
+    const resolved = resolvePlayerCard({
+      player,
+      team: primaryTeam,
+      teamRole: primaryMem?.role ?? null,
+      config: storedCard,
+    });
+    return resolved.enabled ? resolved : null;
+  })();
 
   const showcaseTrophies = ownerTrophies.map((t) => ({
     id: t.id,
@@ -277,6 +307,9 @@ export default async function PlayerProfilePage({
         </div>
       </PlayerCardSkin>
 
+      {/* Owner-Only Official Player Card (Front & Back + PNG Download) */}
+      {isOwner && ownerCard ? <PlayerCardViewer card={ownerCard} /> : null}
+
       {/* Career Card */}
       <section className="space-y-4">
         <h2 className="font-display font-black text-2xl text-ivory border-b brass-hairline pb-3">
@@ -372,10 +405,19 @@ export default async function PlayerProfilePage({
                 href={`/teams/${t.slug}`}
                 className="group border brass-hairline bg-night-elevated p-5 flex items-center justify-between hover:border-brass"
               >
-                <div className="space-y-1">
-                  <div className="font-mono text-xs text-brass">[{t.tag}] · {t.region}</div>
-                  <div className="font-display font-extrabold text-2xl text-ivory group-hover:text-brass">
-                    {t.name}
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-line bg-night overflow-hidden p-1">
+                    {t.logo_url ? (
+                      <img src={t.logo_url} alt={t.name} className="h-full w-full object-contain" />
+                    ) : (
+                      <span className="font-mono text-xs font-bold text-brass">{t.tag}</span>
+                    )}
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <div className="font-mono text-xs text-brass">[{t.tag}] · {t.region}</div>
+                    <div className="font-display font-extrabold text-2xl text-ivory group-hover:text-brass truncate">
+                      {t.name}
+                    </div>
                   </div>
                 </div>
                 <ArrowUpRight className="h-5 w-5 text-brass" />

@@ -6,6 +6,8 @@ export type ImageCropPreset =
   | "gallery_photo"
   | "square_logo"
   | "avatar"
+  | "card_portrait"
+  | "card_background"
   | "ad_marquee_logo"
   | "ad_banner";
 
@@ -15,6 +17,8 @@ export interface ImageCropSpec {
   ratioLabel: string;
   focalY: number;
   mode: "cover" | "contain";
+  /** Output lossless PNG so transparent cutouts and team logos keep their alpha channel. */
+  preserveAlpha?: boolean;
   note: string;
 }
 
@@ -65,7 +69,8 @@ export const IMAGE_CROP_SPECS: Record<ImageCropPreset, ImageCropSpec> = {
     ratioLabel: "1:1",
     focalY: 0.5,
     mode: "contain",
-    note: "Transparent or solid emblem fitted cleanly inside a square frame.",
+    preserveAlpha: true,
+    note: "Transparent or solid emblem fitted cleanly inside a square frame (PNG transparency preserved).",
   },
   avatar: {
     width: 512,
@@ -74,6 +79,23 @@ export const IMAGE_CROP_SPECS: Record<ImageCropPreset, ImageCropSpec> = {
     focalY: 0.2,
     mode: "cover",
     note: "Square player portrait cropped near top-center.",
+  },
+  card_portrait: {
+    width: 1080,
+    height: 1350,
+    ratioLabel: "4:5",
+    focalY: 0.2,
+    mode: "contain",
+    preserveAlpha: true,
+    note: "Player card cutout/portrait (4:5). Transparent PNG cutouts work best so the team name shows behind the player.",
+  },
+  card_background: {
+    width: 1080,
+    height: 1350,
+    ratioLabel: "4:5",
+    focalY: 0.5,
+    mode: "cover",
+    note: "Custom front or back player card background artwork (4:5).",
   },
   ad_marquee_logo: {
     width: 256,
@@ -182,14 +204,30 @@ export async function cropImageFileToPreset(
     );
   }
 
-  // Prefer WebP for smaller downloads; fall back to JPEG if browser cannot encode WebP
-  let mime: "image/webp" | "image/jpeg" = "image/webp";
-  let ext: "webp" | "jpg" = "webp";
-  let blob = await canvasToBlob(canvas, mime, 0.88);
-  if (!blob || blob.type !== "image/webp") {
-    mime = "image/jpeg";
-    ext = "jpg";
+  // Preserve alpha channel as PNG for logos and player cutouts; otherwise prefer WebP with JPEG fallback.
+  let mime: "image/png" | "image/webp" | "image/jpeg" = "image/webp";
+  let ext: "png" | "webp" | "jpg" = "webp";
+  let blob: Blob | null = null;
+  if (spec.preserveAlpha) {
+    mime = "image/png";
+    ext = "png";
+    blob = await canvasToBlob(canvas, mime, 1);
+    // Keep PNG under the 5 MB upload cap by falling back to alpha-capable WebP when very large.
+    if (blob && blob.size > 4.5 * 1024 * 1024) {
+      const webpBlob = await canvasToBlob(canvas, "image/webp", 0.9);
+      if (webpBlob && webpBlob.type === "image/webp") {
+        mime = "image/webp";
+        ext = "webp";
+        blob = webpBlob;
+      }
+    }
+  } else {
     blob = await canvasToBlob(canvas, mime, 0.88);
+    if (!blob || blob.type !== "image/webp") {
+      mime = "image/jpeg";
+      ext = "jpg";
+      blob = await canvasToBlob(canvas, mime, 0.88);
+    }
   }
   if (!blob) {
     throw new Error("Could not export resized image.");

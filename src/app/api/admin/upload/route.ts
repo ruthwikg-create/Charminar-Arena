@@ -14,7 +14,15 @@ import { getServiceSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_FOLDERS = new Set(["gallery", "banners", "logos", "news", "tournaments"]);
+const ALLOWED_FOLDERS = new Set([
+  "gallery",
+  "banners",
+  "logos",
+  "news",
+  "tournaments",
+  "players",
+  "cards",
+]);
 
 export async function POST(request: NextRequest) {
   if (!verifyCsrfOrigin(request)) {
@@ -24,14 +32,6 @@ export async function POST(request: NextRequest) {
   const rl = await checkRateLimit({ key: `api:admin:upload:${ip}`, limit: 15, windowSeconds: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.resetAt);
 
-  const authRes = await authorizeAdminApi({ area: "content", action: "edit" });
-  if (!authRes.ok) return authRes.response;
-  const { actor } = authRes;
-
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ error: "Supabase Storage is not configured." }, { status: 503 });
-  }
-
   let formData: FormData;
   try {
     formData = await request.formData();
@@ -39,13 +39,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid multipart form data." }, { status: 400 });
   }
 
+  const rawFolder = String(formData.get("folder") ?? "gallery").trim().toLowerCase();
+  const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : "gallery";
+
+  // Allow scoped sub-admins to upload images for the area they manage (super admins pass all).
+  const targetArea =
+    folder === "players" || folder === "cards"
+      ? "players"
+      : folder === "logos"
+        ? "teams"
+        : "content";
+  let authRes = await authorizeAdminApi({ area: targetArea, action: "edit" });
+  if (!authRes.ok && targetArea !== "content") {
+    authRes = await authorizeAdminApi({ area: "content", action: "edit" });
+  }
+  if (!authRes.ok) return authRes.response;
+  const { actor } = authRes;
+
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: "Supabase Storage is not configured." }, { status: 503 });
+  }
+
   const file = formData.get("file");
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Missing image file." }, { status: 400 });
   }
-
-  const rawFolder = String(formData.get("folder") ?? "gallery").trim().toLowerCase();
-  const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : "gallery";
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const checked = validateImageUploadBytes(bytes, 5 * 1024 * 1024);

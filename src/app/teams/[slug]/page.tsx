@@ -39,11 +39,11 @@ export default async function TeamDetailPage({
         <div className="p-8 sm:p-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between border-b brass-hairline">
           <div className="flex items-center gap-5">
             <div
-              className="flex h-20 w-20 shrink-0 items-center justify-center border-2 bg-night font-display font-black text-2xl overflow-hidden"
+              className="flex h-20 w-20 shrink-0 items-center justify-center border-2 bg-night font-display font-black text-2xl overflow-hidden p-1.5"
               style={{ borderColor: accent, color: accent }}
             >
               {team.logo_url ? (
-                <img src={team.logo_url} alt={team.name} className="h-full w-full object-cover" />
+                <img src={team.logo_url} alt={team.name} className="h-full w-full object-contain" />
               ) : (
                 team.tag
               )}

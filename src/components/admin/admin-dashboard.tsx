@@ -8,6 +8,7 @@ import {
   Ban,
   CheckCircle2,
   Copy,
+  CreditCard,
   Database,
   ExternalLink,
   Eye,
@@ -58,6 +59,7 @@ import { DatabaseSetupPanel } from "@/components/admin/database-setup-panel";
 import { EmailQueuePanel } from "@/components/admin/email-queue-panel";
 import { ReportsPanel } from "@/components/admin/reports-panel";
 import { ChangeRequestsPanel } from "@/components/admin/change-requests-panel";
+import { PlayerCardStudio } from "@/components/admin/player-card-studio";
 import { safeFetchJson } from "@/components/admin/admin-http";
 import {
   broadcastSiteUpdate,
@@ -94,6 +96,7 @@ type TabKey =
   | "games"
   | "teams"
   | "players"
+  | "player_cards"
   | "change_requests"
   | "trophies"
   | "badges"
@@ -150,6 +153,7 @@ const SIDEBAR_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
       { key: "games", label: "Games", area: "content" },
       { key: "teams", label: "Teams", area: "teams" },
       { key: "players", label: "Players & Bans", area: "players" },
+      { key: "player_cards", label: "Player Cards", area: "players" },
       { key: "change_requests", label: "Change Requests", area: "players" },
       { key: "trophies", label: "Trophies & Awards", area: "players" },
       { key: "badges", label: "Badges & Roles", area: "players" },
@@ -177,6 +181,7 @@ const SPECIAL_TABS = new Set<TabKey>([
   "emails",
   "reports",
   "change_requests",
+  "player_cards",
 ]);
 
 type GenericRow = Record<string, unknown> & { id: string };
@@ -558,10 +563,15 @@ export function AdminDashboard({
   const [mergeTargetId, setMergeTargetId] = useState("");
   const [rosterTeamId, setRosterTeamId] = useState<string | null>(null);
   const [rosterMembers, setRosterMembers] = useState<Array<Record<string, unknown>>>([]);
+  const [rosterSearch, setRosterSearch] = useState("");
+  const [rosterSelectedIds, setRosterSelectedIds] = useState<string[]>([]);
+  const [rosterBulkRole, setRosterBulkRole] = useState<"captain" | "member" | "sub">("member");
+  const [rosterSavingBulk, setRosterSavingBulk] = useState(false);
   const [newMemberPlayerId, setNewMemberPlayerId] = useState("");
   const [newMemberIgn, setNewMemberIgn] = useState("");
   const [newMemberIgId, setNewMemberIgId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState<"captain" | "member" | "sub">("member");
+  const [cardStudioPlayerId, setCardStudioPlayerId] = useState<string | null>(null);
 
   // Tournament postpone/cancel modal
   const [tActionModal, setTActionModal] = useState<{
@@ -827,18 +837,31 @@ export function AdminDashboard({
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
         return;
       }
+      const wasCreatingTeam = tab === "teams" && !editingId;
+      const createdId =
+        res.data && typeof res.data === "object" && "data" in res.data
+          ? (res.data as { data?: { id?: string } }).data?.id
+          : undefined;
       broadcastSiteUpdate();
-      setNotice({
-        kind: "ok",
-        text: editingId
-          ? `Saved changes to ${tab.replaceAll("_", " ")} permanently & synced live.`
-          : `Created new ${tab.replaceAll("_", " ")} record permanently & synced live.`,
-      });
       setEditingId(null);
       setEditingUpdatedAt(null);
       setCreateFormOpen(false);
       setFormDraft(buildDefaultRecord(tab));
       await Promise.all([loadTab(tab), loadRelations()]);
+      if (wasCreatingTeam && createdId) {
+        setNotice({
+          kind: "ok",
+          text: "Team created! Now select already existing players below to add them to this roster.",
+        });
+        await openRosterManager(createdId);
+      } else {
+        setNotice({
+          kind: "ok",
+          text: editingId
+            ? `Saved changes to ${tab.replaceAll("_", " ")} permanently & synced live.`
+            : `Created new ${tab.replaceAll("_", " ")} record permanently & synced live.`,
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -1047,6 +1070,8 @@ export function AdminDashboard({
 
   const openRosterManager = async (teamId: string) => {
     setRosterTeamId(teamId);
+    setRosterSelectedIds([]);
+    setRosterSearch("");
     const res = await safeFetchJson<{ data?: Array<Record<string, unknown>> }>(
       `/api/admin/teams/${teamId}/members`,
     );
@@ -1056,6 +1081,50 @@ export function AdminDashboard({
       return;
     }
     setRosterMembers(res.data?.data ?? []);
+  };
+
+  const handleBulkAddMembers = async () => {
+    if (!rosterTeamId || rosterSelectedIds.length === 0) return;
+    setRosterSavingBulk(true);
+    let added = 0;
+    let firstErr: string | null = null;
+    for (let i = 0; i < rosterSelectedIds.length; i += 1) {
+      const pid = rosterSelectedIds[i]!;
+      const picked = relations.players.find((p) => p.id === pid);
+      const rawIgn =
+        (typeof picked?.data?.in_game_name === "string" && picked.data.in_game_name.trim()) ||
+        (typeof picked?.data?.display_name === "string" && picked.data.display_name.trim()) ||
+        "Player";
+      const rawIgId =
+        (typeof picked?.data?.in_game_id === "string" && picked.data.in_game_id.trim()) ||
+        (typeof picked?.data?.handle === "string" && picked.data.handle.trim()) ||
+        pid.slice(0, 8);
+      const roleToAssign =
+        rosterBulkRole === "captain" && i > 0 ? "member" : rosterBulkRole;
+      const res = await safeFetchJson(`/api/admin/teams/${rosterTeamId}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          player_id: pid,
+          in_game_name: rawIgn.slice(0, 40),
+          in_game_id: rawIgId.slice(0, 40),
+          role: roleToAssign,
+        }),
+      });
+      if (res.ok) added += 1;
+      else if (!firstErr) firstErr = res.error ?? "Could not add one or more players.";
+    }
+    setRosterSavingBulk(false);
+    setRosterSelectedIds([]);
+    if (firstErr && added === 0) {
+      setNotice({ kind: "err", text: firstErr });
+    } else {
+      setNotice({
+        kind: "ok",
+        text: `Added ${added} player${added === 1 ? "" : "s"} to the team roster.`,
+      });
+    }
+    await Promise.all([openRosterManager(rosterTeamId), loadTab("teams")]);
   };
 
   const handleAddMember = async (e: React.FormEvent) => {
@@ -1184,11 +1253,15 @@ export function AdminDashboard({
         ? "banners"
         : tab === "partners" || tab === "teams"
           ? "logos"
-          : tab === "news"
-            ? "news"
-            : tab === "tournaments"
-              ? "tournaments"
-              : "gallery";
+          : tab === "players"
+            ? "players"
+            : tab === "player_cards"
+              ? "cards"
+              : tab === "news"
+                ? "news"
+                : tab === "tournaments"
+                  ? "tournaments"
+                  : "gallery";
     fd.append("folder", folder);
     const res = await safeFetchJson<{ url?: string }>("/api/admin/upload", {
       method: "POST",
@@ -1499,6 +1572,11 @@ export function AdminDashboard({
           onRecheck={recheckSchema}
           checking={checkingSchema}
         />
+      ) : tab === "player_cards" ? (
+        <PlayerCardStudio
+          canEdit={can("players", "edit")}
+          initialPlayerId={cardStudioPlayerId}
+        />
       ) : tab === "change_requests" ? (
         <ChangeRequestsPanel
           supabaseEnabled={supabaseEnabled}
@@ -1781,40 +1859,199 @@ export function AdminDashboard({
           ) : null}
 
           {/* Team Roster Manager */}
-          {rosterTeamId ? (
+          {rosterTeamId ? (() => {
+            const rosterTeam = relations.teams.find((t) => t.id === rosterTeamId);
+            const rosterTeamLogo =
+              typeof rosterTeam?.data?.logo_url === "string" ? rosterTeam.data.logo_url : null;
+            const existingMemberIds = new Set(rosterMembers.map((m) => String(m.player_id)));
+            const searchNeedle = rosterSearch.trim().toLowerCase();
+            const pickablePlayers = relations.players.filter((p) => {
+              if (!searchNeedle) return true;
+              const hay = [
+                p.label,
+                String(p.data?.display_name ?? ""),
+                String(p.data?.handle ?? ""),
+                String(p.data?.in_game_name ?? ""),
+                String(p.data?.in_game_id ?? ""),
+              ]
+                .join(" ")
+                .toLowerCase();
+              return hay.includes(searchNeedle);
+            });
+            return (
             <div className="space-y-4 rounded-[3px] border border-line border-t-[3px] border-t-cyan bg-surface-card p-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-display text-base text-ivory">
-                  <Users className="h-4 w-4 text-teal-bright" /> Manage Team Roster &amp; Captain
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-line bg-night p-1">
+                    {rosterTeamLogo ? (
+                      <img src={rosterTeamLogo} alt={rosterTeam?.label ?? "Team"} className="h-full w-full object-contain" />
+                    ) : (
+                      <Users className="h-4 w-4 text-teal-bright" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="font-display text-base text-ivory">
+                      Manage Roster &amp; Players {rosterTeam ? `— ${rosterTeam.label}` : ""}
+                    </div>
+                    <p className="text-[11px] text-ivory-muted">
+                      Select already existing players to add them to this team and generate their player cards.
+                    </p>
+                  </div>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setRosterTeamId(null)}>
                   Close
                 </Button>
               </div>
+
               <div className="space-y-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-brass">
+                  Current Roster ({rosterMembers.length})
+                </div>
                 {rosterMembers.length === 0 ? (
-                  <p className="text-xs text-ivory-muted">No members linked yet.</p>
+                  <p className="text-xs text-ivory-muted">No members linked yet. Select existing players below.</p>
                 ) : (
-                  rosterMembers.map((m) => (
+                  rosterMembers.map((m) => {
+                    const pObj = m.player as { avatar_url?: string | null; handle?: string } | undefined;
+                    return (
                     <div
                       key={String(m.id)}
                       className="flex flex-wrap items-center justify-between gap-2 border brass-hairline bg-night px-3 py-2 text-xs"
                     >
-                      <span>
-                        <strong>{String(m.in_game_name)}</strong> ({String(m.in_game_id)}) —{" "}
-                        <span className="uppercase text-brass">{String(m.role)}</span>
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() => void handleRemoveMember(String(m.id))}
-                      >
-                        Remove
-                      </Button>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden border border-line bg-surface-stage">
+                          {pObj?.avatar_url ? (
+                            <img src={pObj.avatar_url} alt={String(m.in_game_name)} className="h-full w-full object-cover object-top" />
+                          ) : (
+                            <span className="font-mono text-[10px] text-brass">
+                              {String(m.in_game_name).slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <span className="truncate">
+                          <strong>{String(m.in_game_name)}</strong> ({String(m.in_game_id)})
+                          {pObj?.handle ? ` · @${pObj.handle}` : ""} —{" "}
+                          <span className="uppercase text-brass">{String(m.role)}</span>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {can("players", "view") ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setCardStudioPlayerId(String(m.player_id));
+                              setRosterTeamId(null);
+                              selectTab("player_cards");
+                            }}
+                          >
+                            <CreditCard className="h-3.5 w-3.5" /> Card
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => void handleRemoveMember(String(m.id))}
+                        >
+                          Remove
+                        </Button>
+                      </div>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
+
+              {/* Multi-Select Existing Players Picker */}
+              <div className="space-y-3 border border-line bg-night/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-teal-bright">
+                    Quick Add Existing Players ({rosterSelectedIds.length} selected)
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="search"
+                      value={rosterSearch}
+                      onChange={(e) => setRosterSearch(e.target.value)}
+                      placeholder="Filter players..."
+                      className="input-ds h-8 w-44 text-xs"
+                    />
+                    <select
+                      value={rosterBulkRole}
+                      onChange={(e) =>
+                        setRosterBulkRole(e.target.value as "captain" | "member" | "sub")
+                      }
+                      className="input-ds h-8 w-28 py-0 text-xs"
+                    >
+                      <option value="member">Member</option>
+                      <option value="captain">Captain</option>
+                      <option value="sub">Sub</option>
+                    </select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="teal"
+                      disabled={rosterSelectedIds.length === 0 || rosterSavingBulk}
+                      onClick={() => void handleBulkAddMembers()}
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                      {rosterSavingBulk
+                        ? "Adding..."
+                        : `Add Selected (${rosterSelectedIds.length})`}
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                  {pickablePlayers.map((p) => {
+                    const alreadyIn = existingMemberIds.has(p.id);
+                    const checked = rosterSelectedIds.includes(p.id);
+                    const av = typeof p.data?.avatar_url === "string" ? p.data.avatar_url : null;
+                    const handleStr = typeof p.data?.handle === "string" ? p.data.handle : "";
+                    const ignStr = typeof p.data?.in_game_name === "string" ? p.data.in_game_name : "";
+                    return (
+                      <label
+                        key={p.id}
+                        className={`flex items-center gap-2 border p-2 text-xs transition-colors ${
+                          alreadyIn
+                            ? "border-line/50 bg-night/40 opacity-60 cursor-default"
+                            : checked
+                              ? "border-teal bg-success-bg text-teal-bright cursor-pointer"
+                              : "border-line bg-night hover:border-brass cursor-pointer"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={alreadyIn}
+                          checked={alreadyIn || checked}
+                          onChange={(e) =>
+                            setRosterSelectedIds((cur) =>
+                              e.target.checked
+                                ? [...cur, p.id]
+                                : cur.filter((id) => id !== p.id),
+                            )
+                          }
+                          className="h-3.5 w-3.5 shrink-0 accent-teal"
+                        />
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-line bg-surface-stage">
+                          {av ? (
+                            <img src={av} alt="" className="h-full w-full object-cover object-top" />
+                          ) : (
+                            <span className="font-mono text-[9px] text-brass">
+                              {p.label.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-semibold">{String(p.data?.display_name ?? p.label)}</div>
+                          <div className="truncate font-mono text-[10px] text-ivory-muted">
+                            {alreadyIn ? "Already on roster" : ignStr || (handleStr ? `@${handleStr}` : "")}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               <form onSubmit={(e) => void handleAddMember(e)} className="grid gap-2 sm:grid-cols-4">
                 <select
                   required
@@ -1823,12 +2060,20 @@ export function AdminDashboard({
                     const id = e.target.value;
                     setNewMemberPlayerId(id);
                     const picked = relations.players.find((p) => p.id === id);
-                    const name = picked?.data?.display_name;
-                    if (typeof name === "string" && name) setNewMemberIgn(name);
+                    const ign =
+                      (typeof picked?.data?.in_game_name === "string" && picked.data.in_game_name) ||
+                      (typeof picked?.data?.display_name === "string" && picked.data.display_name) ||
+                      "";
+                    const igId =
+                      (typeof picked?.data?.in_game_id === "string" && picked.data.in_game_id) ||
+                      (typeof picked?.data?.handle === "string" && picked.data.handle) ||
+                      "";
+                    if (ign) setNewMemberIgn(ign);
+                    if (igId) setNewMemberIgId(igId);
                   }}
                   className="input-ds h-9 py-0 text-xs"
                 >
-                  <option value="">— Player —</option>
+                  <option value="">— Single Player —</option>
                   {relations.players.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
@@ -1867,7 +2112,8 @@ export function AdminDashboard({
                 </div>
               </form>
             </div>
-          ) : null}
+            );
+          })() : null}
 
           {/* Typed Editor Form */}
           {showForm ? (
@@ -2023,6 +2269,13 @@ export function AdminDashboard({
                   </label>
                   <button
                     type="button"
+                    onClick={() => selectTab("player_cards")}
+                    className="h-9 rounded-[3px] border border-brand/60 bg-brand-tint px-3 text-xs font-semibold text-brand-strong hover:border-brand cursor-pointer"
+                  >
+                    Player Cards Studio
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => selectTab("trophies")}
                     className="h-9 rounded-[3px] border border-line bg-surface-elevated px-3 text-xs font-semibold text-fg-secondary hover:border-brass cursor-pointer"
                   >
@@ -2096,6 +2349,24 @@ export function AdminDashboard({
                             }
                             className="mt-1 h-4 w-4 shrink-0 accent-crimson"
                           />
+                        ) : null}
+                        {tab === "teams" && typeof row.logo_url === "string" && row.logo_url ? (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-line bg-night p-1">
+                            <img
+                              src={row.logo_url}
+                              alt={getRowHeading(row)}
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
+                        ) : null}
+                        {tab === "players" && typeof row.avatar_url === "string" && row.avatar_url ? (
+                          <div className="h-11 w-11 shrink-0 overflow-hidden border border-line bg-night">
+                            <img
+                              src={row.avatar_url}
+                              alt={getRowHeading(row)}
+                              className="h-full w-full object-cover object-top"
+                            />
+                          </div>
                         ) : null}
                         <div className="min-w-0 space-y-1 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
@@ -2335,6 +2606,19 @@ export function AdminDashboard({
                               {isPublished ? <FilePenLine className="h-3.5 w-3.5" /> : <FileCheck2 className="h-3.5 w-3.5" />}
                             </Button>
                           </>
+                        ) : null}
+
+                        {!isDeleted && tab === "players" && can("players", "view") ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setCardStudioPlayerId(row.id);
+                              selectTab("player_cards");
+                            }}
+                          >
+                            <CreditCard className="h-3.5 w-3.5" /> Card
+                          </Button>
                         ) : null}
 
                         {!isDeleted && tab === "players" && can("players", "suspend") ? (

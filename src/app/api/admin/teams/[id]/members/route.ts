@@ -39,7 +39,7 @@ export async function GET(
   const sb = getServiceSupabase();
   const { data, error } = await sb
     .from("team_members")
-    .select("*, player:players(id, handle, display_name)")
+    .select("*, player:players(id, handle, display_name, avatar_url, in_game_name, in_game_id)")
     .eq("team_id", id)
     .order("joined_at", { ascending: true });
 
