@@ -27,7 +27,14 @@ import { resolvePlayerTitle, titlesForRole } from "@/lib/titles";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
 import { SignatureImage } from "@/components/players/signature-text";
 import { SignaturePad } from "@/components/players/signature-pad";
+import { AvatarCropModal } from "@/components/players/avatar-crop-modal";
 import { BadgeIcon } from "@/components/players/badge-icon";
+import {
+  cropImageFileToPreset,
+  formatAspectRatioLabel,
+  isSquareImageRatio,
+  readImageFileDimensions,
+} from "@/lib/image-crop";
 import { broadcastSiteUpdate } from "@/components/providers/live-refresh";
 import { playSfx } from "@/lib/sound";
 
@@ -127,6 +134,7 @@ export function EditProfileButton({
   const [handleChangesUsed, setHandleChangesUsed] = useState(initialHandleChangesUsed);
   const [igIdChangesUsed, setIgIdChangesUsed] = useState(initialIgIdChangesUsed);
   const [uploading, setUploading] = useState(false);
+  const [cropCandidate, setCropCandidate] = useState<File | null>(null);
   const [uploadingSignature, setUploadingSignature] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -205,13 +213,11 @@ export function EditProfileButton({
     if (row) void persistShowcase({ badges: [{ id, is_visible: row.is_visible }] });
   };
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadAvatarFile = async (targetFile: File, okNote = "Profile photo updated!") => {
     setUploading(true);
     setMsg(null);
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", targetFile);
     try {
       const res = await fetch("/api/profile/avatar", { method: "POST", body: fd });
       const json = (await res.json()) as { avatar_url?: string; error?: string };
@@ -220,7 +226,7 @@ export function EditProfileButton({
         void playSfx("error");
       } else {
         setAvatarUrl(json.avatar_url);
-        setMsg({ kind: "ok", text: "Profile photo updated!" });
+        setMsg({ kind: "ok", text: okNote });
         void playSfx("success");
         broadcastSiteUpdate();
         router.refresh();
@@ -229,6 +235,32 @@ export function EditProfileButton({
       setMsg({ kind: "err", text: "Network error uploading photo." });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setMsg(null);
+    try {
+      const dims = await readImageFileDimensions(file);
+      if (!isSquareImageRatio(dims.width, dims.height)) {
+        const ratio = formatAspectRatioLabel(dims.width, dims.height);
+        setMsg({
+          kind: "err",
+          text: `Profile photo must be a 1:1 square ratio. Your image is ${dims.width}×${dims.height} (${ratio}). Please crop it by dragging or sliding below.`,
+        });
+        setCropCandidate(file);
+        return;
+      }
+      const processed = await cropImageFileToPreset(file, "avatar");
+      await uploadAvatarFile(processed.file, `Profile photo updated! ${processed.summary}`);
+    } catch (err) {
+      setMsg({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Could not read selected image.",
+      });
     }
   };
 
@@ -442,9 +474,24 @@ export function EditProfileButton({
                       className="hidden"
                     />
                   </label>
-                  <p className="text-[11px] text-ivory-muted">PNG, JPEG, or WebP · Max 5 MB</p>
+                  <p className="text-[11px] text-ivory-muted">
+                    PNG, JPEG, or WebP · 1:1 square only (non-square images open crop tool) · Max 5 MB
+                  </p>
                 </div>
               </div>
+              {cropCandidate ? (
+                <AvatarCropModal
+                  file={cropCandidate}
+                  onCancel={() => {
+                    setCropCandidate(null);
+                    setMsg({ kind: "err", text: "Upload cancelled. Profile photos must use a 1:1 square ratio." });
+                  }}
+                  onConfirm={(croppedFile, summary) => {
+                    setCropCandidate(null);
+                    void uploadAvatarFile(croppedFile, `Profile photo updated! ${summary}`);
+                  }}
+                />
+              ) : null}
 
               <form id="edit-profile-form" onSubmit={handleSave} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">

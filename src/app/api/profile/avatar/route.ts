@@ -5,6 +5,8 @@ import { isSupabaseConfigured } from "@/lib/env";
 import {
   checkRateLimit,
   getClientIp,
+  getImageDimensions,
+  isSquareAspectRatio,
   rateLimitResponse,
   validateImageUploadBytes,
   verifyCsrfOrigin,
@@ -53,6 +55,19 @@ export async function POST(request: NextRequest) {
   const checked = validateImageUploadBytes(bytes, 5 * 1024 * 1024);
   if (!checked.ok) {
     return NextResponse.json({ error: checked.reason }, { status: 400 });
+  }
+
+  const dims = getImageDimensions(bytes, checked.mime);
+  if (!dims || !isSquareAspectRatio(dims.width, dims.height)) {
+    const label = dims ? `${dims.width}×${dims.height}` : "unknown dimensions";
+    return NextResponse.json(
+      {
+        error: `Profile photo must be a 1:1 square ratio (uploaded image is ${label}). Please crop your image to 1:1 before uploading.`,
+        code: "NON_SQUARE_AVATAR",
+        dimensions: dims,
+      },
+      { status: 400 },
+    );
   }
 
   const objectPath = `avatars/${crypto.randomUUID()}.${checked.ext}`;

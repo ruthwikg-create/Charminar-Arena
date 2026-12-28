@@ -12,13 +12,11 @@ import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor, isStaffRole } from "@/lib/auth";
 import { BADGE_CATEGORIES } from "@/lib/badges";
 import { extractPlayerMeta, formatKdRatio } from "@/lib/player-meta";
-import { extractPlayerCard, resolvePlayerCard } from "@/lib/player-card";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getServiceSupabase } from "@/lib/supabase";
 import { resolvePlayerTitle } from "@/lib/titles";
 import { EditProfileButton } from "@/components/players/edit-profile-modal";
 import { PlayerCardSkin } from "@/components/players/player-card-skin";
-import { PlayerCardViewer } from "@/components/players/player-card-viewer";
 import { BadgeShelf } from "@/components/players/player-badge-chip";
 import { SignatureImage } from "@/components/players/signature-text";
 import { BackButton } from "@/components/layout/back-button";
@@ -62,7 +60,7 @@ export default async function PlayerProfilePage({
     short_name: g.short_name,
   }));
 
-  const [trophies, visibleBadges, ownerTrophies, ownerBadges, ownerMetaRes, ownerRoleRes] = await Promise.all([
+  const [trophies, visibleBadges, ownerTrophies, ownerBadges, ownerMetaRes] = await Promise.all([
     getTrophiesForPlayer(player.id),
     getBadgesForPlayer(player.id),
     isOwner ? getTrophiesForPlayer(player.id, true) : Promise.resolve([]),
@@ -70,36 +68,8 @@ export default async function PlayerProfilePage({
     isOwner && isSupabaseConfigured()
       ? getServiceSupabase().from("players").select("in_game_ids").eq("id", player.id).maybeSingle()
       : Promise.resolve({ data: null }),
-    isOwner && isSupabaseConfigured()
-      ? getServiceSupabase()
-          .from("team_members")
-          .select("team_id, role")
-          .eq("player_id", player.id)
-      : Promise.resolve({ data: null }),
   ]);
   const ownerMeta = extractPlayerMeta(ownerMetaRes?.data?.in_game_ids);
-
-  // Player Card is strictly private to the profile owner — NEVER computed or exposed to other visitors.
-  const ownerCard = (() => {
-    if (!isOwner) return null;
-    const rawMems = (ownerRoleRes?.data ?? []) as Array<{ team_id: string; role: string }>;
-    const teamIds = new Set(teams.map((t) => t.id));
-    const validMems = rawMems.filter((m) => teamIds.has(m.team_id));
-    const primaryMem = validMems.find((m) => m.role === "captain") ?? validMems[0] ?? null;
-    const primaryTeam = primaryMem
-      ? (teams.find((t) => t.id === primaryMem.team_id) ?? null)
-      : (teams[0] ?? null);
-    const storedCard = isSupabaseConfigured()
-      ? extractPlayerCard(ownerMetaRes?.data?.in_game_ids)
-      : null;
-    const resolved = resolvePlayerCard({
-      player,
-      team: primaryTeam,
-      teamRole: primaryMem?.role ?? null,
-      config: storedCard,
-    });
-    return resolved.enabled ? resolved : null;
-  })();
 
   const showcaseTrophies = ownerTrophies.map((t) => ({
     id: t.id,
@@ -306,9 +276,6 @@ export default async function PlayerProfilePage({
           </div>
         </div>
       </PlayerCardSkin>
-
-      {/* Owner-Only Official Player Card (Front & Back + PNG Download) */}
-      {isOwner && ownerCard ? <PlayerCardViewer card={ownerCard} /> : null}
 
       {/* Career Card */}
       <section className="space-y-4">

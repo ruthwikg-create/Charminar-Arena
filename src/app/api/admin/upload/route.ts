@@ -5,7 +5,9 @@ import { isSupabaseConfigured } from "@/lib/env";
 import {
   checkRateLimit,
   getClientIp,
+  getImageDimensions,
   getUserAgent,
+  isSquareAspectRatio,
   rateLimitResponse,
   validateImageUploadBytes,
   verifyCsrfOrigin,
@@ -21,7 +23,6 @@ const ALLOWED_FOLDERS = new Set([
   "news",
   "tournaments",
   "players",
-  "cards",
 ]);
 
 export async function POST(request: NextRequest) {
@@ -44,11 +45,7 @@ export async function POST(request: NextRequest) {
 
   // Allow scoped sub-admins to upload images for the area they manage (super admins pass all).
   const targetArea =
-    folder === "players" || folder === "cards"
-      ? "players"
-      : folder === "logos"
-        ? "teams"
-        : "content";
+    folder === "players" ? "players" : folder === "logos" ? "teams" : "content";
   let authRes = await authorizeAdminApi({ area: targetArea, action: "edit" });
   if (!authRes.ok && targetArea !== "content") {
     authRes = await authorizeAdminApi({ area: "content", action: "edit" });
@@ -69,6 +66,22 @@ export async function POST(request: NextRequest) {
   const checked = validateImageUploadBytes(bytes, 5 * 1024 * 1024);
   if (!checked.ok) {
     return NextResponse.json({ error: checked.reason }, { status: 400 });
+  }
+
+  const requireSquare = String(formData.get("require_square") ?? "") === "1";
+  if (requireSquare) {
+    const dims = getImageDimensions(bytes, checked.mime);
+    if (!dims || !isSquareAspectRatio(dims.width, dims.height)) {
+      const label = dims ? `${dims.width}×${dims.height}` : "unknown dimensions";
+      return NextResponse.json(
+        {
+          error: `Profile photo must be a 1:1 square ratio (uploaded image is ${label}). Please crop your image to 1:1 before uploading.`,
+          code: "NON_SQUARE_AVATAR",
+          dimensions: dims,
+        },
+        { status: 400 },
+      );
+    }
   }
 
   // Always rename files randomly to prevent path traversal or name collisions

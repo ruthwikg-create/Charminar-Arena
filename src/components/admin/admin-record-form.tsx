@@ -7,9 +7,13 @@ import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { buildYouTubeThumbUrl, parseYouTubeVideoId } from "@/lib/youtube";
 import {
   cropImageFileToPreset,
+  formatAspectRatioLabel,
   IMAGE_CROP_SPECS,
+  isSquareImageRatio,
+  readImageFileDimensions,
   type ImageCropPreset,
 } from "@/lib/image-crop";
+import { AvatarCropModal } from "@/components/players/avatar-crop-modal";
 import {
   ADMIN_FIELD_SCHEMAS,
   type FieldDef,
@@ -82,7 +86,7 @@ export function AdminRecordForm({
   onCancel: () => void;
   relations: RelationOptionsMap;
   fieldErrors: Record<string, string[] | undefined>;
-  onUploadFile: (file: File) => Promise<string | null>;
+  onUploadFile: (file: File, options?: { requireSquare?: boolean }) => Promise<string | null>;
   saving: boolean;
 }) {
   const fields = ADMIN_FIELD_SCHEMAS[tab] ?? [];
@@ -94,6 +98,10 @@ export function AdminRecordForm({
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [uploadNotice, setUploadNotice] = useState<Record<string, { kind: "ok" | "err"; text: string }>>({});
   const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
+  const [avatarCropPending, setAvatarCropPending] = useState<{
+    fieldName: string;
+    file: File;
+  } | null>(null);
 
   const setField = (name: string, nextVal: unknown) => {
     onChange({ ...value, [name]: nextVal });
@@ -136,27 +144,15 @@ export function AdminRecordForm({
     await onSubmit(value);
   };
 
-  const handleFilePick = async (
+  const finishUpload = async (
     fieldName: string,
-    file: File | undefined,
-    imageSpec?: ImageCropPreset,
+    uploadTarget: File,
+    cropSummary: string,
+    requireSquare: boolean,
   ) => {
-    if (!file) return;
     setUploadingField(fieldName);
-    setUploadNotice((cur) => {
-      const next = { ...cur };
-      delete next[fieldName];
-      return next;
-    });
     try {
-      let uploadTarget = file;
-      let cropSummary = "";
-      if (imageSpec) {
-        const processed = await cropImageFileToPreset(file, imageSpec);
-        uploadTarget = processed.file;
-        cropSummary = processed.summary;
-      }
-      const url = await onUploadFile(uploadTarget);
+      const url = await onUploadFile(uploadTarget, { requireSquare });
       if (url) {
         setField(fieldName, url);
         if (cropSummary) {
@@ -174,7 +170,49 @@ export function AdminRecordForm({
           },
         }));
       }
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
+  const handleFilePick = async (
+    fieldName: string,
+    file: File | undefined,
+    imageSpec?: ImageCropPreset,
+  ) => {
+    if (!file) return;
+    setUploadNotice((cur) => {
+      const next = { ...cur };
+      delete next[fieldName];
+      return next;
+    });
+    try {
+      if (imageSpec === "avatar") {
+        const dims = await readImageFileDimensions(file);
+        if (!isSquareImageRatio(dims.width, dims.height)) {
+          const ratio = formatAspectRatioLabel(dims.width, dims.height);
+          setUploadNotice((cur) => ({
+            ...cur,
+            [fieldName]: {
+              kind: "err",
+              text: `Profile photo must be 1:1 square (got ${dims.width}×${dims.height}, ${ratio}). Drag or slide the crop box to make it 1:1.`,
+            },
+          }));
+          setAvatarCropPending({ fieldName, file });
+          return;
+        }
+      }
+      setUploadingField(fieldName);
+      let uploadTarget = file;
+      let cropSummary = "";
+      if (imageSpec) {
+        const processed = await cropImageFileToPreset(file, imageSpec);
+        uploadTarget = processed.file;
+        cropSummary = processed.summary;
+      }
+      await finishUpload(fieldName, uploadTarget, cropSummary, imageSpec === "avatar");
     } catch (err) {
+      setUploadingField(null);
       setUploadNotice((cur) => ({
         ...cur,
         [fieldName]: {
@@ -182,8 +220,6 @@ export function AdminRecordForm({
           text: err instanceof Error ? err.message : "Could not process selected image.",
         },
       }));
-    } finally {
-      setUploadingField(null);
     }
   };
 
@@ -726,6 +762,27 @@ export function AdminRecordForm({
           </Button>
         ) : null}
       </div>
+      {avatarCropPending ? (
+        <AvatarCropModal
+          file={avatarCropPending.file}
+          onCancel={() => {
+            const fieldName = avatarCropPending.fieldName;
+            setAvatarCropPending(null);
+            setUploadNotice((cur) => ({
+              ...cur,
+              [fieldName]: {
+                kind: "err",
+                text: "Upload cancelled. Profile photos must use a 1:1 square ratio.",
+              },
+            }));
+          }}
+          onConfirm={(croppedFile, summary) => {
+            const fieldName = avatarCropPending.fieldName;
+            setAvatarCropPending(null);
+            void finishUpload(fieldName, croppedFile, summary, true);
+          }}
+        />
+      ) : null}
     </form>
   );
 }

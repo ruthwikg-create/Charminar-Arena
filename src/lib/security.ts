@@ -234,3 +234,108 @@ export function validateImageUploadBytes(
 
   return { ok: false, reason: "Only valid PNG, JPEG, or WebP images are permitted." };
 }
+
+function readUint16BE(bytes: Uint8Array, offset: number): number {
+  return (bytes[offset]! << 8) | bytes[offset + 1]!;
+}
+
+function readUint32BE(bytes: Uint8Array, offset: number): number {
+  return (
+    ((bytes[offset]! << 24) >>> 0) +
+    (bytes[offset + 1]! << 16) +
+    (bytes[offset + 2]! << 8) +
+    bytes[offset + 3]!
+  );
+}
+
+function readUint24LE(bytes: Uint8Array, offset: number): number {
+  return bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16);
+}
+
+/**
+ * Extracts width & height directly from PNG, JPEG, or WebP binary headers.
+ * Returns null if the dimensions cannot be decoded safely.
+ */
+export function getImageDimensions(
+  bytes: Uint8Array,
+  mime: AllowedUploadMime,
+): { width: number; height: number } | null {
+  if (mime === "image/png") {
+    // PNG IHDR chunk starts at byte 16 (width uint32 BE, height uint32 BE)
+    if (bytes.length < 24) return null;
+    const width = readUint32BE(bytes, 16);
+    const height = readUint32BE(bytes, 20);
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+
+  if (mime === "image/jpeg") {
+    let i = 2;
+    while (i + 9 < bytes.length) {
+      if (bytes[i] !== 0xff) {
+        i += 1;
+        continue;
+      }
+      while (i < bytes.length && bytes[i] === 0xff) i += 1;
+      if (i >= bytes.length) break;
+      const marker = bytes[i]!;
+      i += 1;
+      // Standalone markers without length
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+        continue;
+      }
+      if (i + 2 > bytes.length) break;
+      const segLen = readUint16BE(bytes, i);
+      if (segLen < 2 || i + segLen > bytes.length) break;
+      // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15
+      const isSof =
+        marker >= 0xc0 &&
+        marker <= 0xcf &&
+        marker !== 0xc4 &&
+        marker !== 0xc8 &&
+        marker !== 0xcc;
+      if (isSof && segLen >= 7) {
+        const height = readUint16BE(bytes, i + 3);
+        const width = readUint16BE(bytes, i + 5);
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+      i += segLen;
+    }
+    return null;
+  }
+
+  if (mime === "image/webp") {
+    if (bytes.length < 30) return null;
+    const chunk = String.fromCharCode(bytes[12]!, bytes[13]!, bytes[14]!, bytes[15]!);
+    if (chunk === "VP8X") {
+      const width = readUint24LE(bytes, 24) + 1;
+      const height = readUint24LE(bytes, 27) + 1;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (chunk === "VP8L" && bytes[20] === 0x2f) {
+      const b0 = bytes[21]!;
+      const b1 = bytes[22]!;
+      const b2 = bytes[23]!;
+      const b3 = bytes[24]!;
+      const width = 1 + (((b1 & 0x3f) << 8) | b0);
+      const height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (chunk === "VP8 ") {
+      // Lossy VP8 bitstream frame header starts at byte 20; sync code 9D 01 2A at byte 23..25
+      if (bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+        const width = (bytes[26]! | (bytes[27]! << 8)) & 0x3fff;
+        const height = (bytes[28]! | (bytes[29]! << 8)) & 0x3fff;
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+    }
+    return null;
+  }
+
+  return null;
+}
+
+/** Strict 1:1 square check (allows tiny <= 1% rounding difference). */
+export function isSquareAspectRatio(width: number, height: number, tolerance = 0.01): boolean {
+  if (width <= 0 || height <= 0) return false;
+  return Math.abs(width - height) / Math.max(width, height) <= tolerance;
+}

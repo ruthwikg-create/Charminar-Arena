@@ -6,8 +6,6 @@ export type ImageCropPreset =
   | "gallery_photo"
   | "square_logo"
   | "avatar"
-  | "card_portrait"
-  | "card_background"
   | "ad_marquee_logo"
   | "ad_banner";
 
@@ -78,24 +76,7 @@ export const IMAGE_CROP_SPECS: Record<ImageCropPreset, ImageCropSpec> = {
     ratioLabel: "1:1",
     focalY: 0.2,
     mode: "cover",
-    note: "Square player portrait cropped near top-center.",
-  },
-  card_portrait: {
-    width: 1080,
-    height: 1350,
-    ratioLabel: "4:5",
-    focalY: 0.2,
-    mode: "contain",
-    preserveAlpha: true,
-    note: "Player card cutout/portrait (4:5). Transparent PNG cutouts work best so the team name shows behind the player.",
-  },
-  card_background: {
-    width: 1080,
-    height: 1350,
-    ratioLabel: "4:5",
-    focalY: 0.5,
-    mode: "cover",
-    note: "Custom front or back player card background artwork (4:5).",
+    note: "Strict 1:1 square profile photo. Non-square photos prompt you to crop to 1:1.",
   },
   ad_marquee_logo: {
     width: 256,
@@ -129,6 +110,49 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
     };
     img.src = objectUrl;
   });
+}
+
+/** Strict 1:1 check matching server validation (allows <= 1% rounding error). */
+export function isSquareImageRatio(width: number, height: number, tolerance = 0.01): boolean {
+  if (width <= 0 || height <= 0) return false;
+  return Math.abs(width - height) / Math.max(width, height) <= tolerance;
+}
+
+/** Formats a friendly aspect ratio label such as "16:9", "4:3", "3:4", or "1:1". */
+export function formatAspectRatioLabel(width: number, height: number): string {
+  if (width <= 0 || height <= 0) return "unknown";
+  const r = width / height;
+  if (isSquareImageRatio(width, height)) return "1:1";
+  const common: Array<[number, string]> = [
+    [16 / 9, "16:9"],
+    [9 / 16, "9:16"],
+    [4 / 3, "4:3"],
+    [3 / 4, "3:4"],
+    [3 / 2, "3:2"],
+    [2 / 3, "2:3"],
+    [4 / 5, "4:5"],
+    [5 / 4, "5:4"],
+    [21 / 9, "21:9"],
+    [2 / 1, "2:1"],
+    [1 / 2, "1:2"],
+  ];
+  for (const [val, label] of common) {
+    if (Math.abs(r - val) < 0.04) return label;
+  }
+  return r >= 1 ? `${r.toFixed(2)}:1` : `1:${(1 / r).toFixed(2)}`;
+}
+
+/** Inspects an image file's natural pixel dimensions in the browser. */
+export async function readImageFileDimensions(
+  file: File,
+): Promise<{ width: number; height: number }> {
+  const img = await loadImageElement(file);
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  if (!width || !height) {
+    throw new Error("Selected image has invalid dimensions.");
+  }
+  return { width, height };
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number): Promise<Blob | null> {

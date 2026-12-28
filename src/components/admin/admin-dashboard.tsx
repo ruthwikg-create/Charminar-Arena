@@ -8,7 +8,6 @@ import {
   Ban,
   CheckCircle2,
   Copy,
-  CreditCard,
   Database,
   ExternalLink,
   Eye,
@@ -59,7 +58,6 @@ import { DatabaseSetupPanel } from "@/components/admin/database-setup-panel";
 import { EmailQueuePanel } from "@/components/admin/email-queue-panel";
 import { ReportsPanel } from "@/components/admin/reports-panel";
 import { ChangeRequestsPanel } from "@/components/admin/change-requests-panel";
-import { PlayerCardStudio } from "@/components/admin/player-card-studio";
 import { safeFetchJson } from "@/components/admin/admin-http";
 import {
   broadcastSiteUpdate,
@@ -96,7 +94,6 @@ type TabKey =
   | "games"
   | "teams"
   | "players"
-  | "player_cards"
   | "change_requests"
   | "trophies"
   | "badges"
@@ -153,7 +150,6 @@ const SIDEBAR_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
       { key: "games", label: "Games", area: "content" },
       { key: "teams", label: "Teams", area: "teams" },
       { key: "players", label: "Players & Bans", area: "players" },
-      { key: "player_cards", label: "Player Cards", area: "players" },
       { key: "change_requests", label: "Change Requests", area: "players" },
       { key: "trophies", label: "Trophies & Awards", area: "players" },
       { key: "badges", label: "Badges & Roles", area: "players" },
@@ -181,7 +177,6 @@ const SPECIAL_TABS = new Set<TabKey>([
   "emails",
   "reports",
   "change_requests",
-  "player_cards",
 ]);
 
 type GenericRow = Record<string, unknown> & { id: string };
@@ -571,7 +566,6 @@ export function AdminDashboard({
   const [newMemberIgn, setNewMemberIgn] = useState("");
   const [newMemberIgId, setNewMemberIgId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState<"captain" | "member" | "sub">("member");
-  const [cardStudioPlayerId, setCardStudioPlayerId] = useState<string | null>(null);
 
   // Tournament postpone/cancel modal
   const [tActionModal, setTActionModal] = useState<{
@@ -1245,9 +1239,15 @@ export function AdminDashboard({
     }
   };
 
-  const handleUploadFile = async (file: File): Promise<string | null> => {
+  const handleUploadFile = async (
+    file: File,
+    options?: { requireSquare?: boolean },
+  ): Promise<string | null> => {
     const fd = new FormData();
     fd.append("file", file);
+    if (options?.requireSquare) {
+      fd.append("require_square", "1");
+    }
     const folder =
       tab === "home_banners" || tab === "sponsor_ads"
         ? "banners"
@@ -1255,13 +1255,11 @@ export function AdminDashboard({
           ? "logos"
           : tab === "players"
             ? "players"
-            : tab === "player_cards"
-              ? "cards"
-              : tab === "news"
-                ? "news"
-                : tab === "tournaments"
-                  ? "tournaments"
-                  : "gallery";
+            : tab === "news"
+              ? "news"
+              : tab === "tournaments"
+                ? "tournaments"
+                : "gallery";
     fd.append("folder", folder);
     const res = await safeFetchJson<{ url?: string }>("/api/admin/upload", {
       method: "POST",
@@ -1571,11 +1569,6 @@ export function AdminDashboard({
           isSuperAdmin={isSuperAdmin}
           onRecheck={recheckSchema}
           checking={checkingSchema}
-        />
-      ) : tab === "player_cards" ? (
-        <PlayerCardStudio
-          canEdit={can("players", "edit")}
-          initialPlayerId={cardStudioPlayerId}
         />
       ) : tab === "change_requests" ? (
         <ChangeRequestsPanel
@@ -1934,19 +1927,6 @@ export function AdminDashboard({
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        {can("players", "view") ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setCardStudioPlayerId(String(m.player_id));
-                              setRosterTeamId(null);
-                              selectTab("player_cards");
-                            }}
-                          >
-                            <CreditCard className="h-3.5 w-3.5" /> Card
-                          </Button>
-                        ) : null}
                         <Button
                           size="sm"
                           variant="danger"
@@ -2267,13 +2247,6 @@ export function AdminDashboard({
                     />
                     Ban List Only
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => selectTab("player_cards")}
-                    className="h-9 rounded-[3px] border border-brand/60 bg-brand-tint px-3 text-xs font-semibold text-brand-strong hover:border-brand cursor-pointer"
-                  >
-                    Player Cards Studio
-                  </button>
                   <button
                     type="button"
                     onClick={() => selectTab("trophies")}
@@ -2606,19 +2579,6 @@ export function AdminDashboard({
                               {isPublished ? <FilePenLine className="h-3.5 w-3.5" /> : <FileCheck2 className="h-3.5 w-3.5" />}
                             </Button>
                           </>
-                        ) : null}
-
-                        {!isDeleted && tab === "players" && can("players", "view") ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setCardStudioPlayerId(row.id);
-                              selectTab("player_cards");
-                            }}
-                          >
-                            <CreditCard className="h-3.5 w-3.5" /> Card
-                          </Button>
                         ) : null}
 
                         {!isDeleted && tab === "players" && can("players", "suspend") ? (
