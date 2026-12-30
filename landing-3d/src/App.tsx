@@ -1,3 +1,4 @@
+import { CampusSection } from "./components/CampusSection";
 import { CompetitionHub } from "./components/CompetitionHub";
 import { ContactSection } from "./components/ContactSection";
 import { EngineLabSection } from "./components/EngineLabSection";
@@ -28,6 +29,7 @@ export function App() {
           <PrizesTeamsSection />
           <EngineLabSection reducedMotion={reducedMotion} />
           <GallerySection />
+          <CampusSection />
           <RulesFaqSection />
           <ContactSection />
         </div>

@@ -2599,6 +2599,47 @@ textarea {
   }
 }
 
+/* ---------- Account Modal ---------- */
+
+.ca-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.ca-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: #0e0e11;
+  border: 1px solid var(--red);
+  padding: 24px 26px 26px;
+}
+
+.ca-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ca-modal-top .es-kicker {
+  margin-bottom: 0;
+}
+
+.ca-modal-form {
+  margin-top: 18px;
+}
+
+.es-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 @media print {
   .ca-navbar,
   .es-hero,

@@ -101,7 +101,7 @@ export function ContactSection() {
     <section id="contact" className="es-section es-register-band" aria-labelledby="contact-heading">
       <div className="es-reg-grid">
         <div className="es-reg-info">
-          <span className="es-kicker">09 · Online Lobby Signup</span>
+          <span className="es-kicker">10 · Online Lobby Signup</span>
           <h2 id="contact-heading" className="es-sec-title">
             Join The Next Lobby
           </h2>

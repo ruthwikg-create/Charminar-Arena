@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, User, X } from "lucide-react";
+import { AccountModal, loadStoredSession, type AccountSession } from "./AccountModal";
 
 const SHEET_NAV = [
   { label: "Online Events", href: "#tournaments" },
@@ -8,12 +9,19 @@ const SHEET_NAV = [
   { label: "What To Expect", href: "#transparency" },
   { label: "Seeded Squads", href: "#teams" },
   { label: "3D & Shader Lab", href: "#engines" },
+  { label: "Host at College", href: "#campus" },
   { label: "Rules & FAQ", href: "#rules" },
   { label: "Register Squad", href: "#contact" },
 ] as const;
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [session, setSession] = useState<AccountSession | null>(null);
+
+  useEffect(() => {
+    setSession(loadStoredSession());
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -46,12 +54,21 @@ export function Navbar() {
           <a href="#tournaments">Events</a>
           <a href="#format">Schedule</a>
           <a href="#standings">Standings</a>
-          <a href="#transparency">Info</a>
-          <a href="#teams">Teams</a>
+          <a href="#campus">Colleges</a>
           <a href="#rules">Rules</a>
         </nav>
 
         <div className="ca-navbar-actions">
+          <button
+            type="button"
+            className="ca-oval"
+            aria-label={session ? `Account: ${session.name}` : "Sign in or create account"}
+            onClick={() => setAccountOpen(true)}
+          >
+            <User size={14} strokeWidth={2.2} aria-hidden="true" />
+            <span className="ca-oval-label">{session ? session.name.split(" ")[0] : "Sign In"}</span>
+          </button>
+
           <button
             type="button"
             className="ca-oval"
@@ -116,6 +133,14 @@ export function Navbar() {
             </div>
           </div>
         </>
+      )}
+
+      {accountOpen && (
+        <AccountModal
+          session={session}
+          onSessionChange={setSession}
+          onClose={() => setAccountOpen(false)}
+        />
       )}
     </>
   );

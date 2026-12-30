@@ -42,12 +42,14 @@ export function Footer() {
           <div>
             <h4>Players</h4>
             <a href="#teams">Seeded Squads</a>
+            <a href="#campus">Host at College</a>
             <a href="#engines">3D &amp; Shader Lab</a>
             <a href="#rules">Simple Rules</a>
             <a href="#contact">Join Lobby</a>
           </div>
           <div>
             <h4>Community</h4>
+            <a href="mailto:charminararena@gmail.com">charminararena@gmail.com</a>
             <a href="https://discord.com" target="_blank" rel="noopener noreferrer">Discord</a>
             <a href="https://instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a>
             <a href="https://x.com" target="_blank" rel="noopener noreferrer">X / Twitter</a>
