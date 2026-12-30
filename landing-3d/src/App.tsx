@@ -7,6 +7,7 @@ import { Footer } from "./components/Footer";
 import { FormatSection } from "./components/FormatSection";
 import { GallerySection } from "./components/GallerySection";
 import { Hero } from "./components/Hero";
+import { ItachiIntro } from "./components/ItachiIntro";
 import { Navbar } from "./components/Navbar";
 import { PrizesTeamsSection } from "./components/PrizesTeamsSection";
 import { RulesFaqSection } from "./components/RulesFaqSection";
@@ -17,6 +18,7 @@ import { ArenaStoreProvider } from "./store/useArenaStore";
 export function App() {
   const reducedMotion = useReducedMotion();
   const [adminOpen, setAdminOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState(() => !reducedMotion);
 
   return (
     <ArenaStoreProvider>
@@ -25,7 +27,7 @@ export function App() {
         <Navbar onOpenAdmin={() => setAdminOpen(true)} />
 
         <main id="main-content">
-          <Hero reducedMotion={reducedMotion} />
+          <Hero reducedMotion={reducedMotion} ready={!showIntro} />
           <div className="es-container">
             <TournamentsSection />
             <FormatSection />
@@ -40,6 +42,12 @@ export function App() {
 
         <Footer onOpenAdmin={() => setAdminOpen(true)} />
         {adminOpen && <AdminPanelModal onClose={() => setAdminOpen(false)} />}
+        {showIntro && (
+          <ItachiIntro
+            reducedMotion={reducedMotion}
+            onDone={() => setShowIntro(false)}
+          />
+        )}
       </div>
     </ArenaStoreProvider>
   );

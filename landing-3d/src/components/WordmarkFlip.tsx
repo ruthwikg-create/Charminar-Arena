@@ -13,8 +13,8 @@ interface WordmarkFrame {
 }
 
 /**
- * Continuous hard-cut wordmark using exclusively hand-lettered brush, chalk,
- * marker, and graffiti webfonts matching the raw street style requested.
+ * Huge centered wordmark inspired by https://anoma.ly/, cycling continuously
+ * across 8 raw hand-lettered / brush / chalk / marker webfonts.
  */
 const FRAMES: WordmarkFrame[] = [
   {
@@ -22,7 +22,7 @@ const FRAMES: WordmarkFrame[] = [
     font: '"Sedgwick Ave Display", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 0.9,
+    scale: 0.88,
     rotate: -1.4,
     tracking: "0.02em",
     lineHeight: 0.92,
@@ -32,7 +32,7 @@ const FRAMES: WordmarkFrame[] = [
     font: '"Permanent Marker", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 0.74,
+    scale: 0.72,
     rotate: -2.0,
     tracking: "0.02em",
     lineHeight: 0.98,
@@ -42,7 +42,7 @@ const FRAMES: WordmarkFrame[] = [
     font: '"East Sea Dokdo", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 1.18,
+    scale: 1.15,
     rotate: -1.0,
     tracking: "0.03em",
     lineHeight: 0.76,
@@ -52,7 +52,7 @@ const FRAMES: WordmarkFrame[] = [
     font: '"Caveat Brush", cursive',
     line1: "Charminar",
     line2: "Arena",
-    scale: 0.98,
+    scale: 0.96,
     rotate: 1.2,
     tracking: "0.01em",
     lineHeight: 0.86,
@@ -62,27 +62,27 @@ const FRAMES: WordmarkFrame[] = [
     font: '"Sedgwick Ave", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 0.78,
+    scale: 0.8,
     rotate: -1.6,
     tracking: "0.02em",
-    lineHeight: 0.96,
+    lineHeight: 0.95,
   },
   {
     id: "finger-paint",
     font: '"Finger Paint", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 0.66,
+    scale: 0.63,
     rotate: 0.8,
     tracking: "0.01em",
-    lineHeight: 1.04,
+    lineHeight: 1.02,
   },
   {
     id: "kalam-bold",
     font: '"Kalam", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 0.78,
+    scale: 0.79,
     rotate: -1.2,
     tracking: "0.02em",
     lineHeight: 0.94,
@@ -93,8 +93,8 @@ const FRAMES: WordmarkFrame[] = [
     font: '"Rock Salt", cursive',
     line1: "CHARMINAR",
     line2: "ARENA",
-    scale: 0.52,
-    rotate: -2.2,
+    scale: 0.48,
+    rotate: -2.0,
     tracking: "0.02em",
     lineHeight: 1.24,
   },
@@ -107,19 +107,19 @@ export function WordmarkFlip({ reducedMotion }: { reducedMotion: boolean }) {
     if (reducedMotion) return;
     const id = window.setInterval(() => {
       setFrameIdx((prev) => (prev + 1) % FRAMES.length);
-    }, 380);
+    }, 340);
     return () => window.clearInterval(id);
   }, [reducedMotion]);
 
   const active = reducedMotion ? FRAMES[0] : FRAMES[frameIdx];
 
   return (
-    <div className="es-flip-wrap es-gsap-in">
+    <div className="es-flip-wrap es-flip-wrap--hero">
       <svg className="es-flip-defs" aria-hidden="true" focusable="false">
         <defs>
           <filter id="es-brush-grit" x="-4%" y="-6%" width="108%" height="112%">
             <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="2" seed="11" result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </defs>
       </svg>
@@ -128,7 +128,7 @@ export function WordmarkFlip({ reducedMotion }: { reducedMotion: boolean }) {
         <span className="es-sr-only">Charminar Arena</span>
         <span
           aria-hidden="true"
-          className="es-flip-word is-brush"
+          className="es-flip-word es-flip-word--center is-brush"
           style={{
             fontFamily: active.font,
             fontWeight: active.weight ?? 400,
