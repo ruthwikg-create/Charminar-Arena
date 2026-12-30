@@ -1,0 +1,16 @@
+{
+  "name": "Charminar Arena — Online Community Tournaments",
+  "short_name": "Charminar Arena",
+  "description": "Free play-from-home Hyderabad esports community tournament hub. No physical arena, no broadcast, no cash prize pool, and no DigiLocker required.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#dc1f3a",
+  "icons": [
+    {
+      "src": "/favicon.webp",
+      "sizes": "128x128",
+      "type": "image/webp"
+    }
+  ]
+}

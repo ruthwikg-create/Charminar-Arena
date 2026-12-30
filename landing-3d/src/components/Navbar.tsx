@@ -1,0 +1,122 @@
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+
+const SHEET_NAV = [
+  { label: "Online Events", href: "#tournaments" },
+  { label: "Format & Schedule", href: "#format" },
+  { label: "Standings & Wasm Calc", href: "#standings" },
+  { label: "What To Expect", href: "#transparency" },
+  { label: "Seeded Squads", href: "#teams" },
+  { label: "3D & Shader Lab", href: "#engines" },
+  { label: "Rules & FAQ", href: "#rules" },
+  { label: "Register Squad", href: "#contact" },
+] as const;
+
+export function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  return (
+    <>
+      <header className="ca-navbar">
+        <a href="#top" className="ca-navbar-brand" aria-label="Charminar Arena home">
+          <img
+            src="/images/header-logo-crimson.webp"
+            alt="Charminar Arena"
+            width={1099}
+            height={300}
+            className="bs-header-logo"
+          />
+        </a>
+
+        <nav className="ca-navbar-quick" aria-label="Primary sections">
+          <a href="#tournaments">Events</a>
+          <a href="#format">Schedule</a>
+          <a href="#standings">Standings</a>
+          <a href="#transparency">Info</a>
+          <a href="#teams">Teams</a>
+          <a href="#rules">Rules</a>
+        </nav>
+
+        <div className="ca-navbar-actions">
+          <button
+            type="button"
+            className="ca-oval"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="ca-menu-sheet"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span className="ca-oval-label">Menu</span>
+          </button>
+
+          <a href="#contact" className="ca-oval ca-oval--solid">
+            <span>Register</span>
+            <ArrowUpRight size={14} strokeWidth={2.4} aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      {menuOpen && (
+        <>
+          <div
+            className="ca-sheet-scrim"
+            aria-hidden="true"
+            onClick={() => setMenuOpen(false)}
+          />
+          <div
+            id="ca-menu-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="ca-menu-sheet"
+          >
+            <div className="ca-sheet-top">
+              <span className="ca-sheet-eyebrow">Charminar Arena · Online Community</span>
+              <button
+                type="button"
+                className="ca-oval"
+                aria-label="Close menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                <X size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>Close</span>
+              </button>
+            </div>
+
+            <div className="ca-sheet-grid">
+              {SHEET_NAV.map((item, idx) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="ca-sheet-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span className="ca-sheet-link-left">
+                    <span className="ca-sheet-idx">0{idx + 1}</span>
+                    <span>{item.label}</span>
+                  </span>
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

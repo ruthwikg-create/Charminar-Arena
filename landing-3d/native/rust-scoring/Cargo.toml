@@ -1,0 +1,12 @@
+[package]
+name = "charminar-scoring"
+version = "0.1.0"
+edition = "2021"
+description = "WebAssembly scoring and tiebreaker module for Charminar Arena online lobbies"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
