@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
-interface Crow {
+interface Raven {
   x: number;
   y: number;
   vx: number;
@@ -10,8 +10,8 @@ interface Crow {
   flapSpeed: number;
   phase: number;
   delay: number;
-  depth: number;
   grow: number;
+  tiltJitter: number;
 }
 
 interface Feather {
@@ -21,139 +21,96 @@ interface Feather {
   vy: number;
   rot: number;
   vrot: number;
+  swayPhase: number;
   len: number;
   alpha: number;
   crimson: boolean;
 }
 
-function drawCrow(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  scale: number,
-  flap: number,
-  heading: number,
-  fill: string,
-  rimColor: string,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(heading * 0.18);
-  ctx.scale(scale, scale);
-
-  const lift = Math.sin(flap);
-  const wingY = lift * 28;
-  const tipY = Math.sin(flap - 0.55) * 42;
-
-  // Back sweeping wing with splayed feathers
-  ctx.beginPath();
-  ctx.moveTo(2, -3);
-  ctx.quadraticCurveTo(-10, wingY * 0.55 - 18, -36, tipY - 22);
-  ctx.lineTo(-46, tipY - 12);
-  ctx.lineTo(-39, tipY - 6);
-  ctx.lineTo(-44, tipY + 1);
-  ctx.quadraticCurveTo(-24, wingY * 0.35 + 4, -8, 2);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-
-  // Streamlined body, fanned tail, and sharp beak
-  ctx.beginPath();
-  ctx.moveTo(22, 0);
-  ctx.lineTo(13, -4);
-  ctx.quadraticCurveTo(3, -8, -9, -3);
-  ctx.lineTo(-27, -2);
-  ctx.lineTo(-34, 2);
-  ctx.lineTo(-28, 6);
-  ctx.lineTo(-32, 9);
-  ctx.lineTo(-21, 7);
-  ctx.quadraticCurveTo(-6, 9, 9, 3);
-  ctx.lineTo(14, 1);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-
-  // Front sweeping wing silhouette
-  ctx.beginPath();
-  ctx.moveTo(6, -2);
-  ctx.quadraticCurveTo(-4, wingY - 22, -24, tipY - 30);
-  ctx.lineTo(-32, tipY - 22);
-  ctx.lineTo(-28, tipY - 16);
-  ctx.lineTo(-34, tipY - 10);
-  ctx.lineTo(-22, tipY - 3);
-  ctx.quadraticCurveTo(-8, wingY * 0.4 + 6, -4, 4);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-
-  // Thin lunar rim highlight
-  ctx.beginPath();
-  ctx.moveTo(18, -1);
-  ctx.quadraticCurveTo(3, -8, -12, wingY * 0.45 - 12);
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawFeather(
-  ctx: CanvasRenderingContext2D,
-  f: Feather,
-  fade: number,
-) {
+function drawRealisticFeather(ctx: CanvasRenderingContext2D, f: Feather, fade: number) {
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.rotate(f.rot);
   const a = f.alpha * fade;
+  const L = f.len;
+
+  // Curved natural feather vane + split tip
   ctx.beginPath();
-  ctx.moveTo(-f.len, 0);
-  ctx.quadraticCurveTo(-f.len * 0.15, -f.len * 0.34, f.len * 0.72, -f.len * 0.08);
-  ctx.lineTo(f.len, 0);
-  ctx.quadraticCurveTo(f.len * 0.2, f.len * 0.28, -f.len * 0.78, f.len * 0.08);
+  ctx.moveTo(-L * 1.05, 0);
+  ctx.bezierCurveTo(-L * 0.4, -L * 0.36, L * 0.38, -L * 0.3, L * 0.96, -L * 0.05);
+  ctx.lineTo(L * 0.72, 0.02 * L);
+  ctx.lineTo(L * 0.98, L * 0.09);
+  ctx.bezierCurveTo(L * 0.35, L * 0.3, -L * 0.42, L * 0.28, -L * 1.05, 0);
   ctx.closePath();
+
   ctx.fillStyle = f.crimson
-    ? `rgba(195, 22, 46, ${a * 0.85})`
-    : `rgba(12, 10, 14, ${Math.min(0.95, a + 0.2)})`;
+    ? `rgba(175, 18, 40, ${a * 0.9})`
+    : `rgba(8, 6, 10, ${Math.min(0.94, a + 0.16)})`;
   ctx.fill();
-  ctx.strokeStyle = f.crimson
-    ? `rgba(255, 92, 114, ${a * 0.45})`
-    : `rgba(220, 31, 58, ${a * 0.3})`;
-  ctx.lineWidth = 0.7;
+
+  // Subtle center shaft (rachis)
   ctx.beginPath();
-  ctx.moveTo(-f.len * 0.9, 0);
-  ctx.lineTo(f.len * 0.8, 0);
+  ctx.moveTo(-L * 1.15, 0);
+  ctx.quadraticCurveTo(0, -L * 0.04, L * 0.88, 0);
+  ctx.strokeStyle = f.crimson
+    ? `rgba(255, 120, 138, ${a * 0.45})`
+    : `rgba(220, 31, 58, ${a * 0.28})`;
+  ctx.lineWidth = 0.7;
   ctx.stroke();
+
   ctx.restore();
 }
 
 /**
- * Original cinematic night-sky intro sequence:
- * crimson blood moon rises behind soft billowing dark clouds, a dramatic flock
- * of silhouetted crows sweeps across the lunar disc, and the night clears into
- * the huge centered CHARMINAR ARENA wordmark.
+ * Photorealistic 5-beat opening reveal (single-run, ref-guarded callbacks):
+ * 1) Real storm clouds split open left, right & upward
+ * 2) Photorealistic crimson blood moon suddenly appears through the rift
+ * 3) Exact-fit black eclipse shadow sweeps over the moon with crimson corona
+ * 4) Flocking photorealistic raven sprites burst radially & fly away
+ * 5) Circular crimson iris portal opens from the eclipsed moon onto the dark hero
  */
 export function ItachiIntro({
   reducedMotion,
   onDone,
+  onRevealStart,
 }: {
   reducedMotion: boolean;
   onDone: () => void;
+  onRevealStart?: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const exitTimerRef = useRef<number | null>(null);
+  const irisCircleRef = useRef<SVGCircleElement | null>(null);
+  const irisRingRef = useRef<SVGCircleElement | null>(null);
+  const irisSvgRef = useRef<SVGSVGElement | null>(null);
+  const exitRef = useRef<number | null>(null);
+  const revealFiredRef = useRef(false);
+
+  // Store latest callbacks in refs so parent re-renders NEVER restart the timeline
+  const onDoneRef = useRef(onDone);
+  const onRevealRef = useRef(onRevealStart);
+  onDoneRef.current = onDone;
+  onRevealRef.current = onRevealStart;
+
   const [exiting, setExiting] = useState(false);
 
-  const finish = () => {
-    if (exitTimerRef.current !== null) return;
+  const fireReveal = () => {
+    if (revealFiredRef.current) return;
+    revealFiredRef.current = true;
+    onRevealRef.current?.();
+  };
+
+  const skip = () => {
+    if (exitRef.current !== null) return;
+    fireReveal();
     setExiting(true);
-    exitTimerRef.current = window.setTimeout(onDone, 400);
+    exitRef.current = window.setTimeout(() => onDoneRef.current(), 260);
   };
 
   useEffect(() => {
     if (reducedMotion) {
-      onDone();
+      fireReveal();
+      onDoneRef.current();
       return;
     }
 
@@ -162,62 +119,118 @@ export function ItachiIntro({
 
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    if (!root || !canvas) {
+    const irisSvg = irisSvgRef.current;
+    const irisCircle = irisCircleRef.current;
+    const irisRing = irisRingRef.current;
+
+    if (!root || !canvas || !irisSvg || !irisCircle || !irisRing) {
       document.body.style.overflow = prevOverflow;
-      onDone();
+      fireReveal();
+      onDoneRef.current();
       return;
     }
+
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       document.body.style.overflow = prevOverflow;
-      onDone();
+      fireReveal();
+      onDoneRef.current();
       return;
     }
 
+    // Load photorealistic raven sprites (preloaded in index.html)
+    const crowUp = new Image();
+    const crowDown = new Image();
+    crowUp.src = "/images/crow-up.webp";
+    crowDown.src = "/images/crow-down.webp";
+
+    const syncIrisViewport = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      irisSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const cx = String(w / 2);
+      const cy = String(h / 2);
+      irisCircle.setAttribute("cx", cx);
+      irisCircle.setAttribute("cy", cy);
+      irisRing.setAttribute("cx", cx);
+      irisRing.setAttribute("cy", cy);
+      const rect = irisSvg.querySelector("#it-iris-bg");
+      if (rect) {
+        rect.setAttribute("width", String(w));
+        rect.setAttribute("height", String(h));
+      }
+      return { w, h, maxR: Math.hypot(w, h) * 0.56 };
+    };
+
+    const dims = syncIrisViewport();
+    const irisState = { r: 0 };
+    const applyIris = () => {
+      const rStr = irisState.r.toFixed(1);
+      irisCircle.setAttribute("r", rStr);
+      irisRing.setAttribute("r", rStr);
+    };
+    applyIris();
+
+    // Master 5-beat cinematic timeline (runs strictly ONCE — 4.35s total)
     const tl = gsap.timeline({
       onComplete: () => {
-        if (exitTimerRef.current !== null) return;
+        if (exitRef.current !== null) return;
         setExiting(true);
-        exitTimerRef.current = window.setTimeout(onDone, 360);
+        exitRef.current = window.setTimeout(() => onDoneRef.current(), 120);
       },
     });
 
-    tl.fromTo(
-      ".it-moon-group",
-      { scale: 0.78, opacity: 0, y: 18 },
-      { scale: 1, opacity: 1, y: 0, duration: 0.95, ease: "power3.out" },
-      0,
-    )
-      .fromTo(
-        ".it-ring",
-        { scale: 0.65, opacity: 0 },
-        { scale: 1.18, opacity: 0.55, duration: 0.95, ease: "power2.out" },
-        0.35,
-      )
-      .to(".it-ring", { opacity: 0, scale: 1.48, duration: 0.9, ease: "power2.in" }, 1.5)
-      .fromTo(
-        ".it-mist--a",
-        { xPercent: -8, opacity: 0.78 },
-        { xPercent: -36, opacity: 0.16, duration: 2.6, ease: "power2.inOut" },
-        0.4,
-      )
-      .fromTo(
-        ".it-mist--b",
-        { xPercent: 8, opacity: 0.72 },
-        { xPercent: 38, opacity: 0.14, duration: 2.6, ease: "power2.inOut" },
-        0.45,
-      )
-      .fromTo(
-        ".it-mist--c",
-        { xPercent: -6, opacity: 0.52 },
-        { xPercent: 20, opacity: 0, duration: 2.2, ease: "power2.inOut" },
-        0.8,
-      )
-      .to(".it-flash", { opacity: 0.9, duration: 0.34, ease: "power2.in" }, 2.4)
-      .to(".it-moon-group", { scale: 1.24, opacity: 0, duration: 0.55, ease: "power3.in" }, 2.45)
-      .to(root, { opacity: 0, duration: 0.5, ease: "power2.out" }, 2.75);
+    // Beat 1 (0.12s -> 1.45s): Dense real storm clouds part open
+    tl.to(".it-cloud-photo--left", { xPercent: -78, scale: 1.08, duration: 1.32, ease: "power3.inOut" }, 0.12)
+      .to(".it-cloud-photo--right", { xPercent: 78, scale: 1.08, duration: 1.32, ease: "power3.inOut" }, 0.12)
+      .to(".it-cloud-photo--top", { yPercent: -82, opacity: 0, duration: 1.2, ease: "power2.inOut" }, 0.16)
 
+      // Beat 2 (0.72s -> 1.18s): Photorealistic blood moon suddenly emerges
+      .fromTo(
+        ".it-moon-group",
+        { scale: 0.56, opacity: 0 },
+        { scale: 1.04, opacity: 1, duration: 0.52, ease: "power3.out" },
+        0.72,
+      )
+      .to(".it-moon-group", { scale: 1.0, duration: 0.35, ease: "power1.out" }, 1.24)
+
+      // Beat 3 (1.62s -> 2.34s): Moon rapidly eclipses pitch black with burning crimson corona
+      .fromTo(
+        ".it-eclipse-disc",
+        { attr: { cx: 1120 }, opacity: 1 },
+        { attr: { cx: 398 }, duration: 0.68, ease: "power3.inOut" },
+        1.62,
+      )
+      .to(".it-moon-glow", { opacity: 0.22, scale: 0.9, duration: 0.56, ease: "power2.in" }, 1.72)
+      .fromTo(
+        ".it-corona",
+        { scale: 0.94, opacity: 0 },
+        { scale: 1.02, opacity: 1, duration: 0.4, ease: "power2.out" },
+        2.06,
+      )
+
+      // Beat 4 (2.30s -> 3.30s): Storm clouds dissolve as ravens burst outward & fly away
+      .to(".it-cloud-photo", { opacity: 0, duration: 0.68, ease: "power2.out" }, 2.3)
+      .to(".it-moon-group", { opacity: 0, scale: 0.92, duration: 0.34, ease: "power2.in" }, 3.24)
+
+      // Beat 5 (3.24s -> 4.25s): Circular crimson eclipse iris expands straight into the dark Hero
+      .call(fireReveal, [], 3.24)
+      .to(irisRing, { opacity: 0.92, duration: 0.12 }, 3.24)
+      .to(
+        irisState,
+        {
+          r: dims.maxR,
+          duration: 0.96,
+          ease: "power3.inOut",
+          onUpdate: applyIris,
+        },
+        3.26,
+      )
+      .to(irisRing, { opacity: 0, duration: 0.32 }, 3.88);
+
+    // Canvas photorealistic ravens & tumbling feathers
     const resize = () => {
+      syncIrisViewport();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
       canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
@@ -229,37 +242,41 @@ export function ItachiIntro({
     const w0 = window.innerWidth;
     const h0 = window.innerHeight;
 
-    // Wave 1 (early silhouettes gliding directly across the blood moon) + Wave 2 (burst toward lens)
-    const crows: Crow[] = Array.from({ length: 34 }, (_, i) => {
-      const swarmWave = i >= 16;
-      const side = i % 2 === 0 ? 1 : -1;
+    // 36 staggered photorealistic ravens bursting from behind the black eclipsed moon
+    const ravens: Raven[] = Array.from({ length: 36 }, (_, i) => {
+      const angle = (i / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+      const speed = 320 + Math.random() * 440;
+      const ringRadius = 12 + Math.random() * 42;
       return {
-        x: swarmWave ? w0 * (0.34 + Math.random() * 0.32) : w0 * (1.02 + (i % 7) * 0.12),
-        y: swarmWave ? h0 * (0.3 + Math.random() * 0.32) : h0 * (0.2 + Math.random() * 0.44),
-        vx: swarmWave
-          ? side * (190 + Math.random() * 340)
-          : -(310 + Math.random() * 200),
-        vy: swarmWave ? -110 + Math.random() * 210 : -55 + Math.random() * 80,
-        scale: swarmWave ? 0.38 + Math.random() * 0.32 : 0.62 + Math.random() * 0.48,
+        x: w0 / 2 + Math.cos(angle) * ringRadius,
+        y: h0 / 2 + Math.sin(angle) * ringRadius,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed * 0.72 - 48,
+        scale: 0.2 + Math.random() * 0.22,
         flapSpeed: 8.5 + Math.random() * 6.5,
         phase: Math.random() * Math.PI * 2,
-        delay: swarmWave ? 1.45 + Math.random() * 0.85 : 0.12 + i * 0.085,
-        depth: swarmWave ? 1 : 0,
-        grow: swarmWave ? 2.5 + Math.random() * 2.1 : 0.14,
+        delay: 2.34 + (i % 12) * 0.045,
+        grow: 0.95 + Math.random() * 0.9,
+        tiltJitter: (Math.random() - 0.5) * 0.16,
       };
     });
 
-    const feathers: Feather[] = Array.from({ length: 24 }, () => ({
-      x: Math.random() * w0,
-      y: Math.random() * h0,
-      vx: -70 - Math.random() * 95,
-      vy: 20 + Math.random() * 52,
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 2.6,
-      len: 10 + Math.random() * 14,
-      alpha: 0.38 + Math.random() * 0.42,
-      crimson: Math.random() > 0.48,
-    }));
+    const feathers: Feather[] = Array.from({ length: 30 }, (_, i) => {
+      const angle = (i / 30) * Math.PI * 2 + Math.random() * 0.35;
+      const speed = 130 + Math.random() * 210;
+      return {
+        x: w0 / 2,
+        y: h0 / 2,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed * 0.78,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 3.8,
+        swayPhase: Math.random() * Math.PI * 2,
+        len: 10 + Math.random() * 14,
+        alpha: 0.58 + Math.random() * 0.32,
+        crimson: Math.random() > 0.5,
+      };
+    });
 
     let rafId = 0;
     const start = performance.now();
@@ -270,40 +287,45 @@ export function ItachiIntro({
       const t = (now - start) * 0.001;
       last = now;
 
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-      const featherFade = t > 2.35 ? Math.max(0, 1 - (t - 2.35) * 1.6) : 1;
-      if (t > 0.25) {
+      if (t > 2.32) {
+        const fade = t > 3.55 ? Math.max(0, 1 - (t - 3.55) * 1.45) : 1;
         for (const f of feathers) {
-          f.x += f.vx * dt;
+          f.x += (f.vx + Math.sin(t * 4 + f.swayPhase) * 24) * dt;
           f.y += f.vy * dt;
+          f.vy += 38 * dt;
           f.rot += f.vrot * dt;
-          if (f.x < -40) f.x = w + 40;
-          if (f.y > h + 40) f.y = -40;
-          drawFeather(ctx, f, featherFade);
+          drawRealisticFeather(ctx, f, fade);
         }
       }
 
-      for (const c of crows) {
-        if (t < c.delay) continue;
-        c.x += c.vx * dt;
-        c.y += c.vy * dt;
-        c.scale += c.grow * dt;
-        c.phase += c.flapSpeed * dt;
+      const upReady = crowUp.complete && crowUp.naturalWidth > 0;
+      const downReady = crowDown.complete && crowDown.naturalWidth > 0;
+      if (upReady && downReady) {
+        for (const r of ravens) {
+          if (t < r.delay) continue;
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          r.scale += r.grow * dt;
+          r.phase += r.flapSpeed * dt;
 
-        const heading = Math.atan2(c.vy, Math.abs(c.vx)) * (c.vx < 0 ? -1 : 1);
-        drawCrow(
-          ctx,
-          c.x,
-          c.y,
-          c.scale,
-          c.phase,
-          heading,
-          "#040306",
-          c.depth === 1 ? "rgba(220, 31, 58, 0.5)" : "rgba(255, 92, 114, 0.36)",
-        );
+          const wave = Math.sin(r.phase);
+          const sprite = wave >= 0 ? crowUp : crowDown;
+          // Smooth vertical body shear gives natural 3D wingbeat feel between real poses
+          const flapStretch = 0.86 + Math.abs(wave) * 0.22;
+          const size = 260 * r.scale;
+          const facingLeft = r.vx < 0;
+          const heading = Math.atan2(r.vy, Math.abs(r.vx));
+
+          ctx.save();
+          ctx.translate(r.x, r.y);
+          if (facingLeft) ctx.scale(-1, 1);
+          ctx.rotate(heading * 0.32 + r.tiltJitter);
+          ctx.scale(1, flapStretch);
+          ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+          ctx.restore();
+        }
       }
 
       rafId = window.requestAnimationFrame(frame);
@@ -315,67 +337,78 @@ export function ItachiIntro({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("resize", resize);
       window.cancelAnimationFrame(rafId);
-      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+      if (exitRef.current !== null) window.clearTimeout(exitRef.current);
       tl.kill();
     };
-  }, [reducedMotion, onDone]);
+  }, [reducedMotion]);
 
   return (
     <div
       ref={rootRef}
-      className={`it-intro ${exiting ? "is-exiting" : ""}`}
-      aria-label="Opening moon, clouds, and crows reveal animation"
+      className={`it-intro it-intro--transparent ${exiting ? "is-exiting" : ""}`}
+      aria-label="Storm clouds parting to reveal a crimson blood moon turning black with flying ravens"
     >
-      {/* Distant crimson blood moon with subtle soft atmospheric texture */}
+      {/* Iris cutout mask expanding from the eclipsed moon into the dark hero */}
+      <svg ref={irisSvgRef} className="it-iris-svg" aria-hidden="true">
+        <defs>
+          <mask id="it-iris-mask">
+            <rect id="it-iris-bg" x="0" y="0" width="100%" height="100%" fill="#ffffff" />
+            <circle ref={irisCircleRef} cx="50%" cy="50%" r="0" fill="#000000" />
+          </mask>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          fill="#030305"
+          mask="url(#it-iris-mask)"
+        />
+        <circle
+          ref={irisRingRef}
+          cx="50%"
+          cy="50%"
+          r="0"
+          fill="none"
+          stroke="#dc1f3a"
+          strokeWidth="3"
+          opacity="0"
+        />
+      </svg>
+
+      {/* Photorealistic blood moon + exact pixel-matched total-eclipse black disc */}
       <div className="it-moon-group" aria-hidden="true">
-        <div className="it-moon-halo" />
-        <svg viewBox="0 0 400 400" className="it-moon-svg">
+        <div className="it-moon-halo it-moon-glow" />
+        <img
+          src="/images/blood-moon-real.webp"
+          alt=""
+          width={800}
+          height={800}
+          className="it-moon-photo"
+          decoding="async"
+        />
+        <svg viewBox="0 0 800 800" className="it-eclipse-svg">
           <defs>
-            <radialGradient id="it-blood-moon" cx="45%" cy="40%" r="60%">
-              <stop offset="0%" stopColor="#ff4a62" />
-              <stop offset="36%" stopColor="#dc1f3a" />
-              <stop offset="76%" stopColor="#6f0c1a" />
-              <stop offset="100%" stopColor="#210307" />
-            </radialGradient>
-            <filter id="it-lunar-dust" x="-10%" y="-10%" width="120%" height="120%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="4" seed="8" result="n" />
-              <feColorMatrix type="saturate" values="0" in="n" result="g" />
-              <feComponentTransfer in="g" result="c">
-                <feFuncA type="linear" slope="0.24" intercept="0" />
-              </feComponentTransfer>
-            </filter>
-            <clipPath id="it-moon-clip">
-              <circle cx="200" cy="200" r="142" />
+            <clipPath id="it-real-moon-clip">
+              <circle cx="398" cy="400" r="258.5" />
             </clipPath>
           </defs>
-          <circle cx="200" cy="200" r="142" fill="url(#it-blood-moon)" />
-          <g clipPath="url(#it-moon-clip)">
-            <rect width="400" height="400" fill="#180206" filter="url(#it-lunar-dust)" opacity="0.68" />
+          <g clipPath="url(#it-real-moon-clip)">
+            <circle className="it-eclipse-disc" cx="1120" cy="400" r="264" fill="#030305" />
           </g>
-          <circle
-            cx="200"
-            cy="200"
-            r="142"
-            fill="none"
-            stroke="rgba(255, 200, 208, 0.28)"
-            strokeWidth="1.2"
-          />
         </svg>
-        <div className="it-ring" />
+        <div className="it-corona" />
       </div>
 
-      {/* Soft billowing dark cloud banks (no flat straight edges) */}
-      <div className="it-mist it-mist--a" aria-hidden="true" />
-      <div className="it-mist it-mist--b" aria-hidden="true" />
-      <div className="it-mist it-mist--c" aria-hidden="true" />
+      {/* Real dark storm cloud photographic curtains that open left, right, and upward */}
+      <div className="it-cloud-photo it-cloud-photo--left" aria-hidden="true" />
+      <div className="it-cloud-photo it-cloud-photo--right" aria-hidden="true" />
+      <div className="it-cloud-photo it-cloud-photo--top" aria-hidden="true" />
 
-      {/* Flock of articulated flapping crows & drifting feathers */}
+      {/* Photorealistic raven flock & natural drifting feathers */}
       <canvas ref={canvasRef} className="it-crow-canvas" aria-hidden="true" />
 
-      {/* Blackout curtain wipe right as crows cross the lens */}
-      <div className="it-flash" aria-hidden="true" />
-
-      <button type="button" className="it-skip" onClick={finish}>
+      <button type="button" className="it-skip" onClick={skip}>
         Skip Intro
       </button>
     </div>

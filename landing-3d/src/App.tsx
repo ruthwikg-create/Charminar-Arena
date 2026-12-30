@@ -19,6 +19,7 @@ export function App() {
   const reducedMotion = useReducedMotion();
   const [adminOpen, setAdminOpen] = useState(false);
   const [showIntro, setShowIntro] = useState(() => !reducedMotion);
+  const [heroReady, setHeroReady] = useState(() => reducedMotion);
 
   return (
     <ArenaStoreProvider>
@@ -27,7 +28,7 @@ export function App() {
         <Navbar onOpenAdmin={() => setAdminOpen(true)} />
 
         <main id="main-content">
-          <Hero reducedMotion={reducedMotion} ready={!showIntro} />
+          <Hero reducedMotion={reducedMotion} ready={heroReady} />
           <div className="es-container">
             <TournamentsSection />
             <FormatSection />
@@ -45,7 +46,11 @@ export function App() {
         {showIntro && (
           <ItachiIntro
             reducedMotion={reducedMotion}
-            onDone={() => setShowIntro(false)}
+            onRevealStart={() => setHeroReady(true)}
+            onDone={() => {
+              setHeroReady(true);
+              setShowIntro(false);
+            }}
           />
         )}
       </div>

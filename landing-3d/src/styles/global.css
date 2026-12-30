@@ -3037,7 +3037,20 @@ textarea {
   display: grid;
   place-items: center;
   overflow: hidden;
-  transition: opacity 0.42s ease;
+  transition: opacity 0.28s ease;
+}
+
+.it-intro--transparent {
+  background: transparent;
+}
+
+.it-iris-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .it-intro.is-exiting {
@@ -3045,74 +3058,136 @@ textarea {
   pointer-events: none;
 }
 
+.es-hero-clouds {
+  position: absolute;
+  inset: -4%;
+  background: url("/images/storm-clouds-real.webp") center / cover no-repeat;
+  opacity: 0.24;
+  mix-blend-mode: screen;
+  filter: contrast(1.1) brightness(0.65);
+  animation: esCloudDrift 36s ease-in-out infinite alternate;
+}
+
+@keyframes esCloudDrift {
+  0% { transform: scale(1.04) translate3d(-1.5%, 0, 0); }
+  100% { transform: scale(1.08) translate3d(1.5%, -1%, 0); }
+}
+
+.es-hero-moon-echo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(74vw, 480px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.14;
+  mix-blend-mode: screen;
+  filter: blur(1px) saturate(1.15);
+  -webkit-mask-image: radial-gradient(circle at 49.75% 50%, #000 0%, #000 33%, rgba(0, 0, 0, 0.35) 42%, transparent 50%);
+  mask-image: radial-gradient(circle at 49.75% 50%, #000 0%, #000 33%, rgba(0, 0, 0, 0.35) 42%, transparent 50%);
+  pointer-events: none;
+}
+
+.es-hero-feathers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.es-hero.is-reduced .es-hero-clouds {
+  animation: none;
+}
+
 .it-moon-group {
   position: relative;
-  width: min(74vw, 430px);
+  width: min(92vw, 560px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   z-index: 1;
+  opacity: 0;
 }
 
 .it-moon-halo {
   position: absolute;
-  inset: -26%;
+  inset: -10%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(220, 31, 58, 0.48) 0%, rgba(160, 12, 32, 0.22) 38%, transparent 72%);
-  filter: blur(18px);
+  background: radial-gradient(circle, rgba(220, 31, 58, 0.44) 0%, rgba(155, 12, 32, 0.18) 38%, transparent 70%);
+  filter: blur(28px);
 }
 
-.it-moon-svg {
+.it-moon-photo {
   position: relative;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 0 38px rgba(220, 31, 58, 0.5));
-}
-
-.it-ring {
-  position: absolute;
-  inset: -8%;
+  object-fit: cover;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 86, 108, 0.45);
-  box-shadow: 0 0 32px rgba(220, 31, 58, 0.35), inset 0 0 24px rgba(220, 31, 58, 0.25);
+  mix-blend-mode: screen;
+  filter: contrast(1.08) saturate(1.18);
+  -webkit-mask-image: radial-gradient(circle at 49.75% 50%, #000 0%, #000 33%, rgba(0, 0, 0, 0.45) 41%, transparent 49.5%);
+  mask-image: radial-gradient(circle at 49.75% 50%, #000 0%, #000 33%, rgba(0, 0, 0, 0.45) 41%, transparent 49.5%);
+  pointer-events: none;
 }
 
-.it-mist {
+.it-eclipse-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Exact pixel-aligned corona ring matching blood-moon-real.webp (cx=49.75%, cy=50%, d=64.6%) */
+.it-corona {
+  position: absolute;
+  left: 49.75%;
+  top: 50%;
+  width: 64.6%;
+  height: 64.6%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 68, 92, 0.92);
+  box-shadow:
+    0 0 28px rgba(220, 31, 58, 0.9),
+    0 0 76px rgba(220, 31, 58, 0.5),
+    inset 0 0 22px rgba(220, 31, 58, 0.55);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Real dark storm-cloud photographic curtains with feathered inner edges (zero straight seam) */
+.it-cloud-photo {
   position: absolute;
   z-index: 2;
   pointer-events: none;
-  border-radius: 50%;
-  filter: blur(24px);
+  background-image: url("/images/storm-clouds-real.webp");
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: brightness(0.72) contrast(1.22);
 }
 
-.it-mist--a {
-  left: -14%;
-  bottom: -14%;
-  width: 78vw;
-  height: 46vh;
-  background:
-    radial-gradient(ellipse at 32% 48%, #040305 0%, rgba(6, 4, 7, 0.92) 48%, transparent 74%),
-    radial-gradient(ellipse at 68% 54%, #090509 0%, rgba(9, 4, 8, 0.85) 45%, transparent 72%);
+.it-cloud-photo--left {
+  inset: -6% 36% -6% -8%;
+  background-position: left center;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 66%, transparent 100%);
 }
 
-.it-mist--b {
-  right: -16%;
-  bottom: -6%;
-  width: 82vw;
-  height: 48vh;
-  background:
-    radial-gradient(ellipse at 65% 46%, #050306 0%, rgba(7, 4, 8, 0.9) 50%, transparent 75%),
-    radial-gradient(ellipse at 28% 58%, #0b0509 0%, rgba(11, 5, 8, 0.78) 44%, transparent 70%);
+.it-cloud-photo--right {
+  inset: -6% -8% -6% 36%;
+  background-position: right center;
+  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(270deg, #000 0%, #000 66%, transparent 100%);
 }
 
-.it-mist--c {
-  left: 8%;
-  top: 32%;
-  width: 84vw;
-  height: 22vh;
-  background:
-    radial-gradient(ellipse at 40% 50%, rgba(14, 4, 8, 0.82) 0%, rgba(10, 4, 7, 0.45) 48%, transparent 74%),
-    radial-gradient(ellipse at 72% 48%, rgba(8, 3, 6, 0.75) 0%, transparent 70%);
+.it-cloud-photo--top {
+  inset: -10% -6% 42% -6%;
+  background-position: center top;
+  opacity: 0.78;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
 }
 
 .it-crow-canvas {
