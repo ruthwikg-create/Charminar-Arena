@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export function Footer() {
+export function Footer({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const copyUrl = async () => {
@@ -41,9 +41,8 @@ export function Footer() {
           </div>
           <div>
             <h4>Players</h4>
-            <a href="#teams">Seeded Squads</a>
+            <a href="#teams">Teams &amp; Rosters</a>
             <a href="#campus">Host at College</a>
-            <a href="#engines">3D &amp; Shader Lab</a>
             <a href="#rules">Simple Rules</a>
             <a href="#contact">Join Lobby</a>
           </div>
@@ -52,7 +51,9 @@ export function Footer() {
             <a href="mailto:charminararena@gmail.com">charminararena@gmail.com</a>
             <a href="https://discord.com" target="_blank" rel="noopener noreferrer">Discord</a>
             <a href="https://instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a>
-            <a href="https://x.com" target="_blank" rel="noopener noreferrer">X / Twitter</a>
+            <button type="button" className="ca-foot-admin" onClick={onOpenAdmin}>
+              Admin Panel
+            </button>
           </div>
         </nav>
       </div>

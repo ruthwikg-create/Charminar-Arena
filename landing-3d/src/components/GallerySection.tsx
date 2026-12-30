@@ -46,7 +46,7 @@ export function GallerySection() {
     <section id="gallery" className="es-section" aria-labelledby="gallery-heading">
       <div className="es-sec-head">
         <div>
-          <span className="es-kicker">07 · Community</span>
+          <span className="es-kicker">06 · Community</span>
           <h2 id="gallery-heading" className="es-sec-title">
             Hyderabad Online Community
           </h2>

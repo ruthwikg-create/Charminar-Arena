@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { FEATURED_TEAMS, HONESTY_PILLARS } from "../data/tournament";
+import { HONESTY_PILLARS } from "../data/tournament";
+import { useArenaStore } from "../store/useArenaStore";
 
 export function PrizesTeamsSection() {
-  const [openTag, setOpenTag] = useState<string>("HYD");
+  const { state } = useArenaStore();
+  const [openTag, setOpenTag] = useState<string>(state.teams[0]?.tag ?? "HYD");
 
   return (
     <>
@@ -36,16 +38,16 @@ export function PrizesTeamsSection() {
           <div>
             <span className="es-kicker">05 · Seeded Squads</span>
             <h2 id="teams-heading" className="es-sec-title">
-              Confirmed Top Eight
+              Teams &amp; Rosters ({state.teams.length})
             </h2>
           </div>
           <p className="es-sec-sub">
-            Click any squad to inspect its starting online roster. Open qualifier squads join straight from Discord Heat A–L.
+            Click any squad to view its players. Admins can upload team logos and add or remove players inside the Admin Panel.
           </p>
         </div>
 
         <div className="es-teams-grid">
-          {FEATURED_TEAMS.map((team) => {
+          {state.teams.map((team) => {
             const isOpen = openTag === team.tag;
             return (
               <article key={team.tag} className={`es-team-item ${isOpen ? "is-open" : ""}`}>
@@ -56,7 +58,12 @@ export function PrizesTeamsSection() {
                   onClick={() => setOpenTag(isOpen ? "" : team.tag)}
                 >
                   <div className="es-team-top">
-                    <span className="es-tag">{team.tag}</span>
+                    <div className="es-team-brand">
+                      {team.logoUrl && (
+                        <img src={team.logoUrl} alt={`${team.name} logo`} className="ca-logo-thumb" />
+                      )}
+                      <span className="es-tag">{team.tag}</span>
+                    </div>
                     <span className="es-team-seed">{team.seed}</span>
                   </div>
                   <div className="es-team-name-row">
@@ -74,12 +81,19 @@ export function PrizesTeamsSection() {
 
                 {isOpen && (
                   <ul className="es-roster-list">
-                    {team.roster.map((p) => (
-                      <li key={p.ign}>
-                        <span className="es-role">{p.role}</span>
-                        <span className="es-ign">{p.ign}</span>
-                      </li>
-                    ))}
+                    {team.roster.length === 0 ? (
+                      <li className="es-dim">No players listed yet.</li>
+                    ) : (
+                      team.roster.map((p, idx) => (
+                        <li key={`${p.ign}-${idx}`}>
+                          <span className="es-role">{p.role}</span>
+                          <span className="es-ign">
+                            {p.ign}
+                            {p.uid ? ` · ${p.uid}` : ""}
+                          </span>
+                        </li>
+                      ))
+                    )}
                   </ul>
                 )}
               </article>

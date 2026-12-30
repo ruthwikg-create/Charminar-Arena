@@ -45,6 +45,7 @@ export interface BracketMatch {
 export interface PlayerSlot {
   role: string;
   ign: string;
+  uid?: string;
 }
 
 export interface TeamRoster {
@@ -55,6 +56,7 @@ export interface TeamRoster {
   captain: string;
   record: string;
   division: string;
+  logoUrl?: string;
   roster: PlayerSlot[];
 }
 
@@ -416,6 +418,47 @@ export const VENUE_FACTS = [
   { value: "NONE", label: "Broadcast / Stream" },
   { value: "NONE", label: "DigiLocker / ID" },
 ] as const;
+
+export interface RegistrationEntry {
+  id: string;
+  createdAt: string;
+  squadName: string;
+  tag: string;
+  discord: string;
+  email: string;
+  city: string;
+  format: string;
+  igns: string;
+  status: "PENDING" | "APPROVED" | "WAITLIST";
+}
+
+export interface CampusEntry {
+  id: string;
+  createdAt: string;
+  institution: string;
+  coordinator: string;
+  email: string;
+  phone: string;
+  expectedTeams: string;
+  preferredDate: string;
+  notes: string;
+  status: "PENDING" | "REPLIED" | "SCHEDULED";
+}
+
+export type StandingsDivision = "overall" | "qualifier" | "collegiate";
+
+export interface ArenaDataState {
+  tournaments: TournamentItem[];
+  standings: Record<StandingsDivision, StandingRow[]>;
+  bracket: {
+    quarters: BracketMatch[];
+    semis: BracketMatch[];
+    final: BracketMatch;
+  };
+  teams: TeamRoster[];
+  registrations: RegistrationEntry[];
+  campusRequests: CampusEntry[];
+}
 
 export const TOURNAMENT_FAQS: FaqItem[] = [
   {

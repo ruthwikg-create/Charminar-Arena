@@ -1,9 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
-import { TOURNAMENTS } from "../data/tournament";
+import { useArenaStore } from "../store/useArenaStore";
 
 export function TournamentsSection() {
-  const featured = TOURNAMENTS.find((t) => t.featured) ?? TOURNAMENTS[0];
-  const others = TOURNAMENTS.filter((t) => t.id !== featured.id);
+  const { state } = useArenaStore();
+  const list = state.tournaments;
+  const featured = list.find((t) => t.featured) ?? list[0];
+  if (!featured) return null;
+  const others = list.filter((t) => t.id !== featured.id);
   const featuredPct = Math.min(100, Math.round((featured.filled / featured.capacity) * 100));
 
   return (

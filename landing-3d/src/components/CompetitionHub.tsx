@@ -1,26 +1,18 @@
 import { useEffect, useState } from "react";
 import {
-  BRACKET_UPPER,
   SCORING_TABLE,
-  STANDINGS_COLLEGIATE,
-  STANDINGS_OVERALL,
-  STANDINGS_QUALIFIER,
   type BracketMatch,
+  type StandingsDivision,
 } from "../data/tournament";
 import {
   formatRoomCode,
   loadScoringRuntime,
   type ScoringRuntime,
 } from "../lib/lobbyRuntime";
+import { useArenaStore } from "../store/useArenaStore";
 
 type HubTab = "standings" | "bracket" | "scoring";
-type BoardKey = "overall" | "qualifier" | "collegiate";
-
-const BOARDS = {
-  overall: STANDINGS_OVERALL,
-  qualifier: STANDINGS_QUALIFIER,
-  collegiate: STANDINGS_COLLEGIATE,
-};
+type BoardKey = StandingsDivision;
 
 function MatchNode({ match }: { match: BracketMatch }) {
   return (
@@ -46,6 +38,7 @@ function MatchNode({ match }: { match: BracketMatch }) {
 }
 
 export function CompetitionHub() {
+  const { state } = useArenaStore();
   const [tab, setTab] = useState<HubTab>("standings");
   const [board, setBoard] = useState<BoardKey>("overall");
   const [query, setQuery] = useState("");
@@ -68,13 +61,14 @@ export function CompetitionHub() {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const rows = BOARDS[board].filter(
+  const rows = state.standings[board].filter(
     (r) =>
       !q ||
       r.team.toLowerCase().includes(q) ||
       r.tag.toLowerCase().includes(q) ||
       r.city.toLowerCase().includes(q),
   );
+  const logoByTag = new Map(state.teams.map((t) => [t.tag, t.logoUrl]));
 
   const computedScore = runtime ? runtime.calcScore(calcPlace, calcElims) : 0;
   const computedSeed = runtime ? runtime.lobbySeed(calcTeams, calcRound) : 0;
@@ -176,6 +170,9 @@ export function CompetitionHub() {
                     <td className="es-rank-cell">0{r.rank}</td>
                     <td>
                       <div className="es-team-inline">
+                        {logoByTag.get(r.tag) && (
+                          <img src={logoByTag.get(r.tag)} alt="" className="ca-logo-thumb" />
+                        )}
                         <span className="es-tag">{r.tag}</span>
                         <span>{r.team}</span>
                       </div>
@@ -204,7 +201,7 @@ export function CompetitionHub() {
               <div className="es-bcol">
                 <div className="es-bcol-lbl">Quarterfinals</div>
                 <div className="es-bcol-list">
-                  {BRACKET_UPPER.quarters.map((m) => (
+                  {state.bracket.quarters.map((m) => (
                     <MatchNode key={m.id} match={m} />
                   ))}
                 </div>
@@ -212,7 +209,7 @@ export function CompetitionHub() {
               <div className="es-bcol">
                 <div className="es-bcol-lbl">Semifinals</div>
                 <div className="es-bcol-list es-bcol-list--semis">
-                  {BRACKET_UPPER.semis.map((m) => (
+                  {state.bracket.semis.map((m) => (
                     <MatchNode key={m.id} match={m} />
                   ))}
                 </div>
@@ -220,7 +217,7 @@ export function CompetitionHub() {
               <div className="es-bcol">
                 <div className="es-bcol-lbl">Online Final</div>
                 <div className="es-bcol-list">
-                  <MatchNode match={BRACKET_UPPER.final} />
+                  <MatchNode match={state.bracket.final} />
                 </div>
               </div>
             </div>

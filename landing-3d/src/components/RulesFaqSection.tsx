@@ -42,7 +42,7 @@ export function RulesFaqSection() {
     <section id="rules" className="es-section" aria-labelledby="rules-heading">
       <div className="es-rules-grid">
         <div>
-          <span className="es-kicker">09 · Rulebook &amp; FAQ</span>
+          <span className="es-kicker">08 · Rulebook &amp; FAQ</span>
           <h2 id="rules-heading" className="es-sec-title">
             Simple Online Rules
           </h2>

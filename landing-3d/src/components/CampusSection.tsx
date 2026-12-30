@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Check, Copy, Mail } from "lucide-react";
+import { useArenaStore } from "../store/useArenaStore";
 
 const TARGET_EMAIL = "charminararena@gmail.com";
 
@@ -44,6 +45,7 @@ function validate(v: CampusValues): CampusErrors {
 }
 
 export function CampusSection() {
+  const { logCampusRequest } = useArenaStore();
   const [values, setValues] = useState<CampusValues>(INITIAL);
   const [errors, setErrors] = useState<CampusErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -90,6 +92,7 @@ export function CampusSection() {
     )}&body=${encodeURIComponent(summary)}`;
 
     setSubmitting(true);
+    logCampusRequest(clean);
     try {
       const res = await fetch("/api/campus-request", {
         method: "POST",
@@ -140,7 +143,7 @@ export function CampusSection() {
     <section id="campus" className="es-section" aria-labelledby="campus-heading">
       <div className="es-reg-grid">
         <div className="es-reg-info">
-          <span className="es-kicker">08 · Universities &amp; Colleges</span>
+          <span className="es-kicker">07 · Universities &amp; Colleges</span>
           <h2 id="campus-heading" className="es-sec-title">
             Host For Your Campus
           </h2>

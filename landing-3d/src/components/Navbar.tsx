@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Menu, User, X } from "lucide-react";
+import { ArrowUpRight, Menu, Shield, User, X } from "lucide-react";
 import { AccountModal, loadStoredSession, type AccountSession } from "./AccountModal";
 
 const SHEET_NAV = [
@@ -7,14 +7,14 @@ const SHEET_NAV = [
   { label: "Format & Schedule", href: "#format" },
   { label: "Standings & Wasm Calc", href: "#standings" },
   { label: "What To Expect", href: "#transparency" },
-  { label: "Seeded Squads", href: "#teams" },
-  { label: "3D & Shader Lab", href: "#engines" },
+  { label: "Teams & Rosters", href: "#teams" },
+  { label: "Community", href: "#gallery" },
   { label: "Host at College", href: "#campus" },
   { label: "Rules & FAQ", href: "#rules" },
   { label: "Register Squad", href: "#contact" },
 ] as const;
 
-export function Navbar() {
+export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [session, setSession] = useState<AccountSession | null>(null);
@@ -54,6 +54,7 @@ export function Navbar() {
           <a href="#tournaments">Events</a>
           <a href="#format">Schedule</a>
           <a href="#standings">Standings</a>
+          <a href="#teams">Teams</a>
           <a href="#campus">Colleges</a>
           <a href="#rules">Rules</a>
         </nav>
@@ -130,6 +131,20 @@ export function Navbar() {
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               ))}
+              <button
+                type="button"
+                className="ca-sheet-link ca-sheet-admin-btn"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenAdmin();
+                }}
+              >
+                <span className="ca-sheet-link-left">
+                  <span className="ca-sheet-idx">10</span>
+                  <span>Admin Panel</span>
+                </span>
+                <Shield size={16} aria-hidden="true" />
+              </button>
             </div>
           </div>
         </>
