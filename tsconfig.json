@@ -39,6 +39,7 @@
   ],
   "exclude": [
     "node_modules",
+    "landing-3d",
     "playwright-report",
     "test-results"
   ]
