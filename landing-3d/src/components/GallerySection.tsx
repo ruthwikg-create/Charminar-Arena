@@ -1,47 +1,23 @@
-import { useCallback, useRef, useState } from "react";
 import { VENUE_FACTS } from "../data/tournament";
-import type { GalleryItem } from "../data/arena";
-import { Lightbox } from "./Lightbox";
 
-const COMMUNITY_MEDIA: GalleryItem[] = [
+const COMMUNITY_PILLARS = [
   {
-    id: "dusk-charminar",
-    src: "/images/hero-charminar-dusk.webp",
-    alt: "Charminar monument in Hyderabad illuminated at dusk",
-    title: "Host City · Hyderabad",
-    caption: "The city that unites our online player community — no physical arena venue.",
+    idx: "01",
+    kicker: "Host City · Telangana",
+    title: "Built For Hyderabad Players",
+    caption:
+      "Uniting local squads, college teams, and solo grinders online — zero physical venue required.",
   },
   {
-    id: "home-setup",
-    src: "/images/hero-stage-crimson.webp",
-    alt: "Competitor focused in front of monitor and mechanical keyboard at a dark desk",
-    title: "Play From Home",
-    caption: "Bring your own device, headset, and internet connection from anywhere in India.",
+    idx: "02",
+    kicker: "100% Online Lobbies",
+    title: "Play From Your Own Setup",
+    caption:
+      "Join custom rooms from home on your own device, headset, and internet connection from anywhere in India.",
   },
-];
+] as const;
 
 export function GallerySection() {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  const handleClose = useCallback(() => {
-    const idx = selectedIndex;
-    setSelectedIndex(null);
-    if (idx !== null) window.setTimeout(() => triggerRefs.current[idx]?.focus(), 0);
-  }, [selectedIndex]);
-
-  const handlePrev = useCallback(() => {
-    setSelectedIndex((prev) =>
-      prev === null ? null : (prev - 1 + COMMUNITY_MEDIA.length) % COMMUNITY_MEDIA.length,
-    );
-  }, []);
-
-  const handleNext = useCallback(() => {
-    setSelectedIndex((prev) =>
-      prev === null ? null : (prev + 1) % COMMUNITY_MEDIA.length,
-    );
-  }, []);
-
   return (
     <section id="gallery" className="es-section" aria-labelledby="gallery-heading">
       <div className="es-sec-head">
@@ -52,28 +28,20 @@ export function GallerySection() {
           </h2>
         </div>
         <p className="es-sec-sub">
-          No AI character art, no separate physical arena, no broadcast stage, and zero third-party game branding.
+          Pure competition — no stock photos, no separate physical arena, no broadcast stage, and zero third-party game branding.
         </p>
       </div>
 
       <div className="es-community-grid es-community-grid--two">
-        {COMMUNITY_MEDIA.map((item, index) => (
-          <button
-            key={item.id}
-            ref={(el) => {
-              triggerRefs.current[index] = el;
-            }}
-            type="button"
-            className="es-shot es-shot--comm"
-            onClick={() => setSelectedIndex(index)}
-            aria-label={`View full-screen image: ${item.title}`}
-          >
-            <img src={item.src} alt={item.alt} width={1280} height={720} loading="lazy" decoding="async" />
-            <span className="es-shot-cap">
-              <span className="es-shot-idx">0{index + 1}</span>
-              <span className="es-shot-title">{item.title}</span>
-            </span>
-          </button>
+        {COMMUNITY_PILLARS.map((item) => (
+          <article key={item.idx} className="es-comm-card">
+            <div className="es-comm-top">
+              <span className="es-comm-idx">{item.idx}</span>
+              <span className="es-comm-kicker">{item.kicker}</span>
+            </div>
+            <h3 className="es-comm-title">{item.title}</h3>
+            <p className="es-comm-desc">{item.caption}</p>
+          </article>
         ))}
       </div>
 
@@ -85,16 +53,6 @@ export function GallerySection() {
           </div>
         ))}
       </div>
-
-      {selectedIndex !== null && (
-        <Lightbox
-          items={COMMUNITY_MEDIA}
-          currentIndex={selectedIndex}
-          onClose={handleClose}
-          onPrev={handlePrev}
-          onNext={handleNext}
-        />
-      )}
     </section>
   );
 }

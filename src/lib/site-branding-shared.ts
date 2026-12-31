@@ -61,7 +61,7 @@ export const SITE_BRANDING_PAGE_KEY = "site-branding";
 
 export const DEFAULT_SITE_BRANDING: SiteBranding = {
   siteName: "Charminar Arena",
-  logoUrl: "/img/charminar-gold.png",
+  logoUrl: "/img/charminar-red.png",
   logoAlt: "Charminar Arena",
   logoHeight: 42,
   headerWatchLabel: "Watch Live",
@@ -259,9 +259,15 @@ export function mergeSiteBranding(raw: unknown): SiteBranding {
     safeImg(rawShields[i], def),
   );
 
+  const rawLogo = safeImg(r.logoUrl, DEFAULT_SITE_BRANDING.logoUrl);
+  const logoUrl =
+    rawLogo === "/img/charminar-gold.png" || rawLogo === "/img/logo.png"
+      ? DEFAULT_SITE_BRANDING.logoUrl
+      : rawLogo;
+
   return {
     siteName: safeStr(r.siteName, DEFAULT_SITE_BRANDING.siteName, 80),
-    logoUrl: safeImg(r.logoUrl, DEFAULT_SITE_BRANDING.logoUrl),
+    logoUrl,
     logoAlt: safeStr(r.logoAlt, DEFAULT_SITE_BRANDING.logoAlt, 80),
     logoHeight,
     headerWatchLabel: safeStr(r.headerWatchLabel, DEFAULT_SITE_BRANDING.headerWatchLabel, 40),

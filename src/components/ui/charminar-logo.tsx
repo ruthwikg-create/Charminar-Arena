@@ -1,15 +1,15 @@
 import { isSafeExternalUrl } from "@/lib/utils";
 
-const DEFAULT_LOGO_PATH = "/img/charminar-gold.png";
+const DEFAULT_LOGO_PATH = "/img/charminar-red.png";
 
 /**
  * Official Charminar Arena brand logo:
- * - Default mark: `/img/charminar-gold.png` (golden pixel-art Charminar, transparent bg).
- * - Legacy `/img/logo.png` defaults saved in the DB map to the golden pixel-art mark.
+ * - Default mark: `/img/charminar-red.png` (crimson-red Charminar, transparent bg).
+ * - Legacy `/img/logo.png` and `/img/charminar-gold.png` defaults saved in the DB map to the red mark.
  * - Honors any admin-uploaded custom logo override from Site Branding & Text.
  *
  * When `label` is provided the mark is paired with the site name in text, so
- * headers and footers render the "mark + Charminar Arena" lockup.
+ * headers and footers render the red & white "mark + CHARMINAR ARENA" lockup.
  */
 export function CharminarLogo({
   variant = "lockup",
@@ -32,6 +32,7 @@ export function CharminarLogo({
   const safeSrc =
     src &&
     src !== "/img/logo.png" &&
+    src !== "/img/charminar-gold.png" &&
     isSafeExternalUrl(src) &&
     !src.startsWith("/art/")
       ? src
@@ -57,14 +58,14 @@ export function CharminarLogo({
         />
         <span className="inline-flex flex-col items-start justify-center leading-[0.95]">
           <span
-            className={`font-display font-black uppercase tracking-[0.02em] whitespace-nowrap ${
+            className={`font-display font-black uppercase tracking-[0.02em] text-fg whitespace-nowrap ${
               compactMobile ? "text-[13px] sm:text-[16px]" : "text-[16px]"
             }`}
           >
             {topLine}
           </span>
           <span
-            className={`font-display font-black uppercase tracking-[0.02em] text-[#f0a02c] whitespace-nowrap ${
+            className={`font-display font-black uppercase tracking-[0.02em] text-[#dc1f3a] whitespace-nowrap ${
               compactMobile ? "text-[13px] sm:text-[16px]" : "text-[16px]"
             }`}
           >

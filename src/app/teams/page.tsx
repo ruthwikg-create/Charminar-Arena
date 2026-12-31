@@ -4,7 +4,6 @@ import { getGames, getLeaderboardData, getTeamIdsForPlayer, getTeams } from "@/l
 import { checkPageFeature } from "@/lib/feature-guard";
 import { getSessionActor } from "@/lib/auth";
 import { PageBanner } from "@/components/ui/page-banner";
-import { resolveArenaArt } from "@/components/ui/arena-art";
 
 export const metadata = { title: "Teams" };
 export const dynamic = "force-dynamic";
@@ -39,23 +38,19 @@ export default async function TeamsPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {teamsRes.data.map((t) => {
             const game = gamesRes.data.find((g) => g.id === t.primary_game_id);
-            const bg = resolveArenaArt(game?.slug, game?.icon_url);
             const stat = statsMap.get(t.id);
 
             return (
               <Link
                 key={t.id}
                 href={`/teams/${t.slug}`}
-                className="group relative overflow-hidden border brass-hairline bg-night-elevated transition-colors hover:border-brass flex flex-col"
+                className="group relative overflow-hidden border border-line bg-[#08060a] transition-colors hover:border-[#dc1f3a] flex flex-col"
               >
-                <div className="relative p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-fg bg-surface-stage text-white overflow-hidden">
-                  <img
-                    src={bg}
-                    alt=""
+                <div className="relative p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-line bg-[radial-gradient(ellipse_80%_90%_at_95%_0%,rgba(220,31,58,0.18)_0%,transparent_65%)] text-white overflow-hidden">
+                  <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30 group-hover:opacity-45 group-hover:scale-105 transition-all duration-300"
+                    className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#dc1f3a] to-transparent"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 to-black/50" />
 
                   <div className="relative z-10 flex items-center gap-4">
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-fg-on-stage bg-surface-stage font-display text-xl text-fg-on-stage overflow-hidden p-1">

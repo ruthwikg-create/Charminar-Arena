@@ -25,19 +25,16 @@ export function TournamentsSection() {
 
       <div className="es-circuit-grid">
         <article className="es-featured-card">
-          {/* Typographic brand header — zero AI character artwork */}
+          {/* Pure typographic crimson-and-white tournament header — zero card images */}
           <div className="es-featured-banner">
             <div className="es-featured-badges">
               <span className="es-badge es-badge--red">ONLINE · REG OPEN</span>
               <span className="es-badge es-badge--dark">{featured.date}</span>
             </div>
-            <img
-              src="/images/header-logo-crimson.webp"
-              alt="Charminar Arena"
-              width={1099}
-              height={300}
-              className="es-featured-crest"
-            />
+            <div className="es-featured-wordmark" aria-hidden="true">
+              <span className="es-fw-white">CHARMINAR</span>{" "}
+              <span className="es-fw-red">ARENA</span>
+            </div>
             <span className="es-featured-stamp">CUSTOM ROOMS · DISCORD CHECK-IN · PLAY FROM HOME</span>
           </div>
 

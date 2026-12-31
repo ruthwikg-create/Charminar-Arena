@@ -20,7 +20,7 @@ describe("Site branding config (admin-editable)", () => {
 
   it("returns exact default branding when no saved record exists", () => {
     const b = mergeSiteBranding(null);
-    expect(b.logoUrl).toBe("/img/charminar-gold.png");
+    expect(b.logoUrl).toBe("/img/charminar-red.png");
     expect(b.heroImageUrl).toBe("/img/hero.jpg");
     expect(b.roadmapStages).toHaveLength(10);
     expect(b.gameTiles).toHaveLength(4);
@@ -42,7 +42,7 @@ describe("Site branding config (admin-editable)", () => {
     });
 
     expect(b.siteName).toBe("Deccan Championship");
-    expect(b.logoUrl).toBe("/img/charminar-gold.png");
+    expect(b.logoUrl).toBe("/img/charminar-red.png");
     expect(b.logoHeight).toBe(DEFAULT_SITE_BRANDING.logoHeight);
     expect(b.heroImageUrl).toBe("https://cdn.example.com/custom-hero.jpg");
     expect(b.headerRegisterHref).toBe("/tournaments");

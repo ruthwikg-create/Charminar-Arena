@@ -3,7 +3,6 @@ import { ArrowUpRight, MapPin, Users } from "lucide-react";
 import type { Tournament } from "@/lib/types";
 import { formatIST } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/arch-frame";
-import { resolveArenaArt } from "@/components/ui/arena-art";
 
 export function TournamentCard({ tournament }: { tournament: Tournament }) {
   const slotsLeft = tournament.slots_left ?? tournament.max_slots;
@@ -11,41 +10,32 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
     100,
     Math.round(((tournament.used_slots ?? 0) / Math.max(1, tournament.max_slots)) * 100),
   );
-  const bg = resolveArenaArt(
-    tournament.game?.slug,
-    tournament.banner_url,
-    tournament.game?.icon_url,
-  );
 
   return (
-    <div className="group relative flex flex-col justify-between overflow-hidden rounded-[4px] border border-line bg-surface-card transition-all hover:border-crimson hover:shadow-lg h-full">
-      <div className="relative h-44 w-full overflow-hidden border-b-2 border-b-crimson bg-surface-ad">
-        <img
-          src={bg}
-          alt={tournament.title}
-          className="h-full w-full object-cover object-top opacity-65 transition-transform duration-300 group-hover:scale-105"
+    <div className="group relative flex flex-col justify-between overflow-hidden rounded-[4px] border border-line bg-[#08060a] transition-all hover:border-[#dc1f3a] hover:shadow-[0_14px_34px_-16px_rgba(220,31,58,0.45)] h-full">
+      <div className="relative p-5 border-b border-line bg-[radial-gradient(ellipse_90%_90%_at_95%_0%,rgba(220,31,58,0.22)_0%,transparent_65%)]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#dc1f3a] via-[#ff4e66] to-transparent"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/65 to-[#06070a]/20" />
-        <div className="absolute top-3 left-4 right-4 flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 mb-5">
           <div className="flex items-center gap-2">
-            <span className="rounded-[2px] bg-brand px-2 py-0.5 text-[10px] font-condensed font-extrabold uppercase tracking-[0.12em] text-brand-ink">
+            <span className="rounded-[2px] bg-[#dc1f3a] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white">
               {tournament.game?.short_name ?? "GAME"}
             </span>
-            <span className="rounded-[2px] border border-white/25 bg-surface-stage/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+            <span className="rounded-[2px] border border-white/20 bg-white/5 px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] text-white/85">
               {tournament.mode}
             </span>
           </div>
           <StatusBadge status={tournament.status} />
         </div>
-        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[10px] font-condensed font-bold uppercase tracking-[0.16em] text-[#fbbf24]">
-              {tournament.entry_fee > 0 ? `₹${tournament.entry_fee} Entry` : "Free Entry · ₹0"}
-            </div>
-            <h3 className="font-condensed font-extrabold text-2xl leading-[0.98] uppercase text-white line-clamp-2">
-              {tournament.title}
-            </h3>
+        <div className="min-w-0">
+          <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#ff5e74] mb-1">
+            {tournament.entry_fee > 0 ? `₹${tournament.entry_fee} Entry` : "Free Entry · ₹0"}
           </div>
+          <h3 className="font-display font-medium text-2xl leading-[1.06] uppercase text-white line-clamp-2">
+            {tournament.title}
+          </h3>
         </div>
       </div>
 

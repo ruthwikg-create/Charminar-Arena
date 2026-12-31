@@ -499,8 +499,10 @@ export function HomeHero({
   };
 
   const logoSrc =
-    !branding.logoUrl || branding.logoUrl === "/img/logo.png"
-      ? "/img/charminar-gold.png"
+    !branding.logoUrl ||
+    branding.logoUrl === "/img/logo.png" ||
+    branding.logoUrl === "/img/charminar-gold.png"
+      ? "/img/charminar-red.png"
       : branding.logoUrl;
 
   const handleRevealStart = () => {

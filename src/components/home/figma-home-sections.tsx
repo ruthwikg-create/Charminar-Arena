@@ -112,24 +112,6 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-function ShieldIcon({ className = "w-9 h-9 text-[#d4b98d]" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  );
-}
-
 export function FigmaPanel({
   title,
   link,
@@ -490,20 +472,21 @@ export function FigmaAnnouncements({
     <section
       aria-roledescription={slides.length > 1 ? "carousel" : undefined}
       aria-label="Active Tournaments and Announcements"
-      className="group relative border border-line rounded-sm overflow-hidden bg-[#07070a] min-h-[260px] md:min-h-[300px] text-white"
+      className="group relative border border-line rounded-sm overflow-hidden bg-[#07070a] min-h-[240px] md:min-h-[272px] text-white"
     >
-      {slide.imageUrl ? (
-        <img
-          src={slide.imageUrl}
-          alt={slide.headline}
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
-        />
-      ) : null}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-black/30"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_75%_90%_at_92%_20%,rgba(220,31,58,0.24)_0%,rgba(80,10,20,0.1)_42%,transparent_72%)]"
       />
-      <div className="relative p-5 sm:p-8 md:p-10 flex flex-col justify-between gap-4 min-h-[260px] md:min-h-[300px] max-w-3xl">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-[0.06] bg-[linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(0deg,rgba(255,255,255,0.6)_1px,transparent_1px)] bg-[size:44px_44px]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#dc1f3a] via-[#ff4e66] to-transparent"
+      />
+      <div className="relative p-5 sm:p-8 md:p-10 flex flex-col justify-between gap-4 min-h-[240px] md:min-h-[272px] max-w-3xl">
         <div className="space-y-3">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] ${
@@ -692,70 +675,55 @@ export function FigmaOverviewRow({
                 : branding.featuredCard2Tag;
               const tagCls = isLive
                 ? "bg-[#dc1f3a] text-white"
-                : "bg-[#d4b98d] text-[#0a0709]";
+                : "border border-[#dc1f3a]/60 bg-[#dc1f3a]/15 text-[#ff6b81]";
               const subLabel =
                 t.stage_label ||
                 (isPrimary ? branding.featuredCard1Sub : branding.featuredCard2Sub);
-              const customBanner =
-                t.banner_url && isSafeExternalUrl(t.banner_url) && !t.banner_url.startsWith("/art/")
-                  ? t.banner_url
-                  : null;
 
               return (
                 <div
                   key={t.id}
-                  className="bg-surface-elevated border border-line rounded-sm p-4 text-center min-h-[208px] flex flex-col items-center"
+                  className="relative overflow-hidden bg-[#08060a] border border-line hover:border-[#dc1f3a]/70 rounded-sm p-5 min-h-[208px] flex flex-col items-start text-left transition-colors"
                 >
-                  <span
-                    className={`self-start text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] uppercase ${tagCls}`}
-                  >
-                    {tag}
-                  </span>
-                  {customBanner ? (
-                    <div className="mt-2 w-full max-w-md overflow-hidden rounded-sm border border-line bg-black aspect-[16/7]">
-                      <img
-                        src={customBanner}
-                        alt={t.title}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <img
-                      src={
-                        isPrimary
-                          ? branding.featuredCard1Emblem
-                          : branding.featuredCard2Emblem
-                      }
-                      alt=""
-                      className="h-[84px] w-auto -mt-2 object-contain"
-                    />
-                  )}
-                  <h3
-                    className={`font-display font-medium text-xl mt-3 uppercase leading-tight line-clamp-2 ${
-                      isPrimary ? "text-brand-strong" : "text-cyan-text"
-                    }`}
-                  >
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#dc1f3a] via-[#ff4e66]/80 to-transparent"
+                  />
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-[2px] uppercase tracking-[0.12em] ${tagCls}`}
+                    >
+                      {tag}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
+                      {t.game?.short_name || t.mode}
+                    </span>
+                  </div>
+                  <h3 className="font-display font-medium text-2xl mt-5 uppercase leading-[1.06] line-clamp-2 text-fg">
                     {t.title}
                   </h3>
-                  <p className="text-[11px] text-fg-muted mt-1 uppercase">{subLabel}</p>
-                  <p className="text-xs mt-1 mb-3">
+                  <p className="font-mono text-[10.5px] tracking-[0.14em] text-fg-muted mt-1.5 uppercase">
+                    {subLabel}
+                  </p>
+                  <div className="mt-4 mb-5 flex items-center gap-2 text-xs">
                     {isLive ? (
-                      <span className="text-crimson-text font-semibold">
+                      <span className="text-[#ff5e74] font-mono font-semibold uppercase tracking-[0.1em]">
                         {branding.featuredCard1LiveText}
                       </span>
                     ) : (
                       <CountdownValue targetIso={t.starts_at} />
                     )}
-                  </p>
+                  </div>
                   <Link
                     href={`/tournaments/${t.slug}`}
-                    className="mt-auto border border-line-strong hover:bg-surface-card text-fg text-[11px] font-medium uppercase px-5 py-1.5 rounded-sm transition-colors"
+                    className="mt-auto inline-flex items-center gap-1.5 border border-[#dc1f3a]/70 bg-[#dc1f3a]/10 hover:bg-[#dc1f3a] text-white text-[11px] font-mono font-semibold uppercase tracking-[0.1em] px-5 py-2 rounded-full transition-colors"
                   >
                     {t.status === "registration_open"
                       ? "Register Now"
                       : isPrimary
                         ? branding.featuredCard1Btn
                         : branding.featuredCard2Btn}
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
               );
@@ -814,17 +782,16 @@ export function FigmaOverviewRow({
                   className="flex items-center h-9 border-b border-line text-xs font-medium text-fg hover:bg-surface-elevated/60 px-1 transition-colors"
                 >
                   <span
-                    className={`w-6 tabular-nums ${
-                      i === 0 || i === 2 ? "text-brand-strong font-bold" : "text-fg-secondary"
+                    className={`w-7 h-6 mr-2.5 grid place-items-center rounded-[2px] border text-[10px] font-mono font-bold tabular-nums shrink-0 ${
+                      i === 0
+                        ? "border-[#dc1f3a] bg-[#dc1f3a] text-white"
+                        : i < 3
+                          ? "border-[#dc1f3a]/50 bg-[#dc1f3a]/15 text-[#ff6b81]"
+                          : "border-line bg-surface-elevated text-fg-secondary"
                     }`}
                   >
-                    {row.rank}
+                    {String(row.rank).padStart(2, "0")}
                   </span>
-                  <img
-                    src={branding.rankShields[Math.min(i, branding.rankShields.length - 1)] ?? "/img/t1.png"}
-                    alt=""
-                    className="w-6 h-6 mr-3 shrink-0 object-contain"
-                  />
                   <span className="flex-1 uppercase truncate">
                     {row.name}
                     {row.teamId && viewerTeams.has(row.teamId) ? (
@@ -990,13 +957,6 @@ export function FigmaGamesAndNewsRow({
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {visibleGames.map((g) => {
-                const uploadedLogo =
-                  g.icon_url &&
-                  isSafeExternalUrl(g.icon_url) &&
-                  !g.icon_url.startsWith("/art/") &&
-                  !/^\/img\/g[1-4]\.png$/i.test(g.icon_url)
-                    ? g.icon_url
-                    : null;
                 const openCount = activeCountsByGame[g.slug] ?? 0;
 
                 return (
@@ -1005,30 +965,15 @@ export function FigmaGamesAndNewsRow({
                     href={`/tournaments?game=${encodeURIComponent(g.slug)}`}
                     aria-label={g.name}
                     title={g.name}
-                    className="ca-press group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-[4px] border border-line bg-surface-stage px-3 py-2 text-center text-fg-on-stage transition-colors hover:border-[#dc1f3a]"
+                    className="ca-press group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-[4px] border border-line bg-[#08060a] px-3 py-2 text-center text-white transition-colors hover:border-[#dc1f3a]"
                   >
-                    {uploadedLogo ? (
-                      <img
-                        src={uploadedLogo}
-                        alt={g.name}
-                        className="absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-[1.06]"
-                      />
-                    ) : (
-                      <>
-                        <span className="font-display text-sm sm:text-base uppercase leading-tight tracking-[0.04em] text-fg-on-stage group-hover:text-[#ff5e74] transition-colors line-clamp-2">
-                          {g.short_name || g.name}
-                        </span>
-                        <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-mono font-semibold uppercase tracking-[0.14em] text-fg-on-stage-muted">
-                          {openCount > 0 ? `${openCount} Open` : "View"}
-                          <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                        </span>
-                      </>
-                    )}
-                    {openCount > 0 && uploadedLogo ? (
-                      <span className="absolute top-1.5 right-1.5 bg-[#dc1f3a] px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase leading-none text-white rounded-[2px]">
-                        {openCount} Open
-                      </span>
-                    ) : null}
+                    <span className="font-display text-sm sm:text-base uppercase leading-tight tracking-[0.04em] text-white group-hover:text-[#ff5e74] transition-colors line-clamp-2">
+                      {g.short_name || g.name}
+                    </span>
+                    <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-mono font-semibold uppercase tracking-[0.14em] text-white/65">
+                      {openCount > 0 ? `${openCount} Open` : "View"}
+                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    </span>
                   </Link>
                 );
               })}
@@ -1649,31 +1594,21 @@ export function FigmaPartnersPanel({
             p.link_url && isSafeExternalUrl(p.link_url) ? p.link_url : "/teams";
           const kindLabel = p.kind === "partner_team" ? "TEAM" : "SPONSOR";
           const code = p.badge_text?.trim() || getInitials(p.name);
-          const customLogo =
-            p.logo_url && isSafeExternalUrl(p.logo_url) && !p.logo_url.startsWith("/art/")
-              ? p.logo_url
-              : null;
 
           return (
             <Link
               key={p.id}
               href={href}
-              className="bg-surface-elevated border border-line hover:border-line-strong rounded-sm h-24 px-2 flex flex-col items-center justify-center gap-1 transition-colors"
+              className="bg-[#08060a] border border-line hover:border-[#dc1f3a]/70 rounded-sm h-24 px-2 flex flex-col items-center justify-center gap-1.5 transition-colors"
             >
-              {customLogo ? (
-                <img
-                  src={customLogo}
-                  alt=""
-                  className="w-9 h-9 object-contain shrink-0"
-                />
-              ) : (
-                <ShieldIcon className="w-9 h-9 text-[#d4b98d]" />
-              )}
-              <span className="font-display text-sm uppercase text-center text-fg leading-tight line-clamp-1">
+              <span className="grid h-8 w-8 place-items-center rounded-sm border border-[#dc1f3a]/50 bg-[#dc1f3a]/12 font-mono text-[10px] font-bold uppercase text-[#ff5e74]">
+                {code.slice(0, 3)}
+              </span>
+              <span className="font-display text-sm uppercase text-center text-white leading-tight line-clamp-1">
                 {p.name}
               </span>
-              <span className="text-[9px] text-fg-muted uppercase">
-                {code} - {kindLabel}
+              <span className="text-[9px] font-mono text-fg-muted uppercase">
+                {kindLabel}
               </span>
             </Link>
           );

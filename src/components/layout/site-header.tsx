@@ -372,7 +372,7 @@ function ClerkMobileAuth({
           <Link
             href={profileHref}
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#f0a02c] px-3 py-2 text-[11px] font-condensed font-bold uppercase tracking-[0.12em] text-[#f0a02c]"
+            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#dc1f3a] px-3 py-2 text-[11px] font-condensed font-bold uppercase tracking-[0.12em] text-[#ff5e74]"
           >
             <UserPen className="h-3.5 w-3.5" />
             Edit Profile

@@ -18,7 +18,6 @@ import {
   FigmaPartnersPanel,
   FigmaPointsStandings,
   FigmaSocialPanel,
-  FigmaTournamentRoadmap,
   type MatchResultRow,
 } from "@/components/home/figma-home-sections";
 import { HomeHero, type HomeArena, type HomeNavItem } from "@/components/home/home-hero";
@@ -192,15 +191,6 @@ export default async function HomePage({
             viewerTeamIds={viewerTeamIds}
           />
         </ScrollReveal>
-
-        {showSection("series") && features.schedule ? (
-          <ScrollReveal className="min-w-0">
-            <FigmaTournamentRoadmap
-              sections={portal.sections}
-              branding={branding}
-            />
-          </ScrollReveal>
-        ) : null}
 
         <ScrollReveal className="min-w-0">
           <FigmaGamesAndNewsRow

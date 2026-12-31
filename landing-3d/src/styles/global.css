@@ -4263,7 +4263,7 @@ textarea {
   opacity: 0;
   transform: translate3d(0, 18px, 0) scale(0.9);
   filter:
-    drop-shadow(0 0 28px rgba(220, 31, 58, 0.48))
+    drop-shadow(0 0 34px rgba(220, 31, 58, 0.72))
     drop-shadow(0 20px 38px rgba(0, 0, 0, 0.94));
   transition:
     opacity 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
@@ -4304,7 +4304,7 @@ textarea {
   padding-left: 0.24em;
   line-height: 1.05;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #ffffff 0%, #dcd3d6 55%, #8f8488 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f7f4f5 62%, #cfc5c9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -4439,4 +4439,105 @@ textarea {
     letter-spacing: 0.44em;
     padding-left: 0.44em;
   }
+}
+
+/* ============================================================================
+   RED & WHITE TYPOGRAPHIC TOURNAMENT / COMMUNITY CARDS (Zero Stock Images)
+   ============================================================================ */
+
+.es-featured-banner {
+  border-top: 2px solid var(--red);
+  background:
+    radial-gradient(ellipse 80% 95% at 92% 0%, rgba(220, 31, 58, 0.24) 0%, rgba(88, 10, 22, 0.08) 48%, transparent 72%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 44px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 44px
+    ),
+    #08060a;
+}
+
+.es-featured-wordmark {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.es-fw-white {
+  color: #ffffff;
+}
+
+.es-fw-red {
+  color: #dc1f3a;
+}
+
+.es-comm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 26px;
+  border: 1px solid var(--line-2);
+  border-top: 2px solid var(--red);
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 75% 85% at 95% 0%, rgba(220, 31, 58, 0.14) 0%, transparent 65%),
+    #08060a;
+  transition: border-color 0.2s ease, transform 0.22s ease;
+}
+
+.es-comm-card:hover {
+  border-color: var(--red);
+  transform: translateY(-2px);
+}
+
+.es-comm-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.es-comm-idx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff5e74;
+  letter-spacing: 0.16em;
+}
+
+.es-comm-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.es-comm-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.es-comm-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
 }

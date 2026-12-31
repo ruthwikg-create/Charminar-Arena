@@ -965,7 +965,7 @@
   opacity: 0;
   transform: translate3d(0, 18px, 0) scale(0.9);
   filter:
-    drop-shadow(0 0 28px rgba(220, 31, 58, 0.48))
+    drop-shadow(0 0 34px rgba(220, 31, 58, 0.72))
     drop-shadow(0 20px 38px rgba(0, 0, 0, 0.94));
   transition:
     opacity 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
@@ -1006,7 +1006,7 @@
   padding-left: 0.24em;
   line-height: 1.05;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #ffffff 0%, #dcd3d6 55%, #8f8488 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f7f4f5 62%, #cfc5c9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
