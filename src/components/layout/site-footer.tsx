@@ -25,7 +25,7 @@ export function SiteFooter({
   const copyrightText = branding.footerCopyright.replaceAll("{year}", year);
 
   return (
-    <footer className="px-4 lg:px-[42px] py-6 mt-4 border-t border-line bg-surface grid gap-4 text-[11px] text-fg-muted">
+    <footer className="px-4 lg:px-[42px] pt-6 pb-20 sm:pb-6 mt-4 border-t border-line bg-surface grid gap-4 text-[11px] text-fg-muted">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/" aria-label={`${branding.siteName} home`} className="shrink-0">
           <CharminarLogo
@@ -75,7 +75,7 @@ export function SiteFooter({
         <div className="flex flex-wrap items-center gap-3">
           <span>
             Founded by{" "}
-            <Link href="/players/ruthwik" className="text-fg hover:text-[#f0a02c] transition-colors">
+            <Link href="/players/ruthwik" className="text-fg hover:text-crimson-text transition-colors">
               @Ruthwik Goparaju
             </Link>
           </span>

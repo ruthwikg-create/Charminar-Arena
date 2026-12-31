@@ -100,11 +100,11 @@ export function SiteHeader({
 
       <header
         className={cn(
-          "relative border-b border-line bg-surface-header text-fg transition-shadow duration-200",
-          scrolled ? "shadow-[var(--shadow-md)]" : "",
+          "relative border-b border-line bg-surface-header/95 backdrop-blur-md text-fg transition-shadow duration-200",
+          scrolled ? "shadow-[var(--shadow-md)] border-b-crimson/30" : "",
         )}
       >
-        <div className="h-[72px] px-3 sm:px-5 2xl:px-8 flex items-center justify-between gap-2 xl:gap-4 relative bg-surface-header">
+        <div className="h-[72px] px-3 sm:px-5 2xl:px-8 flex items-center justify-between gap-2 xl:gap-4 relative">
           <Link
             href="/"
             onClick={closeMenus}
@@ -177,7 +177,7 @@ export function SiteHeader({
 
             <Link
               href={registerHref}
-              className="bg-[#d4121a] hover:bg-[#b00f15] text-white font-display font-semibold uppercase text-[11px] px-3 h-9 inline-flex items-center gap-1.5 rounded-sm whitespace-nowrap transition-colors"
+              className="bg-crimson hover:bg-crimson-hover text-white font-mono font-semibold uppercase text-[11px] tracking-[0.08em] px-4 h-9 inline-flex items-center gap-1.5 rounded-full whitespace-nowrap transition-all shadow-[0_6px_20px_-6px_rgba(220,31,58,0.65)]"
             >
               {branding.headerRegisterLabel}
             </Link>

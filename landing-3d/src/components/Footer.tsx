@@ -1,6 +1,13 @@
 import { useState } from "react";
+import { RotateCcw } from "lucide-react";
 
-export function Footer({ onOpenAdmin }: { onOpenAdmin: () => void }) {
+export function Footer({
+  onOpenAdmin,
+  onReplayIntro,
+}: {
+  onOpenAdmin: () => void;
+  onReplayIntro: () => void;
+}) {
   const [copied, setCopied] = useState(false);
 
   const copyUrl = async () => {
@@ -60,9 +67,15 @@ export function Footer({ onOpenAdmin }: { onOpenAdmin: () => void }) {
 
       <div className="es-footer-base">
         <span>© 2027 Charminar Arena · Free Online Community Hub</span>
-        <button type="button" className="ca-foot-copy" onClick={copyUrl}>
-          {copied ? "Link Copied" : "Share Tournament Link"}
-        </button>
+        <div className="ca-foot-base-actions">
+          <button type="button" className="ca-foot-replay" onClick={onReplayIntro}>
+            <RotateCcw size={12} strokeWidth={2.2} aria-hidden="true" />
+            <span>Replay Intro</span>
+          </button>
+          <button type="button" className="ca-foot-copy" onClick={copyUrl}>
+            {copied ? "Link Copied" : "Share Tournament Link"}
+          </button>
+        </div>
       </div>
     </footer>
   );

@@ -1,17 +1,26 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import localFont from "next/font/local";
 import {
   Allura,
+  Anton,
+  Barlow,
   Caveat,
+  Caveat_Brush,
+  Cinzel,
   Dancing_Script,
+  East_Sea_Dokdo,
   Great_Vibes,
+  IBM_Plex_Mono,
+  Kalam,
   Pacifico,
   Parisienne,
+  Permanent_Marker,
   Pinyon_Script,
+  Rock_Salt,
   Sacramento,
   Satisfy,
+  Sedgwick_Ave_Display,
   Yellowtail,
 } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -37,20 +46,76 @@ import { CookieConsentManager } from "@/components/providers/cookie-consent";
 import { LiveRefreshListener } from "@/components/providers/live-refresh";
 import { LiveSiteEditor } from "@/components/admin/live-site-editor";
 
-// Monocraft (SIL Open Font License 1.1, Idrees Hassan) — copyright-free
-// Minecraft-inspired bitmap typeface with 1,475 glyphs including ₹, •, ·, —, ©, →.
-const monocraft = localFont({
-  src: [
-    { path: "./fonts/Monocraft-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/Monocraft-SemiBold.ttf", weight: "600", style: "normal" },
-    { path: "./fonts/Monocraft-Bold.ttf", weight: "700", style: "normal" },
-    { path: "./fonts/Monocraft-Black.ttf", weight: "900", style: "normal" },
-  ],
-  variable: "--font-monocraft",
+// Moonlit Obsidian & Smoked Crimson-Ink Typography (matching Charminar Arena hero)
+const anton = Anton({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-anton",
   display: "swap",
-  fallback: ["ui-monospace", "monospace"],
-  adjustFontFallback: false,
 });
+const barlow = Barlow({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-barlow",
+  display: "swap",
+});
+const ibmPlexMono = IBM_Plex_Mono({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+});
+const eastSeaDokdo = East_Sea_Dokdo({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brush",
+  display: "swap",
+});
+const sedgwickDisplay = Sedgwick_Ave_Display({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brush-sedgwick",
+  display: "swap",
+});
+const permanentMarker = Permanent_Marker({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brush-marker",
+  display: "swap",
+});
+const caveatBrush = Caveat_Brush({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brush-caveat",
+  display: "swap",
+});
+const kalamBold = Kalam({
+  weight: "700",
+  subsets: ["latin"],
+  variable: "--font-brush-kalam",
+  display: "swap",
+});
+const rockSalt = Rock_Salt({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brush-salt",
+  display: "swap",
+});
+const cinzel = Cinzel({
+  weight: ["600", "700", "900"],
+  subsets: ["latin"],
+  variable: "--font-cinzel",
+  display: "swap",
+});
+const brushFontVars = [
+  cinzel.variable,
+  eastSeaDokdo.variable,
+  sedgwickDisplay.variable,
+  permanentMarker.variable,
+  caveatBrush.variable,
+  kalamBold.variable,
+  rockSalt.variable,
+].join(" ");
 
 // Cursive signature fonts available for player signatures (see lib/signature-fonts.ts).
 const greatVibes = Great_Vibes({ weight: "400", subsets: ["latin"], variable: "--font-sig-great-vibes", display: "swap" });
@@ -134,7 +199,7 @@ export default async function RootLayout({
   const bodyContent = (
     <html
       lang="en"
-      className={`${monocraft.variable} ${signatureFontVars}${isInitialDark ? " dark" : ""}`}
+      className={`${anton.variable} ${barlow.variable} ${ibmPlexMono.variable} ${brushFontVars} ${signatureFontVars}${isInitialDark ? " dark" : ""}`}
       data-theme={isInitialDark ? "dark" : "light"}
       suppressHydrationWarning
     >
@@ -212,8 +277,9 @@ export default async function RootLayout({
       signUpFallbackRedirectUrl="/"
       appearance={{
         variables: {
-          colorPrimary: "#0a0a0a",
-          borderRadius: "0px",
+          colorPrimary: "#dc1f3a",
+          colorBackground: isInitialDark ? "#0b090d" : "#ffffff",
+          borderRadius: "4px",
         },
       }}
     >

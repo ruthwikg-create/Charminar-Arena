@@ -4,172 +4,168 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   MONOCRAFT — SIL Open Font License 1.1 (Idrees Hassan).
-   Copyright-free Minecraft-inspired typeface loaded via next/font/local
-   (--font-monocraft, weights 400 / 600 / 700 / 900). See public/fonts/Monocraft-LICENSE.txt.
-   ============================================================================ */
-
-/* ============================================================================
-   CHARMINAR ARENA — Strict Black & White Design System (Minecraft-inspired)
-   Fully monochrome, blocky and hard-edged. Every pair verified >= 4.5:1 WCAG AA.
+   CHARMINAR ARENA — Moonlit Obsidian & Smoked Crimson-Ink Design System
+   Display: Anton | Body: Barlow | Data/Tags: IBM Plex Mono
+   Ground: #050507 | Surface: #0b090d | Line: #231920 | Crimson: #dc1f3a
+   Every foreground/surface pair maintains >= 4.5:1 WCAG contrast.
    ============================================================================ */
 
 :root {
   color-scheme: light;
 
-  /* Core surfaces (Light mode — paper white / ink black) */
-  --surface: #ffffff;
-  --surface-elevated: #f2f2f2;
+  /* Core surfaces (Light mode — Crimson Porcelain Editorial) */
+  --surface: #f7f4f5;
+  --surface-elevated: #efe9eb;
   --surface-card: #ffffff;
-  --surface-sunken: #e4e4e4;
-  --surface-header: #ffffff;
-  --surface-stage: #0d0d0d;
-  --surface-stage-card: #1a1a1a;
-  --surface-banner: #0d0d0d;
-  --surface-ad: #000000;
+  --surface-sunken: #e5dde0;
+  --surface-header: #faf8f9;
+  --surface-stage: #09060b;
+  --surface-stage-card: #120c14;
+  --surface-banner: #09060b;
+  --surface-ad: #050407;
 
   /* Typography hierarchy */
-  --fg: #0a0a0a;
-  --fg-secondary: #262626;
-  --fg-muted: #525252;
-  --fg-on-stage: #fafafa;
-  --fg-on-stage-muted: #b0b0b0;
-  --fg-on-banner: #fafafa;
-  --fg-on-ad: #fafafa;
+  --fg: #120c0f;
+  --fg-secondary: #33252a;
+  --fg-muted: #5c4b52;
+  --fg-on-stage: #f2eef0;
+  --fg-on-stage-muted: #b5abb1;
+  --fg-on-banner: #f2eef0;
+  --fg-on-ad: #f2eef0;
 
-  /* Borders — chunky black rules (Minecraft blocks) */
-  --line: #d4d4d4;
-  --line-strong: #0a0a0a;
-  --line-stage: #2e2e2e;
+  /* Borders — crisp editorial hairlines */
+  --line: #ddd2d6;
+  --line-strong: #9e1424;
+  --line-stage: #2a1d26;
 
-  /* Brand — Ink Black primary */
-  --brand: #0a0a0a;
-  --brand-hover: #333333;
-  --brand-strong: #000000;
+  /* Brand — Dried-Blood Crimson primary */
+  --brand: #b01228;
+  --brand-hover: #8f0d1f;
+  --brand-strong: #780a18;
   --brand-ink: #ffffff;
-  --brand-tint: #f0f0f0;
-  --stage-accent: #ffffff;
+  --brand-tint: rgba(176, 18, 40, 0.09);
+  --stage-accent: #dc1f3a;
 
-  /* Accent — collapsed to monochrome (was crimson / cyan) */
-  --crimson: #0a0a0a;
-  --crimson-hover: #333333;
-  --crimson-text: #0a0a0a;
+  /* Accent — Smoked Crimson & warm Ash-Slate */
+  --crimson: #b01228;
+  --crimson-hover: #8f0d1f;
+  --crimson-text: #9c0f22;
   --crimson-ink: #ffffff;
-  --crimson-bg: #f0f0f0;
-  --cyan: #0a0a0a;
-  --cyan-text: #0a0a0a;
+  --crimson-bg: rgba(176, 18, 40, 0.1);
+  --cyan: #59444c;
+  --cyan-text: #47353c;
   --cyan-ink: #ffffff;
-  --cyan-bg: #f0f0f0;
+  --cyan-bg: rgba(89, 68, 76, 0.09);
 
-  /* Semantic status — grayscale with distinct lightness */
-  --success: #1a1a1a;
-  --success-bg: #ededed;
-  --danger: #0a0a0a;
-  --danger-bg: #e0e0e0;
-  --warning: #3d3d3d;
-  --warning-bg: #efefef;
+  /* Semantic status */
+  --success: #166534;
+  --success-bg: rgba(22, 101, 52, 0.1);
+  --danger: #b01228;
+  --danger-bg: rgba(176, 18, 40, 0.1);
+  --warning: #8a5a18;
+  --warning-bg: rgba(138, 90, 24, 0.12);
   --on-solid: #ffffff;
 
   /* Adaptive SVG logo tokens */
-  --logo-ink: #0a0a0a;
-  --logo-accent: #4d4d4d;
-  --logo-accent-bright: #ffffff;
-  --logo-plate: #ffffff;
+  --logo-ink: #120c0f;
+  --logo-accent: #b01228;
+  --logo-accent-bright: #dc1f3a;
+  --logo-plate: #faf8f9;
 
-  /* Figma Home measured design tokens */
-  --figma-red: #0a0a0a;
-  --figma-red-hover: #333333;
-  --figma-gold: #bdbdbd;
-  --figma-cyan: #8a8a8a;
-  --figma-bg: #ffffff;
+  /* Home measured design tokens */
+  --figma-red: #b01228;
+  --figma-red-hover: #8f0d1f;
+  --figma-gold: #8a6a3c;
+  --figma-cyan: #59444c;
+  --figma-bg: #f7f4f5;
   --figma-surface: #ffffff;
-  --figma-border: #d4d4d4;
-  --figma-header-h: 68px;
-  --figma-radius: 0px;
+  --figma-border: #ddd2d6;
+  --figma-header-h: 72px;
+  --figma-radius: 4px;
 
-  /* Shadows — flat, hard-edged block shadows (Minecraft) */
-  --shadow-sm: 0 3px 0 0 rgba(10, 10, 10, 0.16);
-  --shadow-md: 0 6px 0 0 rgba(10, 10, 10, 0.2);
-  --shadow-lg: 0 10px 0 0 rgba(10, 10, 10, 0.24);
+  /* Shadows — crisp atmospheric depth */
+  --shadow-sm: 0 2px 10px -2px rgba(18, 12, 15, 0.08);
+  --shadow-md: 0 10px 28px -10px rgba(18, 12, 15, 0.16);
+  --shadow-lg: 0 20px 44px -14px rgba(18, 12, 15, 0.22);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Core surfaces (Near-black — Minecraft night) */
-  --surface: #0b0b0b;
-  --surface-elevated: #151515;
-  --surface-card: #101010;
-  --surface-sunken: #050505;
-  --surface-header: #0b0b0b;
-  --surface-stage: #050505;
-  --surface-stage-card: #111111;
-  --surface-banner: #0a0a0a;
-  --surface-ad: #000000;
+  /* Core surfaces (Moonlit Obsidian) */
+  --surface: #050507;
+  --surface-elevated: #110c13;
+  --surface-card: #0b090d;
+  --surface-sunken: #030304;
+  --surface-header: #070509;
+  --surface-stage: #050507;
+  --surface-stage-card: #0f0a11;
+  --surface-banner: #09060b;
+  --surface-ad: #030204;
 
   /* Typography hierarchy */
-  --fg: #fafafa;
-  --fg-secondary: #d4d4d4;
-  --fg-muted: #a3a3a3;
-  --fg-on-stage: #fafafa;
-  --fg-on-stage-muted: #a3a3a3;
-  --fg-on-banner: #fafafa;
-  --fg-on-ad: #fafafa;
+  --fg: #f2eef0;
+  --fg-secondary: #cbc1c6;
+  --fg-muted: #9a8f96;
+  --fg-on-stage: #f2eef0;
+  --fg-on-stage-muted: #a69aa1;
+  --fg-on-banner: #f2eef0;
+  --fg-on-ad: #f2eef0;
 
-  /* Borders */
-  --line: rgba(255, 255, 255, 0.18);
-  --line-strong: #ffffff;
-  --line-stage: rgba(255, 255, 255, 0.18);
+  /* Borders — smoked wine hairlines */
+  --line: #231920;
+  --line-strong: #dc1f3a;
+  --line-stage: #2a1d26;
 
-  /* Brand — Paper White primary on black */
-  --brand: #ffffff;
-  --brand-hover: #d4d4d4;
-  --brand-strong: #ffffff;
-  --brand-ink: #0a0a0a;
-  --brand-tint: #1c1c1c;
-  --stage-accent: #ffffff;
+  /* Brand — Blood-Moon Crimson */
+  --brand: #dc1f3a;
+  --brand-hover: #f23652;
+  --brand-strong: #b01228;
+  --brand-ink: #ffffff;
+  --brand-tint: rgba(220, 31, 58, 0.14);
+  --stage-accent: #dc1f3a;
 
-  /* Accent — collapsed to monochrome */
-  --crimson: #ffffff;
-  --crimson-hover: #d4d4d4;
-  --crimson-text: #ffffff;
-  --crimson-ink: #0a0a0a;
-  --crimson-bg: #1f1f1f;
-  --cyan: #ffffff;
-  --cyan-text: #ffffff;
-  --cyan-ink: #0a0a0a;
-  --cyan-bg: #1f1f1f;
+  /* Accent — Crimson primary & muted antique bone-gold companion */
+  --crimson: #dc1f3a;
+  --crimson-hover: #f23652;
+  --crimson-text: #ff5e74;
+  --crimson-ink: #ffffff;
+  --crimson-bg: rgba(220, 31, 58, 0.15);
+  --cyan: #d4b98d;
+  --cyan-text: #e2caa3;
+  --cyan-ink: #0a0709;
+  --cyan-bg: rgba(212, 185, 141, 0.14);
 
-  /* Semantic status — grayscale with distinct lightness */
-  --success: #fafafa;
-  --success-bg: #1c1c1c;
-  --danger: #fafafa;
-  --danger-bg: #1f1f1f;
-  --warning: #d4d4d4;
-  --warning-bg: #1c1c1c;
-  --on-solid: #0a0a0a;
+  /* Semantic status */
+  --success: #4ade80;
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --danger: #ff5e74;
+  --danger-bg: rgba(220, 31, 58, 0.16);
+  --warning: #e2caa3;
+  --warning-bg: rgba(212, 185, 141, 0.14);
+  --on-solid: #ffffff;
 
   /* Adaptive SVG logo tokens */
-  --logo-ink: #fafafa;
-  --logo-accent: #b3b3b3;
-  --logo-accent-bright: #ffffff;
-  --logo-plate: #0b0b0b;
+  --logo-ink: #f2eef0;
+  --logo-accent: #dc1f3a;
+  --logo-accent-bright: #ff5e74;
+  --logo-plate: #0b090d;
 
-  /* Figma Home exact tokens — Dark mode default */
-  --figma-red: #ffffff;
-  --figma-red-hover: #d4d4d4;
-  --figma-gold: #b3b3b3;
-  --figma-cyan: #8a8a8a;
-  --figma-bg: #0b0b0b;
-  --figma-surface: #101010;
-  --figma-border: rgba(255, 255, 255, 0.18);
-  --figma-header-h: 76px;
-  --figma-radius: 0px;
+  /* Home exact tokens — Dark obsidian default */
+  --figma-red: #dc1f3a;
+  --figma-red-hover: #f23652;
+  --figma-gold: #d4b98d;
+  --figma-cyan: #a89ca3;
+  --figma-bg: #050507;
+  --figma-surface: #0b090d;
+  --figma-border: #231920;
+  --figma-header-h: 72px;
+  --figma-radius: 4px;
 
-  /* Shadows — flat, hard-edged block shadows */
-  --shadow-sm: 0 3px 0 0 rgba(0, 0, 0, 0.55);
-  --shadow-md: 0 6px 0 0 rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 10px 0 0 rgba(0, 0, 0, 0.7);
+  /* Shadows — smoked obsidian & crimson eclipse glow */
+  --shadow-sm: 0 2px 12px -4px rgba(0, 0, 0, 0.72);
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.85), 0 0 22px -14px rgba(220, 31, 58, 0.35);
+  --shadow-lg: 0 22px 48px -16px rgba(0, 0, 0, 0.92), 0 0 36px -16px rgba(220, 31, 58, 0.42);
 }
 
 /* ---------------------------------------------------------------------------
@@ -178,69 +174,69 @@
    Consumed via `var(--badge-<tone>-fg|border|bg)` from lib/badges.ts.
    --------------------------------------------------------------------------- */
 :root {
-  --badge-gold-fg: #1a1a1a;
-  --badge-gold-border: #6b6b6b;
-  --badge-gold-bg: rgba(10, 10, 10, 0.1);
-  --badge-silver-fg: #3d3d3d;
-  --badge-silver-border: #9a9a9a;
-  --badge-silver-bg: rgba(10, 10, 10, 0.08);
-  --badge-bronze-fg: #2b2b2b;
-  --badge-bronze-border: #7a7a7a;
-  --badge-bronze-bg: rgba(10, 10, 10, 0.09);
-  --badge-crimson-fg: #0a0a0a;
-  --badge-crimson-border: #404040;
-  --badge-crimson-bg: rgba(10, 10, 10, 0.12);
-  --badge-teal-fg: #333333;
-  --badge-teal-border: #8c8c8c;
-  --badge-teal-bg: rgba(10, 10, 10, 0.07);
-  --badge-violet-fg: #262626;
-  --badge-violet-border: #707070;
-  --badge-violet-bg: rgba(10, 10, 10, 0.11);
-  --badge-magenta-fg: #1f1f1f;
-  --badge-magenta-border: #5c5c5c;
-  --badge-magenta-bg: rgba(10, 10, 10, 0.13);
-  --badge-cyan-fg: #383838;
-  --badge-cyan-border: #949494;
-  --badge-cyan-bg: rgba(10, 10, 10, 0.07);
-  --badge-ember-fg: #141414;
-  --badge-ember-border: #4a4a4a;
-  --badge-ember-bg: rgba(10, 10, 10, 0.14);
-  --badge-lime-fg: #2e2e2e;
-  --badge-lime-border: #808080;
-  --badge-lime-bg: rgba(10, 10, 10, 0.09);
+  --badge-gold-fg: #75531a;
+  --badge-gold-border: #b38f52;
+  --badge-gold-bg: rgba(179, 143, 82, 0.14);
+  --badge-silver-fg: #3e363a;
+  --badge-silver-border: #9a8f96;
+  --badge-silver-bg: rgba(154, 143, 150, 0.12);
+  --badge-bronze-fg: #6b3d26;
+  --badge-bronze-border: #a87559;
+  --badge-bronze-bg: rgba(168, 117, 89, 0.12);
+  --badge-crimson-fg: #9c0f22;
+  --badge-crimson-border: #c81d32;
+  --badge-crimson-bg: rgba(200, 29, 50, 0.11);
+  --badge-teal-fg: #1d5753;
+  --badge-teal-border: #4e8c87;
+  --badge-teal-bg: rgba(78, 140, 135, 0.11);
+  --badge-violet-fg: #4b2d5e;
+  --badge-violet-border: #87639c;
+  --badge-violet-bg: rgba(135, 99, 156, 0.11);
+  --badge-magenta-fg: #7d1b40;
+  --badge-magenta-border: #b5456c;
+  --badge-magenta-bg: rgba(181, 69, 108, 0.11);
+  --badge-cyan-fg: #2b4c5e;
+  --badge-cyan-border: #608599;
+  --badge-cyan-bg: rgba(96, 133, 153, 0.11);
+  --badge-ember-fg: #8c2614;
+  --badge-ember-border: #c44a32;
+  --badge-ember-bg: rgba(196, 74, 50, 0.12);
+  --badge-lime-fg: #2e5926;
+  --badge-lime-border: #649959;
+  --badge-lime-bg: rgba(100, 153, 89, 0.11);
 }
 
 .dark {
-  --badge-gold-fg: #f5f5f5;
-  --badge-gold-border: #8a8a8a;
-  --badge-gold-bg: rgba(255, 255, 255, 0.14);
-  --badge-silver-fg: #e0e0e0;
-  --badge-silver-border: #9a9a9a;
-  --badge-silver-bg: rgba(255, 255, 255, 0.1);
-  --badge-bronze-fg: #d4d4d4;
-  --badge-bronze-border: #7a7a7a;
-  --badge-bronze-bg: rgba(255, 255, 255, 0.12);
-  --badge-crimson-fg: #ffffff;
-  --badge-crimson-border: #a3a3a3;
-  --badge-crimson-bg: rgba(255, 255, 255, 0.16);
-  --badge-teal-fg: #d9d9d9;
-  --badge-teal-border: #8c8c8c;
-  --badge-teal-bg: rgba(255, 255, 255, 0.09);
-  --badge-violet-fg: #eaeaea;
-  --badge-violet-border: #909090;
-  --badge-violet-bg: rgba(255, 255, 255, 0.13);
-  --badge-magenta-fg: #f2f2f2;
-  --badge-magenta-border: #b0b0b0;
-  --badge-magenta-bg: rgba(255, 255, 255, 0.16);
-  --badge-cyan-fg: #dcdcdc;
-  --badge-cyan-border: #949494;
-  --badge-cyan-bg: rgba(255, 255, 255, 0.09);
-  --badge-ember-fg: #ffffff;
-  --badge-ember-border: #6b6b6b;
-  --badge-ember-bg: rgba(255, 255, 255, 0.18);
-  --badge-lime-fg: #e6e6e6;
-  --badge-lime-border: #808080;
-  --badge-lime-bg: rgba(255, 255, 255, 0.11);
+  --badge-gold-fg: #e8cfa4;
+  --badge-gold-border: #9c7d48;
+  --badge-gold-bg: rgba(212, 185, 141, 0.14);
+  --badge-silver-fg: #ded8db;
+  --badge-silver-border: #7d7379;
+  --badge-silver-bg: rgba(181, 171, 177, 0.12);
+  --badge-bronze-fg: #e0b89f;
+  --badge-bronze-border: #8c6249;
+  --badge-bronze-bg: rgba(186, 128, 94, 0.13);
+  --badge-crimson-fg: #ff6e82;
+  --badge-crimson-border: #dc1f3a;
+  --badge-crimson-bg: rgba(220, 31, 58, 0.16);
+  --badge-teal-fg: #8bd4ce;
+  --badge-teal-border: #3d7570;
+  --badge-teal-bg: rgba(84, 166, 160, 0.13);
+  --badge-violet-fg: #d1b5e6;
+  --badge-violet-border: #7a5891;
+  --badge-violet-bg: rgba(154, 114, 181, 0.14);
+  --badge-magenta-fg: #f095b4;
+  --badge-magenta-border: #a83c63;
+  --badge-magenta-bg: rgba(209, 77, 124, 0.15);
+  --badge-cyan-fg: #a9ccd9;
+  --badge-cyan-border: #557e8f;
+  --badge-cyan-bg: rgba(110, 160, 181, 0.13);
+  --badge-ember-fg: #ff8e75;
+  --badge-ember-border: #c9462c;
+  --badge-ember-bg: rgba(214, 72, 44, 0.16);
+  --badge-lime-fg: #b4e09e;
+  --badge-lime-border: #5e8c49;
+  --badge-lime-bg: rgba(124, 184, 96, 0.13);
 }
 
 @theme inline {
@@ -319,20 +315,18 @@
   --color-destructive: var(--danger);
   --color-on-destructive: var(--on-solid);
 
-  /* Typography — copyright-free Monocraft (SIL OFL 1.1) across the whole platform */
-  --font-display: var(--font-monocraft), ui-monospace, monospace;
-  --font-condensed: var(--font-monocraft), ui-monospace, monospace;
-  --font-sans: var(--font-monocraft), ui-monospace, monospace;
-  --font-body: var(--font-monocraft), ui-monospace, monospace;
-  --font-mono: var(--font-monocraft), ui-monospace, monospace;
+  /* Typography — Moonlit Obsidian Cinema (Anton + Barlow + IBM Plex Mono) */
+  --font-display: var(--font-anton), Impact, "Arial Narrow Bold", sans-serif;
+  --font-condensed: var(--font-anton), Impact, "Arial Narrow Bold", sans-serif;
+  --font-sans: var(--font-barlow), system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-barlow), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html {
   background-color: var(--surface);
   color: var(--fg);
   scroll-behavior: smooth;
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -340,9 +334,7 @@ html {
 body {
   background-color: var(--surface);
   color: var(--fg);
-  font-family: var(--font-monocraft), ui-monospace, monospace;
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
+  font-family: var(--font-barlow), system-ui, -apple-system, sans-serif;
   letter-spacing: 0;
   overflow-x: hidden;
   min-height: 100vh;
@@ -355,13 +347,12 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-monocraft), ui-monospace, monospace;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-family: var(--font-anton), Impact, "Arial Narrow Bold", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
-/* Disabling weight synthesis makes faux-bold text fall back to the real 700
-   face instead of the browser smearing a synthetic one. */
+/* Prevent faux-bold distortion on single-weight display faces. */
 h1,
 h2,
 h3,
@@ -373,12 +364,12 @@ h3,
 }
 
 /* ============================================================================
-   MINECRAFT-STYLE BLOCKY COMPONENT KIT — hard edges, chunky 3px borders,
-   offset block shadows. No gradients, no rounded pills.
+   OBSIDIAN & CRIMSON-INK COMPONENT KIT — razor 1px borders, smoked glass
+   elevation, subtle blood-moon glow on hover.
    ============================================================================ */
 .ca-block {
-  border: 3px solid var(--line-strong);
-  border-radius: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
   box-shadow: var(--shadow-md);
 }
 
@@ -387,29 +378,31 @@ h3,
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border: 3px solid var(--line-strong);
-  border-radius: 0;
-  background-color: var(--brand);
-  color: var(--brand-ink);
-  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--crimson) 75%, white 20%);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b81529 0%, #830c1a 100%);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 0.75rem 1.5rem;
+  letter-spacing: 0.09em;
+  padding: 0.72rem 1.55rem;
   cursor: pointer;
-  box-shadow: 4px 4px 0 0 var(--line-strong);
+  box-shadow: 0 8px 24px -8px rgba(220, 31, 58, 0.55);
   transition:
-    transform 90ms steps(2, end),
-    box-shadow 90ms steps(2, end),
-    background-color 120ms ease-out;
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease-out,
+    background 160ms ease-out;
 }
 .ca-block-btn:hover {
-  background-color: var(--brand-hover);
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 0 var(--line-strong);
+  background: linear-gradient(135deg, #dc1f3a 0%, #9b0f21 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px -8px rgba(220, 31, 58, 0.7);
 }
 .ca-block-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0 0 0 0 var(--line-strong);
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 4px 14px -6px rgba(220, 31, 58, 0.5);
 }
 .ca-block-btn:disabled {
   opacity: 0.55;
@@ -458,76 +451,66 @@ h3,
   border-color: var(--fg);
 }
 
-/* Blocky pixel-grid backdrop for dark stage/spotlight bands (Minecraft rock). */
+/* Smoked crimson-obsidian backdrop for dark stage/spotlight bands. */
 .deccan-stage-dark {
   background-color: var(--surface-stage);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 2px, transparent 2px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 2px, transparent 2px);
-  background-size: 48px 48px, 48px 48px;
+    radial-gradient(ellipse 75% 55% at 50% 0%, rgba(168, 18, 40, 0.16) 0%, transparent 66%),
+    radial-gradient(circle at 18% 90%, rgba(110, 12, 28, 0.11) 0%, transparent 52%);
 }
 
-/* Blocky grid surface adapted to the active theme */
+/* Subtle crimson-tinted editorial dot texture */
 .sandstone-dots {
   background-color: var(--surface-elevated);
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--fg) 7%, transparent) 2px, transparent 2px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--fg) 7%, transparent) 2px, transparent 2px);
-  background-size: 24px 24px, 24px 24px;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--crimson) 18%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
 }
 
-/* Coarse pixel-grid texture for dark deck cards */
+/* Smoked obsidian surface with subtle crimson sheen for dark cards */
 .arena-card-rings {
   background-color: var(--surface-stage-card);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 2px, transparent 2px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 2px, transparent 2px);
-  background-size: 32px 32px, 32px 32px;
+    radial-gradient(circle at 82% 16%, rgba(220, 31, 58, 0.11) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
 }
 
-/* Diagonal hatch texture for page title banners (original Charminar motif) */
+/* Subtle diagonal eclipse hatch texture for page title banners */
 .arena-banner-pattern {
   background-color: var(--surface-banner);
-  background-image: repeating-linear-gradient(
-    -32deg,
-    color-mix(in srgb, var(--fg-on-banner) 6%, transparent) 0px,
-    color-mix(in srgb, var(--fg-on-banner) 6%, transparent) 2px,
-    transparent 2px,
-    transparent 16px
-  );
+  background-image:
+    radial-gradient(ellipse 68% 90% at 80% 50%, rgba(220, 31, 58, 0.16) 0%, transparent 68%),
+    repeating-linear-gradient(
+      -32deg,
+      color-mix(in srgb, var(--fg-on-banner) 4%, transparent) 0px,
+      color-mix(in srgb, var(--fg-on-banner) 4%, transparent) 1px,
+      transparent 1px,
+      transparent 18px
+    );
 }
 
 /* ============================================================================
-   PUBLIC SHELL — strict monochrome in light mode.
-   The public shell paints its own background so no neutral body shows through.
-   Applied via `data-public-shell` on the public layout wrapper.
+   PUBLIC SHELL — atmospheric obsidian crimson aura in dark mode, clean
+   crimson-porcelain editorial canvas in light mode.
    ============================================================================ */
 html:not(.dark) [data-public-shell] {
   color-scheme: light;
-
-  /* Paper white page, ink-black bars */
-  --surface: #ffffff;
-  --surface-header: #ffffff;
-  --surface-card: #ffffff;
-  --surface-elevated: #f2f2f2;
-  --surface-sunken: #e4e4e4;
-
-  --fg: #0a0a0a;
-  --fg-secondary: #262626;
-  --fg-muted: #525252;
-
-  --line: #d4d4d4;
-  --line-strong: #0a0a0a;
-
-  --brand: #0a0a0a;
-  --brand-hover: #333333;
-  --brand-strong: #000000;
-  --brand-ink: #ffffff;
-  --brand-tint: #f0f0f0;
-
-  --crimson-text: #0a0a0a;
-
   background-color: var(--surface);
+  background-image: radial-gradient(
+    ellipse 85% 42% at 50% -10%,
+    rgba(176, 18, 40, 0.06) 0%,
+    transparent 65%
+  );
+}
+
+html.dark [data-public-shell] {
+  color-scheme: dark;
+  background-color: #050507;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -6%, rgba(168, 18, 40, 0.11) 0%, transparent 66%),
+    radial-gradient(ellipse 70% 50% at 50% 106%, rgba(92, 14, 28, 0.08) 0%, transparent 64%);
 }
 
 /* Smooth GPU-only ticker & marquee animations */
@@ -1042,27 +1025,54 @@ html:not(.dark) [data-public-shell] {
   .panel-ds {
     position: relative;
     border: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: 4px;
     background-color: var(--surface-card);
     color: var(--fg);
     box-shadow: var(--shadow-sm);
+    transition: border-color 220ms ease-out;
+  }
+  .panel-ds:hover {
+    border-color: color-mix(in srgb, var(--crimson) 38%, var(--line));
   }
 
   .card-ds {
     position: relative;
     border: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: 4px;
     background-color: var(--surface-elevated);
     color: var(--fg);
+    overflow: hidden;
     transition:
-      border-color 180ms ease-out,
-      background-color 180ms ease-out,
-      box-shadow 180ms ease-out,
-      transform 180ms ease-out;
+      border-color 200ms ease-out,
+      background-color 200ms ease-out,
+      box-shadow 220ms ease-out,
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-ds::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(220, 31, 58, 0.85) 50%,
+      transparent 100%
+    );
+    transform: scaleX(0);
+    transform-origin: center center;
+    transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 2;
   }
   .card-ds:hover {
-    border-color: var(--crimson);
+    border-color: color-mix(in srgb, var(--crimson) 55%, var(--line));
     box-shadow: var(--shadow-md);
+  }
+  .card-ds:hover::before {
+    transform: scaleX(1);
   }
 
   .btn-ds-primary {
@@ -1070,30 +1080,30 @@ html:not(.dark) [data-public-shell] {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0;
-    background-color: var(--crimson);
-    color: var(--crimson-ink);
-    font-family: var(--font-condensed);
-    font-weight: 700;
-    font-size: 0.8125rem;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #c91830 0%, #8e0f20 100%);
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.78rem;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.09em;
     transition:
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out,
-      box-shadow 150ms ease-out,
-      transform 120ms ease-out;
-    border: 1px solid var(--crimson);
+      background 160ms ease-out,
+      border-color 160ms ease-out,
+      box-shadow 200ms ease-out,
+      transform 140ms ease-out;
+    border: 1px solid color-mix(in srgb, var(--crimson) 75%, white 18%);
     cursor: pointer;
     user-select: none;
-    padding: 0.625rem 1.375rem;
+    padding: 0.65rem 1.4rem;
+    box-shadow: 0 6px 20px -8px rgba(220, 31, 58, 0.5);
   }
   .btn-ds-primary:hover {
-    background-color: var(--crimson-hover);
+    background: linear-gradient(135deg, #dc1f3a 0%, #a51326 100%);
     border-color: var(--crimson-hover);
-    color: var(--crimson-ink);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--crimson) 38%, transparent);
+    color: #ffffff;
+    box-shadow: 0 8px 26px -6px rgba(220, 31, 58, 0.68);
   }
   .btn-ds-primary:active {
     transform: scale(0.98);
@@ -1104,23 +1114,23 @@ html:not(.dark) [data-public-shell] {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0;
+    border-radius: 4px;
     background-color: var(--surface-card);
     color: var(--fg);
-    font-family: var(--font-condensed);
-    font-weight: 700;
-    font-size: 0.8125rem;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.78rem;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.09em;
     transition:
-      border-color 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      transform 120ms ease-out;
-    border: 1px solid var(--line-strong);
+      border-color 160ms ease-out,
+      background-color 160ms ease-out,
+      color 160ms ease-out,
+      transform 140ms ease-out;
+    border: 1px solid var(--line);
     cursor: pointer;
     user-select: none;
-    padding: 0.625rem 1.375rem;
+    padding: 0.65rem 1.4rem;
   }
   .btn-ds-secondary:hover {
     background-color: var(--surface-elevated);
@@ -1131,7 +1141,7 @@ html:not(.dark) [data-public-shell] {
   .input-ds {
     display: block;
     width: 100%;
-    border-radius: 0;
+    border-radius: 4px;
     border: 1px solid var(--line);
     background-color: var(--surface-card);
     padding: 0.625rem 0.75rem;
@@ -1232,13 +1242,8 @@ thead .sticky-col-team {
 .ca-scroll-progress {
   transform: scaleX(0);
   transform-origin: left center;
-  background: linear-gradient(
-    90deg,
-    var(--figma-red) 0%,
-    var(--figma-gold) 52%,
-    var(--figma-cyan) 100%
-  );
-  box-shadow: 0 0 12px color-mix(in srgb, var(--figma-gold) 55%, transparent);
+  background: linear-gradient(90deg, #7d0c19 0%, #dc1f3a 58%, #f2546b 100%);
+  box-shadow: 0 0 12px rgba(220, 31, 58, 0.55);
 }
 
 /* Route-change curtain that lifts upward to reveal the incoming page */
@@ -1255,25 +1260,18 @@ thead .sticky-col-team {
 }
 
 /* ============================================================
-   Home hero — strict monochrome ink stage.
-   Scoped to `.ca-home` so the rest of the site keeps its own
-   `--brand`. Everything is black, white and gray.
-   --accent = the on-stage highlight (pearl white)
-   --ink    = dark text, bars and pointer liquid
+   Home hero — moonlit obsidian & crimson-ink stage.
    ============================================================ */
 .ca-home {
-  --accent: #ffffff;
-  --ink: #0a0a0a;
-  --pearl: #fafafa;
-  --stone: #8a8a8a;
-  /* Ink-black stage — lets the monochrome mark and white wordmark read crisply. */
-  --stage: #0a0a0a;
+  --accent: #dc1f3a;
+  --ink: #050507;
+  --pearl: #f2eef0;
+  --stone: #9a8f96;
+  --stage: #050507;
   --ca-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   background: var(--stage);
   color: var(--pearl);
-  font-family: var(--font-monocraft), ui-monospace, monospace;
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
+  font-family: var(--font-barlow), system-ui, -apple-system, sans-serif;
   overflow-x: clip;
 }
 
@@ -1299,54 +1297,57 @@ thead .sticky-col-team {
   aspect-ratio: 936 / 1024;
 }
 
-/* Blocky pill buttons — hard edges, pressed scale .96 */
+/* Refined obsidian-crimson pill buttons */
 .ca-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 0;
-  border: 3px solid var(--pearl);
-  color: var(--pearl);
-  background: transparent;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pearl, #f2eef0) 28%, transparent);
+  color: var(--pearl, #f2eef0);
+  background: rgba(11, 9, 13, 0.6);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform 180ms var(--ca-ease),
-    background-color 180ms var(--ca-ease),
-    color 180ms var(--ca-ease),
-    border-color 180ms var(--ca-ease);
+    transform 180ms var(--ca-ease, ease),
+    background-color 180ms var(--ca-ease, ease),
+    color 180ms var(--ca-ease, ease),
+    border-color 180ms var(--ca-ease, ease);
 }
 @media (min-width: 768px) {
   .ca-pill {
     gap: 8px;
-    height: 48px;
+    height: 44px;
     padding: 0 22px;
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 .ca-pill:hover {
-  background: var(--pearl);
-  color: var(--ink);
+  border-color: #dc1f3a;
+  background: rgba(220, 31, 58, 0.2);
+  color: #ffffff;
 }
 .ca-pill:active {
   transform: scale(0.96);
 }
 .ca-pill--solid {
-  background: var(--pearl);
-  border-color: var(--pearl);
-  color: var(--ink);
+  background: linear-gradient(135deg, #c91830 0%, #8e0f20 100%);
+  border-color: rgba(242, 54, 82, 0.65);
+  color: #ffffff;
 }
 .ca-pill--solid:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--ink);
+  background: linear-gradient(135deg, #dc1f3a 0%, #a51326 100%);
+  border-color: #f23652;
+  color: #ffffff;
 }
 
 /* Transparent top nav + oval Menu button (2px outline, 14px blur) */
@@ -1372,22 +1373,24 @@ thead .sticky-col-team {
   align-items: center;
   gap: 6px;
   height: 40px;
-  padding: 0 10px;
-  border-radius: 0;
-  border: 3px solid var(--pearl);
-  color: var(--pearl);
-  background: rgba(10, 10, 10, 0.42);
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--pearl, #f2eef0);
+  background: rgba(11, 9, 13, 0.65);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 11px;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform 180ms var(--ca-ease),
-    background-color 180ms var(--ca-ease);
+    transform 180ms var(--ca-ease, ease),
+    border-color 180ms ease,
+    background-color 180ms var(--ca-ease, ease);
 }
 /* Oval button text is dropped below 480px so the nav fits a 320–360px screen.
    Both buttons carry an aria-label, so the accessible name survives. */
@@ -1407,7 +1410,8 @@ thead .sticky-col-team {
   }
 }
 .ca-menu-oval:hover {
-  background: rgba(246, 240, 228, 0.14);
+  border-color: #dc1f3a;
+  background: rgba(220, 31, 58, 0.2);
 }
 .ca-menu-oval:active {
   transform: scale(0.96);

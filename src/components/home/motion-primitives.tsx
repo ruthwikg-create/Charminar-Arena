@@ -128,7 +128,7 @@ export function TiltGlowCard({
           className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] transition-opacity duration-200"
           style={{
             opacity: glow.active ? 1 : 0,
-            background: `radial-gradient(280px circle at ${glow.x}% ${glow.y}%, rgba(240,160,44,0.18), transparent 60%)`,
+            background: `radial-gradient(280px circle at ${glow.x}% ${glow.y}%, rgba(220,31,58,0.22), transparent 60%)`,
           }}
         />
       ) : null}

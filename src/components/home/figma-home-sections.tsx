@@ -25,9 +25,9 @@ import {
 } from "@/components/providers/cookie-consent";
 
 const BTN_RED =
-  "ca-press bg-[#d4121a] hover:bg-red-500 text-white font-display font-bold uppercase text-sm tracking-[0.06em] px-6 h-12 inline-flex items-center gap-2 rounded-sm hover:shadow-[0_10px_28px_-10px_rgba(212,18,26,0.85)]";
+  "ca-press bg-[#dc1f3a] hover:bg-[#f23652] text-white font-mono font-semibold uppercase text-xs tracking-[0.09em] px-6 h-11 inline-flex items-center gap-2 rounded-full hover:shadow-[0_10px_28px_-10px_rgba(220,31,58,0.85)]";
 const BTN_GHOST =
-  "ca-press border border-white/40 hover:border-white hover:bg-white/10 text-white font-display font-bold uppercase text-sm tracking-[0.06em] px-6 h-12 inline-flex items-center gap-2 rounded-sm backdrop-blur-sm";
+  "ca-press border border-white/25 hover:border-[#dc1f3a] hover:bg-[#dc1f3a]/15 text-white font-mono font-semibold uppercase text-xs tracking-[0.09em] px-6 h-11 inline-flex items-center gap-2 rounded-full backdrop-blur-sm";
 const SELECT_CLS =
   "bg-surface-elevated border border-line text-fg focus:border-red-600 outline-none rounded-sm px-3 h-9 text-sm disabled:opacity-40";
 
@@ -98,8 +98,8 @@ function fmtIsoDay(iso: string | null | undefined): string {
 function categoryBadgeClass(category: string): string {
   const c = category.toUpperCase();
   if (c === "UPDATE" || c === "PATCH") return "bg-emerald-600 text-white";
-  if (c === "NEWS" || c === "ANNOUNCEMENT") return "bg-red-600 text-white";
-  return "bg-amber-500 text-black";
+  if (c === "NEWS" || c === "ANNOUNCEMENT") return "bg-[#dc1f3a] text-white";
+  return "bg-[#d4b98d] text-[#0a0709]";
 }
 
 function getInitials(name: string): string {
@@ -112,7 +112,7 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-function ShieldIcon({ className = "w-9 h-9 text-amber-500" }: { className?: string }) {
+function ShieldIcon({ className = "w-9 h-9 text-[#d4b98d]" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -145,7 +145,7 @@ export function FigmaPanel({
 }) {
   return (
     <section
-      className={`bg-surface-card border border-line rounded-sm p-5 min-w-0 ${className}`}
+      className={`panel-ds p-5 min-w-0 ${className}`}
     >
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-display font-medium text-lg uppercase text-fg">{title}</h2>
@@ -254,7 +254,7 @@ export function FigmaHero({
           <div className="relative h-full px-12 flex flex-col justify-center max-w-2xl">
             <h1 className="font-display font-bold uppercase leading-[0.95] text-7xl xl:text-8xl [text-shadow:0_2px_18px_rgba(0,0,0,0.65)]">
               <span className="block text-white">{line1}</span>
-              <span className="block text-amber-400">{line2}</span>
+              <span className="block text-[#ff5e74]">{line2}</span>
             </h1>
             <p className="font-display font-bold text-2xl uppercase mt-4 text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.6)]">
               {eyebrowPrefix} <span className="text-red-500">{eyebrowAccent}</span>
@@ -288,7 +288,7 @@ export function FigmaHero({
         <div className="relative px-4 py-10 flex flex-col justify-center h-full max-w-md">
           <h1 className="font-display font-bold uppercase leading-[0.95] text-[58px] [text-shadow:0_2px_16px_rgba(0,0,0,0.7)]">
             <span className="block text-white">{line1}</span>
-            <span className="block text-amber-400">{line2}</span>
+            <span className="block text-[#ff5e74]">{line2}</span>
           </h1>
           <p className="font-display font-bold text-xl uppercase mt-4 text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.65)]">
             {eyebrowPrefix} <span className="text-red-500">{eyebrowAccent}</span>
@@ -395,9 +395,9 @@ function BannerCountdown({ targetIso }: { targetIso: string }) {
       ].map((unit) => (
         <span
           key={unit.l}
-          className="inline-flex min-w-[44px] flex-col items-center border border-[#f0a02c]/60 bg-black/75 px-2 py-1 text-center backdrop-blur-sm"
+          className="inline-flex min-w-[44px] flex-col items-center border border-[#dc1f3a]/55 bg-[#09060b]/85 px-2 py-1 text-center backdrop-blur-sm rounded-[4px]"
         >
-          <span className="font-display text-sm sm:text-base font-black leading-none text-[#f8bf59] tabular-nums">
+          <span className="font-display text-sm sm:text-base font-normal leading-none text-[#f2eef0] tabular-nums">
             {unit.v}
           </span>
           <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-white/70">
@@ -508,8 +508,8 @@ export function FigmaAnnouncements({
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] ${
               slide.badgeTone === "red"
-                ? "bg-red-600 text-white"
-                : "bg-[#f0a02c] text-[#0a0a0a]"
+                ? "bg-[#dc1f3a] text-white"
+                : "bg-[#d4b98d] text-[#0a0709]"
             }`}
           >
             {slide.badge}
@@ -691,8 +691,8 @@ export function FigmaOverviewRow({
                   : "OPEN"
                 : branding.featuredCard2Tag;
               const tagCls = isLive
-                ? "bg-red-600 text-white"
-                : "bg-amber-400 text-black";
+                ? "bg-[#dc1f3a] text-white"
+                : "bg-[#d4b98d] text-[#0a0709]";
               const subLabel =
                 t.stage_label ||
                 (isPrimary ? branding.featuredCard1Sub : branding.featuredCard2Sub);
@@ -869,15 +869,15 @@ export function FigmaTournamentRoadmap({
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
         <div className="flex items-center gap-3">
-          <span className="h-5 w-1 -skew-x-12 bg-[#f0a02c] shrink-0" />
-          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#fafafa]">
+          <span className="h-5 w-1 -skew-x-12 bg-[#dc1f3a] shrink-0" />
+          <h2 className="font-display text-xl sm:text-2xl uppercase text-[#f2eef0]">
             {roadmapMeta.title}
           </h2>
         </div>
         {roadmapMeta.link && roadmapMeta.href ? (
           <Link
             href={roadmapMeta.href}
-            className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#f0a02c] hover:text-[#f8bf59] whitespace-nowrap shrink-0"
+            className="text-[11px] font-semibold font-mono uppercase tracking-[0.12em] text-[#ff5e74] hover:text-[#f2eef0] whitespace-nowrap shrink-0"
           >
             {roadmapMeta.link}
           </Link>
@@ -887,7 +887,7 @@ export function FigmaTournamentRoadmap({
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
         {stages.map((stage, i) => {
           const num = `${String(i + 1).padStart(2, "0")}.`;
-          const accent = stage.accent || "#f0a02c";
+          const accent = stage.accent || "#dc1f3a";
           return (
             <div
               key={`${num}-${stage.title}`}
@@ -1005,7 +1005,7 @@ export function FigmaGamesAndNewsRow({
                     href={`/tournaments?game=${encodeURIComponent(g.slug)}`}
                     aria-label={g.name}
                     title={g.name}
-                    className="ca-press group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-sm border-2 border-line bg-surface-stage px-3 py-2 text-center text-fg-on-stage transition-colors hover:border-[#f0a02c]"
+                    className="ca-press group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-[4px] border border-line bg-surface-stage px-3 py-2 text-center text-fg-on-stage transition-colors hover:border-[#dc1f3a]"
                   >
                     {uploadedLogo ? (
                       <img
@@ -1015,17 +1015,17 @@ export function FigmaGamesAndNewsRow({
                       />
                     ) : (
                       <>
-                        <span className="font-display text-sm sm:text-base font-black uppercase leading-tight tracking-[0.02em] text-fg-on-stage group-hover:text-[#f0a02c] transition-colors line-clamp-2">
+                        <span className="font-display text-sm sm:text-base uppercase leading-tight tracking-[0.04em] text-fg-on-stage group-hover:text-[#ff5e74] transition-colors line-clamp-2">
                           {g.short_name || g.name}
                         </span>
-                        <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-fg-on-stage-muted">
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-mono font-semibold uppercase tracking-[0.14em] text-fg-on-stage-muted">
                           {openCount > 0 ? `${openCount} Open` : "View"}
                           <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                         </span>
                       </>
                     )}
                     {openCount > 0 && uploadedLogo ? (
-                      <span className="absolute top-1.5 right-1.5 bg-[#f0a02c] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-[#0a0a0a]">
+                      <span className="absolute top-1.5 right-1.5 bg-[#dc1f3a] px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase leading-none text-white rounded-[2px]">
                         {openCount} Open
                       </span>
                     ) : null}
@@ -1667,7 +1667,7 @@ export function FigmaPartnersPanel({
                   className="w-9 h-9 object-contain shrink-0"
                 />
               ) : (
-                <ShieldIcon className="w-9 h-9 text-amber-500" />
+                <ShieldIcon className="w-9 h-9 text-[#d4b98d]" />
               )}
               <span className="font-display text-sm uppercase text-center text-fg leading-tight line-clamp-1">
                 {p.name}

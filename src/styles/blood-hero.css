@@ -1,0 +1,1098 @@
+/* ============================================================================
+   PHOTOREALISTIC BLOOD-MOON HERO & 5-BEAT ECLIPSE INTRO
+   Obsidian #050507 ground · Smoked dried-blood crimson #8b0f1e / #dc1f3a
+   ============================================================================ */
+
+.blood-hero {
+  background: #050507;
+  color: #f2eef0;
+  --px: 0px;
+  --py: 0px;
+  --mx: 0px;
+  --my: 0px;
+}
+
+.blood-hero-stage {
+  background: #050507;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* ---------- Photorealistic Layered Stage Backdrop ---------- */
+
+.blood-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.blood-hero-parallax {
+  position: absolute;
+  inset: -26px;
+  transform: translate3d(var(--px), var(--py), 0);
+  will-change: transform;
+}
+
+.blood-hero-img,
+.blood-hero-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 6%;
+  filter: contrast(1.08) brightness(0.11) saturate(0.6);
+  will-change: transform;
+}
+
+.blood-hero-img {
+  animation: bhHeroDrift 26s ease-in-out infinite alternate;
+}
+
+.blood-hero-stage.is-entering .blood-hero-img,
+.blood-hero-stage.is-entering .blood-hero-video {
+  animation: bhHeroReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bhHeroReveal {
+  from {
+    transform: scale(1.09);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes bhHeroDrift {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.045) translate3d(0, -0.8%, 0);
+  }
+}
+
+/* Subtle photographic storm-cloud mist drifting behind Charminar & over edges */
+.blood-hero-clouds {
+  position: absolute;
+  inset: -6%;
+  background: url("/images/storm-clouds-real.webp") center / cover no-repeat;
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  filter: contrast(1.14) brightness(0.65);
+  transform: translate3d(calc(var(--mx) * 0.45), calc(var(--my) * 0.45), 0);
+  animation: bhCloudDrift 36s ease-in-out infinite alternate;
+}
+
+@keyframes bhCloudDrift {
+  0% {
+    transform: scale(1.05) translate3d(-2%, 0, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(2%, -1%, 0);
+  }
+}
+
+/* Ambient distant photorealistic ravens & drifting feathers */
+.blood-hero-ambient {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Precision vignette: keeps blood moon & Charminar bright and dramatic above,
+   darkens lower-third sanctuary cleanly for high-contrast editorial text & pills */
+.blood-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 50% 48%,
+      rgba(220, 31, 58, 0.11) 0%,
+      rgba(5, 5, 7, 0.78) 54%,
+      rgba(5, 5, 7, 0.96) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(5, 5, 7, 0.78) 0%,
+      rgba(5, 5, 7, 0.34) 44%,
+      rgba(5, 5, 7, 0.92) 86%,
+      #050507 100%
+    );
+}
+
+/* ---------- Navigation (Minimal Obsidian Glass) ---------- */
+
+.blood-nav {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: rgba(5, 5, 7, 0.52);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.blood-brand-text {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+  color: #f2eef0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: color 200ms ease;
+}
+
+.blood-brand-text:hover {
+  color: #f23652;
+}
+
+.blood-logo-icon {
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), filter 280ms ease;
+  filter: drop-shadow(0 0 10px rgba(220, 31, 58, 0.45));
+}
+
+.blood-nav a:hover .blood-logo-icon {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 14px rgba(242, 54, 82, 0.7));
+}
+
+.blood-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 6, 10, 0.62);
+  color: #e5dde0;
+  transition: all 200ms ease;
+  cursor: pointer;
+}
+
+.blood-nav-btn:hover {
+  border-color: rgba(220, 31, 58, 0.75);
+  background: rgba(139, 15, 30, 0.25);
+  color: #ffffff;
+}
+
+.blood-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #b91c2c;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* ---------- Hero Centerpiece (Pure Sumi-e Brush Wordmark) ---------- */
+
+.blood-hero-center {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 96px 24px 68px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+.bh-wordmark-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.bh-wordmark-h1 {
+  --bh-wm-base: clamp(4.6rem, 16vw, 13.8rem);
+  height: calc(var(--bh-wm-base) * 1.65);
+  margin: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.bh-wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-brush), "East Sea Dokdo", cursive;
+  font-weight: 400;
+  letter-spacing: 0.035em;
+  line-height: 0.74;
+  transform: rotate(-1.2deg);
+  filter:
+    url(#bh-brush-grit)
+    drop-shadow(0 12px 32px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 28px rgba(185, 22, 42, 0.34));
+}
+
+.bh-wordmark-l1 {
+  color: #f8f4f5;
+  background: linear-gradient(180deg, #ffffff 0%, #f1eaec 58%, #b9a8af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 0 0.08em;
+}
+
+.bh-wordmark-l2 {
+  color: #dc1f3a;
+  background: linear-gradient(180deg, #ff546d 0%, #dc1f3a 52%, #8b0f1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-top: -0.06em;
+  padding: 0 0.08em;
+  filter: drop-shadow(0 0 22px rgba(220, 31, 58, 0.52));
+  animation: bhWordGlow 5.5s ease-in-out infinite;
+}
+
+.bh-wordmark-slash {
+  display: block;
+  width: 68%;
+  height: 2px;
+  margin-top: 0.1em;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(220, 31, 58, 0.85) 28%,
+    rgba(255, 110, 130, 0.95) 50%,
+    rgba(220, 31, 58, 0.85) 72%,
+    transparent 100%
+  );
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(220, 31, 58, 0.72);
+  opacity: 0.9;
+}
+
+@keyframes bhWordGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 18px rgba(220, 31, 58, 0.42));
+  }
+  50% {
+    filter: drop-shadow(0 0 34px rgba(242, 54, 82, 0.78));
+  }
+}
+
+.blood-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 40px;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 54, 82, 0.65);
+  background: linear-gradient(135deg, #c91830 0%, #830c1a 100%);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 22px -6px rgba(220, 31, 58, 0.65);
+  transition: transform 180ms ease, box-shadow 200ms ease, background 180ms ease;
+}
+
+.blood-nav-cta:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #dc1f3a 0%, #9b0f21 100%);
+  box-shadow: 0 10px 26px -6px rgba(220, 31, 58, 0.8);
+}
+
+.blood-scroll-cue {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 6, 10, 0.45);
+  color: rgba(242, 238, 240, 0.6);
+  backdrop-filter: blur(6px);
+  transition: color 180ms ease, border-color 180ms ease;
+  animation: bhCueFloat 2.6s ease-in-out infinite;
+}
+
+.blood-scroll-cue:hover {
+  color: #ffffff;
+  border-color: #dc1f3a;
+}
+
+@keyframes bhCueFloat {
+  0%, 100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, 5px);
+  }
+}
+
+.blood-replay-btn {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 6, 10, 0.66);
+  color: rgba(242, 238, 240, 0.78);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+}
+
+.blood-replay-btn:hover {
+  border-color: rgba(220, 31, 58, 0.75);
+  background: rgba(139, 15, 30, 0.22);
+  color: #ffffff;
+}
+
+/* ---------- 5-Beat Photorealistic Eclipse Intro (.bh-*) ---------- */
+
+.bh-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition: opacity 280ms ease;
+}
+
+.bh-intro.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bh-iris-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.bh-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 44%, #180408 0%, #060306 58%, #020203 100%);
+  pointer-events: none;
+}
+
+.bh-charminar-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  will-change: opacity, transform;
+}
+
+.bh-charminar-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 8%;
+  filter: contrast(1.08) brightness(0.96) saturate(1.02);
+}
+
+.bh-charminar-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 32%, rgba(3, 2, 4, 0.68) 100%),
+    linear-gradient(180deg, rgba(3, 2, 4, 0.42) 0%, transparent 28%, transparent 72%, rgba(3, 2, 4, 0.64) 100%);
+}
+
+.bh-scene-camera {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.bh-moon-group {
+  position: relative;
+  width: min(92vw, 560px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  opacity: 0;
+}
+
+.bh-moon-halo {
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(220, 31, 58, 0.44) 0%,
+    rgba(155, 12, 32, 0.18) 38%,
+    transparent 70%
+  );
+  filter: blur(28px);
+}
+
+.bh-moon-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  filter: contrast(1.08) saturate(1.18);
+  -webkit-mask-image: radial-gradient(
+    circle at 49.75% 50%,
+    #000 0%,
+    #000 33%,
+    rgba(0, 0, 0, 0.45) 41%,
+    transparent 49.5%
+  );
+  mask-image: radial-gradient(
+    circle at 49.75% 50%,
+    #000 0%,
+    #000 33%,
+    rgba(0, 0, 0, 0.45) 41%,
+    transparent 49.5%
+  );
+  pointer-events: none;
+}
+
+.bh-eclipse-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bh-corona {
+  position: absolute;
+  left: 49.75%;
+  top: 50%;
+  width: 64.6%;
+  height: 64.6%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 68, 92, 0.92);
+  box-shadow:
+    0 0 28px rgba(220, 31, 58, 0.9),
+    0 0 76px rgba(220, 31, 58, 0.5),
+    inset 0 0 22px rgba(220, 31, 58, 0.55);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.bh-cloud-photo {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background-image: url("/images/storm-clouds-real.webp");
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: brightness(0.72) contrast(1.22);
+}
+
+.bh-cloud-photo--left {
+  inset: -6% 36% -6% -8%;
+  background-position: left center;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 66%, transparent 100%);
+}
+
+.bh-cloud-photo--right {
+  inset: -6% -8% -6% 36%;
+  background-position: right center;
+  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(270deg, #000 0%, #000 66%, transparent 100%);
+}
+
+.bh-cloud-photo--top {
+  inset: -10% -6% 42% -6%;
+  background-position: center top;
+  opacity: 0.78;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
+}
+
+.bh-mist-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(110vw, 860px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(220, 31, 58, 0.24) 0%,
+    rgba(140, 12, 30, 0.1) 42%,
+    transparent 72%
+  );
+  filter: blur(34px);
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.bh-crow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bh-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 10vh;
+  max-height: 92px;
+  min-height: 44px;
+  background: #020203;
+  z-index: 8;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.bh-bar--top {
+  top: 0;
+  border-bottom: 1px solid rgba(220, 31, 58, 0.16);
+}
+
+.bh-bar--bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(220, 31, 58, 0.16);
+}
+
+.bh-skip {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 10;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(8, 6, 10, 0.78);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.bh-skip:hover {
+  border-color: #dc1f3a;
+  color: #ffffff;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 768px) {
+  .blood-nav {
+    padding: 0.85rem 1.25rem;
+  }
+
+  .blood-brand-text {
+    font-size: 0.9rem;
+  }
+
+  .blood-hero-img {
+    object-position: center 22%;
+  }
+
+  .bh-wordmark-h1 {
+    --bh-wm-base: clamp(3.3rem, 17vw, 5.2rem);
+  }
+
+  .blood-nav-cta {
+    height: 36px;
+    padding: 0 0.9rem;
+    font-size: 0.66rem;
+  }
+
+  .blood-replay-btn {
+    right: 14px;
+    bottom: 14px;
+    height: 30px;
+    padding: 0 12px;
+    font-size: 10px;
+  }
+
+  .bh-bar {
+    height: 7vh;
+    min-height: 36px;
+  }
+}
+
+/* ---------- Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .blood-hero-img,
+  .blood-hero-clouds,
+  .blood-hero-stage.is-entering .blood-hero-img,
+  .bh-wordmark-l2,
+  .blood-scroll-cue {
+    animation: none !important;
+  }
+
+  .blood-hero *,
+  .bh-intro * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Focus States ---------- */
+
+.blood-nav-btn:focus-visible,
+.blood-nav-cta:focus-visible,
+.blood-scroll-cue:focus-visible,
+.blood-replay-btn:focus-visible,
+.bh-skip:focus-visible {
+  outline: 2px solid #dc1f3a;
+  outline-offset: 2px;
+}
+
+/* ---------- Hero Centerpiece: Backlit Crimson Footer Logo ---------- */
+
+.bh-logo-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(76vw, 430px);
+  aspect-ratio: 600 / 634;
+  user-select: none;
+}
+
+.bh-logo-aura {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.62);
+  transition:
+    opacity 2.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bh-logo-aura--wide {
+  inset: -44%;
+  background: radial-gradient(
+    circle,
+    rgba(220, 31, 58, 0.34) 0%,
+    rgba(145, 12, 28, 0.22) 34%,
+    rgba(72, 6, 14, 0.08) 58%,
+    transparent 74%
+  );
+  filter: blur(46px);
+}
+
+.bh-logo-aura--core {
+  inset: -12%;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(255, 58, 84, 0.42) 0%,
+    rgba(205, 22, 46, 0.24) 38%,
+    transparent 68%
+  );
+  filter: blur(26px);
+}
+
+.bh-logo-ring {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  border: 1px solid rgba(220, 31, 58, 0.28);
+  box-shadow:
+    0 0 42px rgba(220, 31, 58, 0.24),
+    inset 0 0 36px rgba(220, 31, 58, 0.14);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.84);
+  transition:
+    opacity 2.1s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+    transform 2.3s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.bh-logo-h1 {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.bh-logo-img {
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.88);
+  filter:
+    drop-shadow(0 0 24px rgba(220, 31, 58, 0.56))
+    drop-shadow(0 18px 36px rgba(0, 0, 0, 0.92));
+  transition:
+    opacity 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
+    transform 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+  will-change: opacity, transform;
+}
+
+.bh-logo-stage.is-revealed .bh-logo-aura--wide {
+  opacity: 1;
+  transform: scale(1);
+  animation: bhAuraBreatheWide 6.5s ease-in-out 2.2s infinite;
+}
+
+.bh-logo-stage.is-revealed .bh-logo-aura--core {
+  opacity: 1;
+  transform: scale(1);
+  animation: bhAuraBreatheCore 5.2s ease-in-out 2.2s infinite;
+}
+
+.bh-logo-stage.is-revealed .bh-logo-ring {
+  opacity: 0.72;
+  transform: scale(1);
+}
+
+.bh-logo-stage.is-revealed .bh-logo-img {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@keyframes bhAuraBreatheWide {
+  0%, 100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.09);
+  }
+}
+
+@keyframes bhAuraBreatheCore {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+.bh-logo-stage.is-reduced .bh-logo-aura,
+.bh-logo-stage.is-reduced .bh-logo-ring,
+.bh-logo-stage.is-reduced .bh-logo-img {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: none !important;
+}
+
+@media (max-width: 640px) {
+  .bh-logo-stage {
+    width: min(74vw, 310px);
+  }
+}
+
+/* Subtle photorealistic blood moon & red lightning strikes behind the hero logo */
+.bh-logo-moon-wrap {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.84);
+  transition:
+    opacity 2.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s,
+    transform 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.bh-logo-moon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  filter: contrast(1.1) saturate(1.22) brightness(0.76);
+  -webkit-mask-image: radial-gradient(circle at 49.75% 50%, #000 0%, #000 32%, rgba(0, 0, 0, 0.4) 41%, transparent 50%);
+  mask-image: radial-gradient(circle at 49.75% 50%, #000 0%, #000 32%, rgba(0, 0, 0, 0.4) 41%, transparent 50%);
+}
+
+.bh-logo-stage.is-revealed .bh-logo-moon-wrap {
+  opacity: 0.42;
+  transform: scale(1);
+  animation: bhMoonEchoPulse 7s ease-in-out 2.5s infinite;
+}
+
+@keyframes bhMoonEchoPulse {
+  0%, 100% {
+    opacity: 0.36;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.48;
+    transform: scale(1.02);
+  }
+}
+
+.bh-logo-stage.is-reduced .bh-logo-moon-wrap {
+  opacity: 0.38;
+  transform: none;
+  transition: none;
+  animation: none !important;
+}
+
+.bh-lightning-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- Hero Centerpiece: Forged Obsidian Crest + Cinzel Lockup ---------- */
+
+.bh-crest-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(88vw, 520px);
+  padding-top: 8px;
+  user-select: none;
+}
+
+.bh-crest-stage .bh-logo-moon-wrap {
+  inset: auto;
+  top: -12%;
+  width: min(74vw, 410px);
+  aspect-ratio: 1;
+}
+
+.bh-crest-stage .bh-logo-aura--wide {
+  inset: -24% -20% 0 -20%;
+}
+
+.bh-crest-stage .bh-logo-aura--core {
+  inset: auto;
+  top: 2%;
+  width: min(56vw, 310px);
+  aspect-ratio: 1;
+}
+
+.bh-crest-stage.is-revealed .bh-logo-aura--wide {
+  opacity: 1;
+  transform: scale(1);
+  animation: bhAuraBreatheWide 6.5s ease-in-out 2.2s infinite;
+}
+
+.bh-crest-stage.is-revealed .bh-logo-aura--core {
+  opacity: 1;
+  transform: scale(1);
+  animation: bhAuraBreatheCore 5.2s ease-in-out 2.2s infinite;
+}
+
+.bh-crest-stage.is-revealed .bh-logo-moon-wrap {
+  opacity: 0.44;
+  transform: scale(1);
+  animation: bhMoonEchoPulse 7s ease-in-out 2.5s infinite;
+}
+
+.bh-crest-img {
+  position: relative;
+  z-index: 2;
+  width: min(58vw, 290px);
+  height: auto;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.9);
+  filter:
+    drop-shadow(0 0 28px rgba(220, 31, 58, 0.48))
+    drop-shadow(0 20px 38px rgba(0, 0, 0, 0.94));
+  transition:
+    opacity 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
+    transform 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+  will-change: opacity, transform;
+}
+
+.bh-crest-stage.is-revealed .bh-crest-img {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.bh-crest-title {
+  position: relative;
+  z-index: 2;
+  margin: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.42s,
+    transform 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.42s;
+}
+
+.bh-crest-stage.is-revealed .bh-crest-title {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.bh-crest-l1 {
+  font-family: var(--font-cinzel), "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(2.1rem, 5.4vw, 3.85rem);
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #dcd3d6 55%, #8f8488 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.92));
+}
+
+.bh-crest-rule {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(56vw, 240px);
+  height: 1px;
+  margin: 10px 0 9px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(220, 31, 58, 0.85) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px rgba(220, 31, 58, 0.65);
+}
+
+.bh-crest-diamond {
+  width: 6px;
+  height: 6px;
+  background: #ff546d;
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px rgba(255, 84, 109, 0.9);
+}
+
+.bh-crest-l2 {
+  font-family: var(--font-cinzel), "Cinzel", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(1rem, 2.2vw, 1.45rem);
+  letter-spacing: 0.62em;
+  padding-left: 0.62em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ff5c74 0%, #dc1f3a 58%, #8b0f1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 20px rgba(220, 31, 58, 0.65));
+}
+
+.bh-crest-stage.is-reduced .bh-logo-moon-wrap,
+.bh-crest-stage.is-reduced .bh-logo-aura,
+.bh-crest-stage.is-reduced .bh-crest-img,
+.bh-crest-stage.is-reduced .bh-crest-title {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: none !important;
+}
+
+.bh-crest-stage.is-reduced .bh-logo-moon-wrap {
+  opacity: 0.38;
+}
+
+@media (max-width: 640px) {
+  .bh-crest-stage {
+    width: min(92vw, 360px);
+    padding-top: 0;
+  }
+
+  .bh-crest-img {
+    width: min(62vw, 224px);
+  }
+}
+
+@media (max-width: 420px) {
+  .bh-crest-l1 {
+    font-size: clamp(1.7rem, 7.6vw, 2.15rem);
+    letter-spacing: 0.17em;
+    padding-left: 0.17em;
+  }
+
+  .bh-crest-rule {
+    width: min(58vw, 200px);
+    margin: 9px 0 8px;
+  }
+
+  .bh-crest-l2 {
+    font-size: clamp(0.9rem, 3.8vw, 1.05rem);
+    letter-spacing: 0.44em;
+    padding-left: 0.44em;
+  }
+}

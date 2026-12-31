@@ -144,7 +144,7 @@ export default async function HomePage({
     .map((g, i) => ({
       slug: g.slug,
       label: g.short_name || g.name,
-      accent: ["#f0a02c", "#f8bf59", "#dc8424", "#e8a54a"][i % 4]!,
+      accent: ["#dc1f3a", "#b01228", "#9e1424", "#c81d32"][i % 4]!,
     }));
 
   const safeBanners = portal.banners.map((b) => ({

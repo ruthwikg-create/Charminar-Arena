@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, Shield, User, X } from "lucide-react";
 import { AccountModal, loadStoredSession, type AccountSession } from "./AccountModal";
 
@@ -17,10 +17,97 @@ const SHEET_NAV = [
 export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string>("");
+  const [jumpWipeKey, setJumpWipeKey] = useState(0);
+  const [showWipe, setShowWipe] = useState(false);
   const [session, setSession] = useState<AccountSession | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const progressRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     setSession(loadStoredSession());
+  }, []);
+
+  // Scroll-spy active section highlighter
+  useEffect(() => {
+    const sectionIds = ["tournaments", "format", "standings", "teams", "campus", "rules"];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (elements.length === 0 || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveId(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-28% 0px -58% 0px", threshold: [0.05, 0.25, 0.5] },
+    );
+
+    elements.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  const handleAnchorJump = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    if (!href.startsWith("#")) return;
+    const id = href.slice(1);
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    if (e.detail > 0) e.currentTarget.blur();
+    setMenuOpen(false);
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced && id !== "top") {
+      setJumpWipeKey((k) => k + 1);
+      setShowWipe(true);
+      window.setTimeout(() => {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 90);
+    } else {
+      target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    }
+  };
+
+  // Zero-rerender scroll progress bar + obsidian glass darkening on scroll
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY || 0;
+      const header = headerRef.current;
+      const bar = progressRef.current;
+      if (header) {
+        header.classList.toggle("is-scrolled", y > 36);
+      }
+      if (bar) {
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(1, Math.max(0, y / docH));
+        bar.style.transform = `scaleX(${pct.toFixed(4)})`;
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -39,8 +126,13 @@ export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
 
   return (
     <>
-      <header className="ca-navbar">
-        <a href="#top" className="ca-navbar-brand" aria-label="Charminar Arena home">
+      <header ref={headerRef} className="ca-navbar">
+        <a
+          href="#top"
+          className="ca-navbar-brand"
+          aria-label="Charminar Arena home"
+          onClick={(e) => handleAnchorJump(e, "#top")}
+        >
           <img
             src="/images/header-logo-crimson.webp"
             alt="Charminar Arena"
@@ -51,12 +143,23 @@ export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
         </a>
 
         <nav className="ca-navbar-quick" aria-label="Primary sections">
-          <a href="#tournaments">Events</a>
-          <a href="#format">Schedule</a>
-          <a href="#standings">Standings</a>
-          <a href="#teams">Teams</a>
-          <a href="#campus">Colleges</a>
-          <a href="#rules">Rules</a>
+          {[
+            { id: "tournaments", label: "Events" },
+            { id: "format", label: "Schedule" },
+            { id: "standings", label: "Standings" },
+            { id: "teams", label: "Teams" },
+            { id: "campus", label: "Colleges" },
+            { id: "rules", label: "Rules" },
+          ].map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className={activeId === item.id ? "is-active" : undefined}
+              onClick={(e) => handleAnchorJump(e, `#${item.id}`)}
+            >
+              {item.label}
+            </a>
+          ))}
         </nav>
 
         <div className="ca-navbar-actions">
@@ -82,11 +185,17 @@ export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
             <span className="ca-oval-label">Menu</span>
           </button>
 
-          <a href="#contact" className="ca-oval ca-oval--solid">
+          <a
+            href="#contact"
+            className="ca-oval ca-oval--solid"
+            onClick={(e) => handleAnchorJump(e, "#contact")}
+          >
             <span>Register</span>
             <ArrowUpRight size={14} strokeWidth={2.4} aria-hidden="true" />
           </a>
         </div>
+
+        <span ref={progressRef} className="es-scroll-progress" aria-hidden="true" />
       </header>
 
       {menuOpen && (
@@ -121,8 +230,9 @@ export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
                 <a
                   key={item.href}
                   href={item.href}
+                  style={{ animationDelay: `${40 + idx * 35}ms` }}
                   className="ca-sheet-link"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={(e) => handleAnchorJump(e, item.href)}
                 >
                   <span className="ca-sheet-link-left">
                     <span className="ca-sheet-idx">0{idx + 1}</span>
@@ -155,6 +265,15 @@ export function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
           session={session}
           onSessionChange={setSession}
           onClose={() => setAccountOpen(false)}
+        />
+      )}
+
+      {showWipe && (
+        <div
+          key={jumpWipeKey}
+          className="es-jump-wipe"
+          aria-hidden="true"
+          onAnimationEnd={() => setShowWipe(false)}
         />
       )}
     </>

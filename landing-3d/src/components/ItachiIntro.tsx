@@ -12,6 +12,7 @@ interface Raven {
   delay: number;
   grow: number;
   tiltJitter: number;
+  alpha: number;
 }
 
 interface Feather {
@@ -27,14 +28,17 @@ interface Feather {
   crimson: boolean;
 }
 
-function drawRealisticFeather(ctx: CanvasRenderingContext2D, f: Feather, fade: number) {
+function drawRealisticFeather(
+  ctx: CanvasRenderingContext2D,
+  f: Feather,
+  fade: number,
+) {
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.rotate(f.rot);
   const a = f.alpha * fade;
   const L = f.len;
 
-  // Curved natural feather vane + split tip
   ctx.beginPath();
   ctx.moveTo(-L * 1.05, 0);
   ctx.bezierCurveTo(-L * 0.4, -L * 0.36, L * 0.38, -L * 0.3, L * 0.96, -L * 0.05);
@@ -45,10 +49,9 @@ function drawRealisticFeather(ctx: CanvasRenderingContext2D, f: Feather, fade: n
 
   ctx.fillStyle = f.crimson
     ? `rgba(175, 18, 40, ${a * 0.9})`
-    : `rgba(8, 6, 10, ${Math.min(0.94, a + 0.16)})`;
+    : `rgba(8, 6, 10, ${Math.min(0.95, a + 0.16)})`;
   ctx.fill();
 
-  // Subtle center shaft (rachis)
   ctx.beginPath();
   ctx.moveTo(-L * 1.15, 0);
   ctx.quadraticCurveTo(0, -L * 0.04, L * 0.88, 0);
@@ -62,12 +65,12 @@ function drawRealisticFeather(ctx: CanvasRenderingContext2D, f: Feather, fade: n
 }
 
 /**
- * Photorealistic 5-beat opening reveal (single-run, ref-guarded callbacks):
- * 1) Real storm clouds split open left, right & upward
- * 2) Photorealistic crimson blood moon suddenly appears through the rift
- * 3) Exact-fit black eclipse shadow sweeps over the moon with crimson corona
- * 4) Flocking photorealistic raven sprites burst radially & fly away
- * 5) Circular crimson iris portal opens from the eclipsed moon onto the dark hero
+ * 5-beat Itachi-style eclipse reveal (single-run, ref-guarded callbacks):
+ * 1) Dark storm clouds veil & slowly drift across a crimson blood moon
+ * 2) Slowly the red moon turns pitch dark in total eclipse with crimson corona
+ * 3) Black photorealistic ravens burst from the dark moon in ALL directions (360°)
+ * 4) Photorealistic Charminar with Itachi blood-moon look fades in, holds, then dissolves away
+ * 5) Reveals the dark obsidian hero stage with our fast font-changing CHARMINAR ARENA logo
  */
 export function ItachiIntro({
   reducedMotion,
@@ -80,17 +83,16 @@ export function ItachiIntro({
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const irisCircleRef = useRef<SVGCircleElement | null>(null);
-  const irisRingRef = useRef<SVGCircleElement | null>(null);
-  const irisSvgRef = useRef<SVGSVGElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const exitRef = useRef<number | null>(null);
   const revealFiredRef = useRef(false);
 
-  // Store latest callbacks in refs so parent re-renders NEVER restart the timeline
   const onDoneRef = useRef(onDone);
   const onRevealRef = useRef(onRevealStart);
-  onDoneRef.current = onDone;
-  onRevealRef.current = onRevealStart;
+  useEffect(() => {
+    onDoneRef.current = onDone;
+    onRevealRef.current = onRevealStart;
+  }, [onDone, onRevealStart]);
 
   const [exiting, setExiting] = useState(false);
 
@@ -104,7 +106,7 @@ export function ItachiIntro({
     if (exitRef.current !== null) return;
     fireReveal();
     setExiting(true);
-    exitRef.current = window.setTimeout(() => onDoneRef.current(), 260);
+    exitRef.current = window.setTimeout(() => onDoneRef.current(), 220);
   };
 
   useEffect(() => {
@@ -119,11 +121,8 @@ export function ItachiIntro({
 
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    const irisSvg = irisSvgRef.current;
-    const irisCircle = irisCircleRef.current;
-    const irisRing = irisRingRef.current;
 
-    if (!root || !canvas || !irisSvg || !irisCircle || !irisRing) {
+    if (!root || !canvas) {
       document.body.style.overflow = prevOverflow;
       fireReveal();
       onDoneRef.current();
@@ -138,103 +137,153 @@ export function ItachiIntro({
       return;
     }
 
-    // Load photorealistic raven sprites (preloaded in index.html)
+    // Start Charminar video playback early so Beat 4 is buffered and silky smooth
+    if (videoRef.current) {
+      const vp = videoRef.current.play();
+      if (vp && typeof vp.catch === "function") vp.catch(() => {});
+    }
+
+    // Load photorealistic 3-pose raven sprites (up -> mid -> down -> mid)
     const crowUp = new Image();
+    const crowMid = new Image();
     const crowDown = new Image();
     crowUp.src = "/images/crow-up.webp";
+    crowMid.src = "/images/crow-mid.webp";
     crowDown.src = "/images/crow-down.webp";
 
-    const syncIrisViewport = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      irisSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-      const cx = String(w / 2);
-      const cy = String(h / 2);
-      irisCircle.setAttribute("cx", cx);
-      irisCircle.setAttribute("cy", cy);
-      irisRing.setAttribute("cx", cx);
-      irisRing.setAttribute("cy", cy);
-      const rect = irisSvg.querySelector("#it-iris-bg");
-      if (rect) {
-        rect.setAttribute("width", String(w));
-        rect.setAttribute("height", String(h));
-      }
-      return { w, h, maxR: Math.hypot(w, h) * 0.56 };
-    };
-
-    const dims = syncIrisViewport();
-    const irisState = { r: 0 };
-    const applyIris = () => {
-      const rStr = irisState.r.toFixed(1);
-      irisCircle.setAttribute("r", rStr);
-      irisRing.setAttribute("r", rStr);
-    };
-    applyIris();
-
-    // Master 5-beat cinematic timeline (runs strictly ONCE — 4.35s total)
-    const tl = gsap.timeline({
-      onComplete: () => {
-        if (exitRef.current !== null) return;
-        setExiting(true);
-        exitRef.current = window.setTimeout(() => onDoneRef.current(), 120);
-      },
-    });
-
-    // Beat 1 (0.12s -> 1.45s): Dense real storm clouds part open
-    tl.to(".it-cloud-photo--left", { xPercent: -78, scale: 1.08, duration: 1.32, ease: "power3.inOut" }, 0.12)
-      .to(".it-cloud-photo--right", { xPercent: 78, scale: 1.08, duration: 1.32, ease: "power3.inOut" }, 0.12)
-      .to(".it-cloud-photo--top", { yPercent: -82, opacity: 0, duration: 1.2, ease: "power2.inOut" }, 0.16)
-
-      // Beat 2 (0.72s -> 1.18s): Photorealistic blood moon suddenly emerges
-      .fromTo(
-        ".it-moon-group",
-        { scale: 0.56, opacity: 0 },
-        { scale: 1.04, opacity: 1, duration: 0.52, ease: "power3.out" },
-        0.72,
-      )
-      .to(".it-moon-group", { scale: 1.0, duration: 0.35, ease: "power1.out" }, 1.24)
-
-      // Beat 3 (1.62s -> 2.34s): Moon rapidly eclipses pitch black with burning crimson corona
-      .fromTo(
-        ".it-eclipse-disc",
-        { attr: { cx: 1120 }, opacity: 1 },
-        { attr: { cx: 398 }, duration: 0.68, ease: "power3.inOut" },
-        1.62,
-      )
-      .to(".it-moon-glow", { opacity: 0.22, scale: 0.9, duration: 0.56, ease: "power2.in" }, 1.72)
-      .fromTo(
-        ".it-corona",
-        { scale: 0.94, opacity: 0 },
-        { scale: 1.02, opacity: 1, duration: 0.4, ease: "power2.out" },
-        2.06,
-      )
-
-      // Beat 4 (2.30s -> 3.30s): Storm clouds dissolve as ravens burst outward & fly away
-      .to(".it-cloud-photo", { opacity: 0, duration: 0.68, ease: "power2.out" }, 2.3)
-      .to(".it-moon-group", { opacity: 0, scale: 0.92, duration: 0.34, ease: "power2.in" }, 3.24)
-
-      // Beat 5 (3.24s -> 4.25s): Circular crimson eclipse iris expands straight into the dark Hero
-      .call(fireReveal, [], 3.24)
-      .to(irisRing, { opacity: 0.92, duration: 0.12 }, 3.24)
-      .to(
-        irisState,
-        {
-          r: dims.maxR,
-          duration: 0.96,
-          ease: "power3.inOut",
-          onUpdate: applyIris,
+    // Master 5-beat cinematic timeline (~7.45s total)
+    const gsCtx = gsap.context(() => {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          if (exitRef.current !== null) return;
+          setExiting(true);
+          exitRef.current = window.setTimeout(() => onDoneRef.current(), 180);
         },
-        3.26,
-      )
-      .to(irisRing, { opacity: 0, duration: 0.32 }, 3.88);
+      });
 
-    // Canvas photorealistic ravens & tumbling feathers
+      // Beat 1 (0.0s -> 1.85s): Storm clouds partially cover red moon & slowly drift open
+      tl.fromTo(
+        ".it-moon-group",
+        { scale: 0.9, opacity: 0.92 },
+        { scale: 1.0, opacity: 1, duration: 1.65, ease: "power1.out" },
+        0,
+      )
+        .fromTo(
+          ".it-cloud-veil--left",
+          { xPercent: -6, opacity: 0.92 },
+          { xPercent: -34, opacity: 0.72, duration: 1.85, ease: "power2.inOut" },
+          0.1,
+        )
+        .fromTo(
+          ".it-cloud-veil--right",
+          { xPercent: 6, opacity: 0.92 },
+          { xPercent: 34, opacity: 0.72, duration: 1.85, ease: "power2.inOut" },
+          0.1,
+        )
+        .fromTo(
+          ".it-cloud-veil--top",
+          { yPercent: 0, opacity: 0.78 },
+          { yPercent: -24, opacity: 0.45, duration: 1.85, ease: "power2.inOut" },
+          0.1,
+        )
+
+        // Beat 2 (1.80s -> 3.45s): Slowly the crimson red moon turns pitch dark
+        .fromTo(
+          ".it-eclipse-disc",
+          { attr: { cx: 1080 }, opacity: 1 },
+          { attr: { cx: 398 }, duration: 1.5, ease: "power2.inOut" },
+          1.8,
+        )
+        .to(
+          ".it-moon-glow",
+          { opacity: 0.16, scale: 0.88, duration: 1.35, ease: "power2.inOut" },
+          1.95,
+        )
+        .fromTo(
+          ".it-corona",
+          { scale: 0.95, opacity: 0 },
+          { scale: 1.02, opacity: 1, duration: 0.65, ease: "power2.out" },
+          2.85,
+        )
+        .fromTo(
+          ".it-mist-pulse",
+          { opacity: 0, scale: 0.76 },
+          { opacity: 0.82, scale: 1.22, duration: 0.52, ease: "power2.out" },
+          2.98,
+        )
+        .to(
+          ".it-mist-pulse",
+          { opacity: 0, scale: 1.48, duration: 0.85, ease: "power2.inOut" },
+          3.48,
+        )
+
+        // Beat 3 (3.25s -> 4.95s): Clouds peel away as 360° black crows burst out from the dark moon
+        .to(
+          ".it-cloud-veil--left",
+          { xPercent: -90, opacity: 0, duration: 1.25, ease: "power3.inOut" },
+          3.25,
+        )
+        .to(
+          ".it-cloud-veil--right",
+          { xPercent: 90, opacity: 0, duration: 1.25, ease: "power3.inOut" },
+          3.25,
+        )
+        .to(
+          ".it-cloud-veil--top",
+          { yPercent: -90, opacity: 0, duration: 1.15, ease: "power3.inOut" },
+          3.25,
+        )
+        .to(
+          ".it-moon-group",
+          { opacity: 0, scale: 0.92, duration: 0.6, ease: "power2.in" },
+          4.15,
+        )
+
+        // Beat 4 (4.45s -> 6.85s): Photorealistic Charminar with Itachi look appears, holds, then disappears
+        .fromTo(
+          ".it-charminar-reveal",
+          { opacity: 0, scale: 1.08 },
+          { opacity: 1, scale: 1.02, duration: 0.82, ease: "power3.out" },
+          4.45,
+        )
+        .to(
+          ".it-charminar-reveal",
+          { scale: 1.0, duration: 1.25, ease: "power1.inOut" },
+          5.27,
+        )
+        .to(
+          ".it-charminar-reveal",
+          { opacity: 0, scale: 1.06, duration: 0.72, ease: "power2.inOut" },
+          6.48,
+        )
+
+        // Beat 5 (6.72s -> 7.45s): Dissolve out cleanly into dark hero showing fast font-changing logo
+        .call(fireReveal, [], 6.72)
+        .to(
+          ".it-bar--top",
+          { yPercent: -105, duration: 0.68, ease: "power3.inOut" },
+          6.72,
+        )
+        .to(
+          ".it-bar--bottom",
+          { yPercent: 105, duration: 0.68, ease: "power3.inOut" },
+          6.72,
+        )
+        .to(
+          ".it-backdrop",
+          { opacity: 0, duration: 0.65, ease: "power2.inOut" },
+          6.78,
+        );
+    }, root);
+
+    // Canvas photorealistic black ravens & tumbling feathers
     const resize = () => {
-      syncIrisViewport();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
       canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
     };
     resize();
     window.addEventListener("resize", resize);
@@ -242,39 +291,63 @@ export function ItachiIntro({
     const w0 = window.innerWidth;
     const h0 = window.innerHeight;
 
-    // 36 staggered photorealistic ravens bursting from behind the black eclipsed moon
-    const ravens: Raven[] = Array.from({ length: 36 }, (_, i) => {
-      const angle = (i / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
-      const speed = 320 + Math.random() * 440;
-      const ringRadius = 12 + Math.random() * 42;
+    // Wave 1: 28 fast distant black ravens erupting radially in ALL 360° directions from the dark moon
+    const wave1: Raven[] = Array.from({ length: 28 }, (_, i) => {
+      const angle = (i / 28) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+      const speed = 340 + Math.random() * 440;
+      const ringRadius = 8 + Math.random() * 28;
       return {
         x: w0 / 2 + Math.cos(angle) * ringRadius,
         y: h0 / 2 + Math.sin(angle) * ringRadius,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed * 0.72 - 48,
-        scale: 0.2 + Math.random() * 0.22,
-        flapSpeed: 8.5 + Math.random() * 6.5,
+        vy: Math.sin(angle) * speed,
+        scale: 0.14 + Math.random() * 0.12,
+        flapSpeed: 11 + Math.random() * 6,
         phase: Math.random() * Math.PI * 2,
-        delay: 2.34 + (i % 12) * 0.045,
-        grow: 0.95 + Math.random() * 0.9,
+        delay: 3.22 + (i % 14) * 0.028,
+        grow: 0.72 + Math.random() * 0.6,
         tiltJitter: (Math.random() - 0.5) * 0.16,
+        alpha: 0.88 + Math.random() * 0.12,
       };
     });
 
-    const feathers: Feather[] = Array.from({ length: 30 }, (_, i) => {
-      const angle = (i / 30) * Math.PI * 2 + Math.random() * 0.35;
-      const speed = 130 + Math.random() * 210;
+    // Wave 2: 20 dramatic foreground ravens sweeping close past the lens in all directions
+    const wave2: Raven[] = Array.from({ length: 20 }, (_, i) => {
+      const angle = (i / 20) * Math.PI * 2 + 0.15 + (Math.random() - 0.5) * 0.24;
+      const speed = 280 + Math.random() * 380;
+      const ringRadius = 14 + Math.random() * 42;
+      return {
+        x: w0 / 2 + Math.cos(angle) * ringRadius,
+        y: h0 / 2 + Math.sin(angle) * ringRadius,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        scale: 0.28 + Math.random() * 0.2,
+        flapSpeed: 8.5 + Math.random() * 5,
+        phase: Math.random() * Math.PI * 2,
+        delay: 3.42 + (i % 10) * 0.04,
+        grow: 1.3 + Math.random() * 0.9,
+        tiltJitter: (Math.random() - 0.5) * 0.18,
+        alpha: 0.98,
+      };
+    });
+
+    const ravens: Raven[] = [...wave1, ...wave2];
+
+    const feathers: Feather[] = Array.from({ length: 36 }, (_, i) => {
+      const angle = (i / 36) * Math.PI * 2 + Math.random() * 0.3;
+      const isForeground = i >= 28;
+      const speed = isForeground ? 180 + Math.random() * 190 : 110 + Math.random() * 200;
       return {
         x: w0 / 2,
         y: h0 / 2,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed * 0.78,
+        vy: Math.sin(angle) * speed,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 3.8,
+        vrot: (Math.random() - 0.5) * (isForeground ? 4.4 : 3.4),
         swayPhase: Math.random() * Math.PI * 2,
-        len: 10 + Math.random() * 14,
-        alpha: 0.58 + Math.random() * 0.32,
-        crimson: Math.random() > 0.5,
+        len: isForeground ? 15 + Math.random() * 9 : 8 + Math.random() * 12,
+        alpha: isForeground ? 0.72 + Math.random() * 0.2 : 0.52 + Math.random() * 0.32,
+        crimson: i % 3 === 0,
       };
     });
 
@@ -289,20 +362,25 @@ export function ItachiIntro({
 
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-      if (t > 2.32) {
-        const fade = t > 3.55 ? Math.max(0, 1 - (t - 3.55) * 1.45) : 1;
+      if (t > 3.22 && t < 5.3) {
+        const fade = t > 4.45 ? Math.max(0, 1 - (t - 4.45) * 1.25) : 1;
         for (const f of feathers) {
           f.x += (f.vx + Math.sin(t * 4 + f.swayPhase) * 24) * dt;
           f.y += f.vy * dt;
-          f.vy += 38 * dt;
+          f.vy += 32 * dt;
           f.rot += f.vrot * dt;
           drawRealisticFeather(ctx, f, fade);
         }
       }
 
       const upReady = crowUp.complete && crowUp.naturalWidth > 0;
+      const midReady = crowMid.complete && crowMid.naturalWidth > 0;
       const downReady = crowDown.complete && crowDown.naturalWidth > 0;
-      if (upReady && downReady) {
+      if (upReady && downReady && t < 5.5) {
+        const poses = midReady
+          ? [crowUp, crowMid, crowDown, crowMid]
+          : [crowUp, crowDown];
+        const flockFade = t > 4.7 ? Math.max(0, 1 - (t - 4.7) * 1.4) : 1;
         for (const r of ravens) {
           if (t < r.delay) continue;
           r.x += r.vx * dt;
@@ -310,19 +388,17 @@ export function ItachiIntro({
           r.scale += r.grow * dt;
           r.phase += r.flapSpeed * dt;
 
-          const wave = Math.sin(r.phase);
-          const sprite = wave >= 0 ? crowUp : crowDown;
-          // Smooth vertical body shear gives natural 3D wingbeat feel between real poses
-          const flapStretch = 0.86 + Math.abs(wave) * 0.22;
+          const norm = ((r.phase / (Math.PI * 2)) % 1 + 1) % 1;
+          const sprite = poses[Math.floor(norm * poses.length) % poses.length]!;
           const size = 260 * r.scale;
           const facingLeft = r.vx < 0;
           const heading = Math.atan2(r.vy, Math.abs(r.vx));
 
           ctx.save();
+          ctx.globalAlpha = r.alpha * flockFade;
           ctx.translate(r.x, r.y);
           if (facingLeft) ctx.scale(-1, 1);
-          ctx.rotate(heading * 0.32 + r.tiltJitter);
-          ctx.scale(1, flapStretch);
+          ctx.rotate(heading * 0.34 + r.tiltJitter);
           ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
           ctx.restore();
         }
@@ -338,75 +414,81 @@ export function ItachiIntro({
       window.removeEventListener("resize", resize);
       window.cancelAnimationFrame(rafId);
       if (exitRef.current !== null) window.clearTimeout(exitRef.current);
-      tl.kill();
+      gsCtx.revert();
     };
   }, [reducedMotion]);
 
   return (
     <div
       ref={rootRef}
-      className={`it-intro it-intro--transparent ${exiting ? "is-exiting" : ""}`}
-      aria-label="Storm clouds parting to reveal a crimson blood moon turning black with flying ravens"
+      className={`it-intro ${exiting ? "is-exiting" : ""}`}
+      aria-label="Storm clouds unveiling a red moon that turns dark, bursts black ravens in all directions, reveals Charminar under the blood moon, then transitions to the logo"
     >
-      {/* Iris cutout mask expanding from the eclipsed moon into the dark hero */}
-      <svg ref={irisSvgRef} className="it-iris-svg" aria-hidden="true">
-        <defs>
-          <mask id="it-iris-mask">
-            <rect id="it-iris-bg" x="0" y="0" width="100%" height="100%" fill="#ffffff" />
-            <circle ref={irisCircleRef} cx="50%" cy="50%" r="0" fill="#000000" />
-          </mask>
-        </defs>
-        <rect
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          fill="#030305"
-          mask="url(#it-iris-mask)"
-        />
-        <circle
-          ref={irisRingRef}
-          cx="50%"
-          cy="50%"
-          r="0"
-          fill="none"
-          stroke="#dc1f3a"
-          strokeWidth="3"
-          opacity="0"
-        />
-      </svg>
+      {/* Solid dark obsidian backdrop that fades out in Beat 5 */}
+      <div className="it-backdrop" aria-hidden="true" />
 
-      {/* Photorealistic blood moon + exact pixel-matched total-eclipse black disc */}
-      <div className="it-moon-group" aria-hidden="true">
-        <div className="it-moon-halo it-moon-glow" />
-        <img
-          src="/images/blood-moon-real.webp"
-          alt=""
-          width={800}
-          height={800}
-          className="it-moon-photo"
-          decoding="async"
-        />
-        <svg viewBox="0 0 800 800" className="it-eclipse-svg">
-          <defs>
-            <clipPath id="it-real-moon-clip">
-              <circle cx="398" cy="400" r="258.5" />
-            </clipPath>
-          </defs>
-          <g clipPath="url(#it-real-moon-clip)">
-            <circle className="it-eclipse-disc" cx="1120" cy="400" r="264" fill="#030305" />
-          </g>
-        </svg>
-        <div className="it-corona" />
+      {/* Beats 1-3: Storm clouds covering blood moon -> slow eclipse -> 360° raven burst */}
+      <div className="it-scene-camera" aria-hidden="true">
+        <div className="it-moon-group">
+          <div className="it-moon-halo it-moon-glow" />
+          <img
+            src="/images/blood-moon-real.webp"
+            alt=""
+            width={800}
+            height={800}
+            className="it-moon-photo"
+            decoding="async"
+          />
+          <svg viewBox="0 0 800 800" className="it-eclipse-svg">
+            <defs>
+              <clipPath id="it-real-moon-clip">
+                <circle cx="398" cy="400" r="258.5" />
+              </clipPath>
+            </defs>
+            <g clipPath="url(#it-real-moon-clip)">
+              <circle
+                className="it-eclipse-disc"
+                cx="1080"
+                cy="400"
+                r="264"
+                fill="#030305"
+              />
+            </g>
+          </svg>
+          <div className="it-corona" />
+        </div>
+
+        <div className="it-cloud-photo it-cloud-photo--left it-cloud-veil--left" />
+        <div className="it-cloud-photo it-cloud-photo--right it-cloud-veil--right" />
+        <div className="it-cloud-photo it-cloud-photo--top it-cloud-veil--top" />
+
+        <div className="it-mist-pulse" />
       </div>
 
-      {/* Real dark storm cloud photographic curtains that open left, right, and upward */}
-      <div className="it-cloud-photo it-cloud-photo--left" aria-hidden="true" />
-      <div className="it-cloud-photo it-cloud-photo--right" aria-hidden="true" />
-      <div className="it-cloud-photo it-cloud-photo--top" aria-hidden="true" />
+      {/* Beat 4: Full-bleed photorealistic Charminar with Itachi blood-moon look */}
+      <div className="it-charminar-reveal" aria-hidden="true">
+        <video
+          ref={videoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          poster="/images/hero-itachi-clean.webp"
+          className="it-charminar-video"
+        >
+          <source src="/videos/hero-itachi-loop.webm" type="video/webm" />
+          <source src="/videos/hero-itachi-loop.mp4" type="video/mp4" />
+        </video>
+        <div className="it-charminar-scrim" />
+      </div>
 
-      {/* Photorealistic raven flock & natural drifting feathers */}
+      {/* Photorealistic 360° black raven burst & drifting feathers */}
       <canvas ref={canvasRef} className="it-crow-canvas" aria-hidden="true" />
+
+      {/* Widescreen letterbox matte bars */}
+      <div className="it-bar it-bar--top" aria-hidden="true" />
+      <div className="it-bar it-bar--bottom" aria-hidden="true" />
 
       <button type="button" className="it-skip" onClick={skip}>
         Skip Intro
