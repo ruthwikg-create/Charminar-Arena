@@ -10,7 +10,6 @@ import { StatusBadge } from "@/components/ui/arch-frame";
 import { SafeMarkdown } from "@/components/ui/safe-markdown";
 import { TournamentTabs } from "@/components/tournaments/tournament-tabs";
 import { LeaderboardClient } from "@/components/leaderboards/leaderboard-client";
-import { resolveArenaArt } from "@/components/ui/arena-art";
 import { BackButton } from "@/components/layout/back-button";
 
 export const dynamic = "force-dynamic";
@@ -175,26 +174,24 @@ export default async function TournamentDetailsPage({
     <div className="arena-container space-y-8 py-12">
       <BackButton fallbackHref="/tournaments" label="All Tournaments" />
 
-      {/* Header Banner */}
+      {/* Header Banner (Clean typographic crimson-obsidian stage, no tournament image) */}
       <div className="panel-ds overflow-hidden">
-        <div className="relative h-56 sm:h-72 w-full bg-surface-stage">
-          <img
-            src={resolveArenaArt(tournament.game?.slug, tournament.banner_url)}
-            alt={tournament.title}
-            className="h-full w-full object-cover opacity-70"
+        <div className="relative p-6 sm:p-10 w-full bg-[#08060a] bg-[radial-gradient(ellipse_75%_95%_at_92%_0%,rgba(220,31,58,0.24)_0%,transparent_65%)] border-b border-line">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#dc1f3a] via-[#ff4e66] to-transparent"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6 space-y-3">
+          <div className="relative space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-brand px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-ink">
+              <span className="bg-[#dc1f3a] px-2.5 py-0.5 text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-white rounded-[2px]">
                 {tournament.game?.name ?? "Esports"}
               </span>
-              <span className="border border-line bg-surface-stage/80 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+              <span className="border border-white/20 bg-white/5 px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-[0.12em] text-white rounded-[2px]">
                 {tournament.mode} · {tournament.format.replaceAll("_", " ")}
               </span>
               <StatusBadge status={tournament.status} />
             </div>
-            <h1 className="font-display text-2xl sm:text-4xl text-white">{tournament.title}</h1>
+            <h1 className="font-display text-3xl sm:text-5xl uppercase text-white">{tournament.title}</h1>
           </div>
         </div>
 
